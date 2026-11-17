@@ -371,19 +371,26 @@ impl LeaseManager {
 
     pub fn revoke_lease(&self, cgroup_id: u64) -> Option<ActiveLease> {
         let mut lock = self.leases.lock().unwrap();
-        if let Some(removed) = lock.remove(&cgroup_id) {
-            if let Some(ref sync) = self.bpf_sync {
-                if let Err(e) = sync.remove_lease(&removed) {
+        let removed = lock.remove(&cgroup_id);
+        if let Some(ref sync) = self.bpf_sync {
+            if let Some(removed) = &removed {
+                if let Err(e) = sync.remove_lease(removed) {
                     tracing::warn!("Failed to remove BPF capability maps for lease {}: {e}", removed.mission_id);
                 }
-                // After remove_lease, never before: the count is read for the EXIT frame that is
-                // already written by now, and a cgroup id the kernel reuses must not inherit it.
-                sync.forget_violations(cgroup_id);
             }
-            Some(removed)
-        } else {
-            None
+            // After remove_lease, never before: the count is read for the EXIT frame that is
+            // already written by now, and a cgroup id the kernel reuses must not inherit it.
+            //
+            // Forgotten whether or not the table still held the lease. A lease that ends by expiry
+            // is taken by the reaper, which withdraws the policy and must leave the count for the
+            // session's EXIT frame - so this call is the count's only owner, and it used to return
+            // early on the empty table. violation_counts holds 256 entries; once expired leases had
+            // filled it the program could count no new lease, every later receipt read zero denials
+            // and called itself complete. Every caller reaches here with the cgroup drained, so
+            // nothing is left to count again.
+            sync.forget_violations(cgroup_id);
         }
+        removed
     }
 
     pub fn get_active_count(&self) -> usize {
@@ -459,6 +466,7 @@ mod tests {
     struct RecordingSync {
         added: AtomicUsize,
         removed: AtomicUsize,
+        forgotten: AtomicUsize,
         fail_add: AtomicBool,
     }
 
@@ -467,6 +475,7 @@ mod tests {
             Arc::new(Self {
                 added: AtomicUsize::new(0),
                 removed: AtomicUsize::new(0),
+                forgotten: AtomicUsize::new(0),
                 fail_add: AtomicBool::new(fail_add),
             })
         }
@@ -484,6 +493,10 @@ mod tests {
         fn remove_lease(&self, _lease: &ActiveLease) -> Result<()> {
             self.removed.fetch_add(1, Ordering::SeqCst);
             Ok(())
+        }
+
+        fn forget_violations(&self, _cgroup_id: u64) {
+            self.forgotten.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -642,6 +655,31 @@ mod tests {
         assert_eq!(again.len(), 1, "the next tick sees it again");
         mgr.release_expired(&again[0]);
         assert_eq!(sync.removed.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn a_lease_the_reaper_retired_still_has_its_denial_count_forgotten() {
+        let sync = RecordingSync::new(false);
+        let mgr = LeaseManager::new(Some(sync.clone()));
+
+        mgr.register_lease(48, PathBuf::from("/tmp/splat-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
+            .unwrap();
+        {
+            let mut lock = mgr.leases.lock().unwrap();
+            lock.get_mut(&48).unwrap().expires_at = Instant::now() - Duration::from_secs(1);
+        }
+
+        let expired = mgr.take_expired();
+        mgr.release_expired(&expired[0]);
+        // The reaper leaves the count where it is: the session reads it for its EXIT frame after
+        // the kill, and a count forgotten here would sign an expired lease's receipt as zero.
+        assert_eq!(sync.forgotten.load(Ordering::SeqCst), 0, "the reaper must not forget a count the session has yet to read");
+
+        // The session's own teardown now finds the table empty. It used to stop there, so every
+        // lease that ended by expiry left its entry in a 256-entry map for the daemon's lifetime.
+        assert!(mgr.revoke_lease(48).is_none());
+        assert_eq!(sync.forgotten.load(Ordering::SeqCst), 1, "a lease the reaper retired must still have its denial count forgotten");
+        assert_eq!(sync.removed.load(Ordering::SeqCst), 1, "the policy is withdrawn once, by the reaper");
     }
 
     #[test]
