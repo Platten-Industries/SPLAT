@@ -33,6 +33,9 @@ pub struct EphemeralCgroup {
 /// creates, so at startup anything under it is a lease a previous daemon left behind.
 pub const BASE_PATH: &str = "/sys/fs/cgroup/splat_leases";
 
+/// Where the unified hierarchy is mounted. `BASE_PATH` lies under it.
+const HIERARCHY_MOUNT: &str = "/sys/fs/cgroup";
+
 /// The cpu.max period, in microseconds. Quota is expressed against it.
 const CPU_PERIOD_US: u64 = 100_000;
 
@@ -205,16 +208,17 @@ impl EphemeralCgroup {
             .to_string())
     }
 
-    /// Whether `pid` is a member of this cgroup.
+    /// This cgroup as the kernel names it in `/proc/<pid>/cgroup`: its path below the hierarchy's
+    /// mount. None for anything not under that mount, which no member could then be confirmed in.
     ///
-    /// Used to confirm a tool really landed in its lease. Membership is what the BPF program keys
-    /// on via `bpf_get_current_cgroup_id`, so a process outside the cgroup is entirely unpoliced —
-    /// worth an explicit check rather than an assumption.
-    pub fn contains_pid(&self, pid: u32) -> Result<bool> {
-        let procs = self.path.join("cgroup.procs");
-        let body = fs::read_to_string(&procs)
-            .with_context(|| format!("read {}", procs.display()))?;
-        Ok(body.lines().any(|l| l.trim() == pid.to_string()))
+    /// What a workload compares its own membership against before it execs. Membership is what the
+    /// BPF program keys on via `bpf_get_current_cgroup_id`, so a process outside the cgroup is
+    /// entirely unpoliced - worth an explicit check rather than an assumption.
+    pub fn kernel_path(&self) -> Option<Vec<u8>> {
+        let below = self.path.strip_prefix(HIERARCHY_MOUNT).ok()?;
+        let mut name = b"/".to_vec();
+        name.extend_from_slice(below.as_os_str().as_encoded_bytes());
+        Some(name)
     }
 
     /// Kills every process in the cgroup and waits for it to drain.
@@ -355,6 +359,17 @@ mod tests {
         assert!(EphemeralCgroup::populated(&path).is_err());
         std::fs::remove_dir_all(&path).unwrap();
         assert!(!EphemeralCgroup::populated(&path).unwrap());
+    }
+
+    #[test]
+    fn a_lease_cgroup_is_named_as_proc_names_it() {
+        let limits = CgroupLimits { max_memory_bytes: 1, max_cpu_percent: 1, max_pids: 1 };
+        // Never dropped: Drop drains and removes the directory a value names.
+        let named = |path: &str| std::mem::ManuallyDrop::new(EphemeralCgroup { path: PathBuf::from(path), cgroup_id: 7, effective: limits });
+        let lease = named("/sys/fs/cgroup/splat_leases/mission_m-1");
+        assert_eq!(lease.kernel_path().as_deref(), Some(&b"/splat_leases/mission_m-1"[..]));
+        // The dev path's stand-in is no cgroup at all, and must not be mistaken for the root one.
+        assert_eq!(named("/tmp").kernel_path(), None);
     }
 
     #[test]

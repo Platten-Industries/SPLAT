@@ -78,6 +78,9 @@ pub struct JailPlan {
     identity_binds: Vec<Bind>,
     /// The working directory, mounted after the fresh /tmp it may live inside.
     workdir_bind: Option<Bind>,
+    /// The working directory as it was opened in the parent. The child's bind and overlay name this
+    /// descriptor, so it lives as long as the plan; exec closes it before the workload runs.
+    _workdir_pin: OwnedFd,
     tmpfs_tmp: Option<CString>,
     tmp_mkdirs: Vec<CString>,
     dev_binds: Vec<(CString, CString)>,
@@ -104,13 +107,32 @@ impl JailPlan {
             bail!("working directory {} is not an absolute path without '..'", workdir.display());
         }
         let host_workdir = host.join(workdir.strip_prefix("/").unwrap_or(workdir));
-        if !host_workdir.is_dir() {
-            bail!("working directory {} is not a directory", workdir.display());
+        // Opened once, here, and the child mounts this descriptor instead of looking the path up
+        // again. The ceiling approved a name; a component of it swapped for a symlink before the
+        // mount would have bound somewhere else under that approval. For the same reason the name
+        // must already be the directory's own: one that reaches it through a symlink is refused.
+        let pin = fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW)
+            .open(&host_workdir)
+            .with_context(|| format!("working directory {} is not a directory", workdir.display()))?;
+        let pinned_workdir = PathBuf::from(format!("/proc/self/fd/{}", pin.as_raw_fd()));
+        let named = fs::canonicalize(host)
+            .with_context(|| format!("resolve {}", host.display()))?
+            .join(workdir.strip_prefix("/").unwrap_or(workdir));
+        let opened = fs::read_link(&pinned_workdir).context("read back the opened working directory")?;
+        if opened != named {
+            bail!(
+                "working directory {} is not the directory it names (it resolves to {})",
+                workdir.display(),
+                opened.display()
+            );
         }
 
         fs::create_dir_all(base).with_context(|| format!("create {}", base.display()))?;
         let root = base.join(format!("mission_{mission_id}"));
         let mut plan = Self {
+            _workdir_pin: pin.into(),
             new_root: c_path(&root),
             overlay_bind: None,
             overlay_workspace: None,
@@ -177,11 +199,11 @@ impl JailPlan {
         }
         // The fresh /tmp is itself the working directory then: bound to itself, so readOnlyFs still
         // has a mount to remount read-only, and the host's /tmp is never the source.
-        let workdir_source = if workdir == Path::new("/tmp") { &jail_workdir } else { &host_workdir };
+        let workdir_source = if workdir == Path::new("/tmp") { &jail_workdir } else { &pinned_workdir };
         plan.workdir_bind = Some(Bind { source: c_path(workdir_source), target: c_path(&jail_workdir), read_only: read_only_workdir });
         if enable_cow {
             let scratch = host.join(&crate::cow::SCRATCH_BASE[1..]).join(format!("mission_{mission_id}"));
-            let workspace = crate::cow::OverlayWorkspace::setup(&host_workdir, &scratch)?;
+            let workspace = crate::cow::OverlayWorkspace::setup(&host_workdir, &pinned_workdir, &scratch)?;
             plan.overlay_bind = Some(OverlayBind { target: c_path(&jail_workdir), options: workspace.options.clone() });
             plan.overlay_workspace = Some(workspace);
             // Bind the merged view to itself, never the lowerdir over it. The remount applies

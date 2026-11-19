@@ -46,13 +46,89 @@ pub fn lock_instance() -> Result<File> {
     Ok(file)
 }
 
+/// The pins a complete set holds: one per map and one per hook's link, named as `load` names them.
+fn expected_pins(object: &libbpf_rs::OpenObject) -> BTreeSet<String> {
+    object.maps().map(|m| format!("map_{}", m.name().to_string_lossy()))
+        .chain(object.progs().map(|p| format!("link_{}", p.name().to_string_lossy())))
+        .collect()
+}
+
+/// Retires every pin set under `base` this binary cannot reuse - another program's, a publication
+/// a crash cut short, or its own with a pin missing - and returns what it removed.
+///
+/// This is the migration `select_directory` asks an operator for. A new kernel program pins under
+/// its own hash and will not start beside any other set, because that set's hooks may still be
+/// policing a lease. So `drain` runs first, ending every leased workload while those hooks still
+/// hold it; only then is anything unpinned, links before maps, so that no hook is ever left
+/// attached to a map this has already let go of. Nothing is removed when the drain fails, and the
+/// drain is not run at all when there is nothing to retire: a no-op must not end a lease.
+///
+/// The caller holds the instance lock, so no daemon is using what this removes.
+pub fn retire_stale(base: &Path, hash: &str, expected: &BTreeSet<String>,
+                    drain: impl FnOnce() -> Result<Vec<PathBuf>>) -> Result<Vec<PathBuf>> {
+    let mut stale = Vec::new();
+    match fs::read_dir(base) {
+        Ok(entries) => {
+            for entry in entries {
+                let entry = entry?;
+                let complete = entry.file_name() == hash && entry.file_type()?.is_dir() && {
+                    let held: BTreeSet<String> = fs::read_dir(entry.path())?
+                        .map(|e| e.map(|e| e.file_name().to_string_lossy().into_owned())).collect::<std::io::Result<_>>()?;
+                    held == *expected
+                };
+                if !complete {
+                    stale.push(entry.path());
+                }
+            }
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e).with_context(|| format!("read {}", base.display())),
+    }
+    if stale.is_empty() {
+        return Ok(stale);
+    }
+    stale.sort();
+
+    let drained = drain().context("drain leased workloads before retiring the pins that police them")?;
+    if !drained.is_empty() {
+        tracing::warn!("Ended {} leased workload(s) before retiring their kernel policy: {drained:?}", drained.len());
+    }
+    for set in &stale {
+        if !fs::symlink_metadata(set)?.is_dir() {
+            fs::remove_file(set).with_context(|| format!("remove {}", set.display()))?;
+            continue;
+        }
+        let mut pins: Vec<PathBuf> = fs::read_dir(set)?.map(|e| e.map(|e| e.path())).collect::<std::io::Result<_>>()?;
+        // false sorts first: every link is unpinned, and its hook detached, before any map.
+        pins.sort_by_key(|pin| !pin.file_name().is_some_and(|name| name.to_string_lossy().starts_with("link_")));
+        for pin in &pins {
+            fs::remove_file(pin).with_context(|| format!("unpin {}", pin.display()))?;
+        }
+        fs::remove_dir(set).with_context(|| format!("remove {}", set.display()))?;
+        tracing::info!("Retired the pin set at {}", set.display());
+    }
+    Ok(stale)
+}
+
+/// `--retire-stale-pins`: `retire_stale` over this host's pins, for this binary's program.
+pub fn retire_stale_pins() -> Result<Vec<PathBuf>> {
+    let mut object = MaybeUninit::uninit();
+    let open = LeaseLsmSkelBuilder::default().open(&mut object)?;
+    retire_stale(Path::new(PIN_BASE), &source_hash(), &expected_pins(open.open_object()), || {
+        crate::cgroup::EphemeralCgroup::reap_orphans(Path::new(crate::cgroup::BASE_PATH))
+    })
+}
+
 fn select_directory(base: &Path, hash: &str) -> Result<(PathBuf, bool)> {
     let path = base.join(hash);
     for entry in fs::read_dir(base)? {
         let entry = entry?;
         // Old hooks may still police live workloads. Leave them pinned and refuse startup;
-        // migration requires an operator to drain those workloads before retiring their pins.
-        ensure!(entry.file_name() == hash, "foreign or incomplete BPF pin set: {} (expected {hash})", entry.path().display());
+        // migration is an operator's decision, because it ends those workloads: --retire-stale-pins
+        // drains them and then retires the pins (retire_stale).
+        ensure!(entry.file_name() == hash,
+            "foreign or incomplete BPF pin set: {} (expected {hash}). `splat-agent --retire-stale-pins` ends every leased workload and retires it",
+            entry.path().display());
     }
     Ok((path.clone(), path.try_exists()?))
 }
@@ -68,9 +144,7 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
     let hash = source_hash();
     let (path, reuse) = select_directory(base, &hash)?;
     let mut open = LeaseLsmSkelBuilder::default().open(object)?;
-    let expected: BTreeSet<_> = open.open_object().maps().map(|m| format!("map_{}", m.name().to_string_lossy()))
-        .chain(open.open_object().progs().map(|p| format!("link_{}", p.name().to_string_lossy())))
-        .collect();
+    let expected = expected_pins(open.open_object());
     if reuse {
         private_directory(&path)?;
         let actual: BTreeSet<_> = fs::read_dir(&path)?
@@ -111,6 +185,10 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             splat_unix_connect: Some(reopen(&path, &skel.progs.splat_unix_connect)?),
             splat_unix_send: Some(reopen(&path, &skel.progs.splat_unix_send)?),
             splat_socket_create: Some(reopen(&path, &skel.progs.splat_socket_create)?),
+            splat_socket_bind: Some(reopen(&path, &skel.progs.splat_socket_bind)?),
+            splat_socket_listen: Some(reopen(&path, &skel.progs.splat_socket_listen)?),
+            splat_socket_accept: Some(reopen(&path, &skel.progs.splat_socket_accept)?),
+            splat_userns_create: Some(reopen(&path, &skel.progs.splat_userns_create)?),
         };
     } else {
         let staging = base.join(format!("pending_{hash}"));
@@ -133,6 +211,10 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             ("splat_unix_connect", &mut skel.links.splat_unix_connect),
             ("splat_unix_send", &mut skel.links.splat_unix_send),
             ("splat_socket_create", &mut skel.links.splat_socket_create),
+            ("splat_socket_bind", &mut skel.links.splat_socket_bind),
+            ("splat_socket_listen", &mut skel.links.splat_socket_listen),
+            ("splat_socket_accept", &mut skel.links.splat_socket_accept),
+            ("splat_userns_create", &mut skel.links.splat_userns_create),
         ] {
             link.as_mut().context("missing attached LSM link")?.pin(staging.join(format!("link_{name}")))?;
         }
@@ -146,7 +228,8 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
     crate::cgroup::EphemeralCgroup::reap_orphans(Path::new(crate::cgroup::BASE_PATH))?;
     for map in [
         &skel.maps.leased_cgroups, &skel.maps.protected_inodes, &skel.maps.allowed_exec_inodes,
-        &skel.maps.allowed_connect_ipv4, &skel.maps.violation_counts, &skel.maps.scratch_exec_devs,
+        &skel.maps.allowed_connect_ipv4, &skel.maps.violation_counts, &skel.maps.violation_hook_counts,
+        &skel.maps.scratch_exec_devs,
     ] {
         let mut key = vec![0u8; map.key_size() as usize];
         loop {
@@ -208,6 +291,71 @@ fn reopen(path: &Path, expected: &Program<'_>) -> Result<Link> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
+
+    fn pin_set(base: &Path, name: &str, pins: &[&str]) -> PathBuf {
+        let set = base.join(name);
+        fs::create_dir_all(&set).unwrap();
+        for pin in pins {
+            fs::write(set.join(pin), "").unwrap();
+        }
+        set
+    }
+
+    /// K13. The first step is the control: when the leases will not drain, nothing is retired.
+    #[test]
+    fn stale_sets_are_retired_only_after_the_drain_and_a_reusable_set_is_left_alone() {
+        let base = std::env::temp_dir().join(format!("splat_retire_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let hash = "a".repeat(64);
+        let expected: BTreeSet<String> = ["map_m", "link_l"].map(String::from).into();
+        let own = pin_set(&base, &hash, &["map_m", "link_l"]);
+        let old = pin_set(&base, &"0".repeat(64), &["map_old", "link_old"]);
+        let cut_short = pin_set(&base, &format!("pending_{hash}"), &["map_m"]);
+
+        assert!(retire_stale(&base, &hash, &expected, || anyhow::bail!("a lease would not drain")).is_err());
+        assert!(old.join("link_old").exists() && old.join("map_old").exists() && cut_short.join("map_m").exists(),
+                "a failed drain must leave every hook pinned");
+
+        let pinned_during_drain = Cell::new(false);
+        let retired = retire_stale(&base, &hash, &expected, || {
+            pinned_during_drain.set(old.join("link_old").exists() && old.join("map_old").exists());
+            Ok(Vec::new())
+        }).unwrap();
+        assert!(pinned_during_drain.get(), "the old hooks must still be pinned while their leases are ended");
+        assert_eq!(retired, vec![old.clone(), cut_short.clone()]);
+        assert!(!old.exists() && !cut_short.exists());
+        assert!(own.join("map_m").exists() && own.join("link_l").exists(), "the set this binary reuses is not touched");
+
+        // Nothing stale: the drain is not run, because a no-op must not end a lease.
+        let drained = Cell::new(false);
+        assert!(retire_stale(&base, &hash, &expected, || { drained.set(true); Ok(Vec::new()) }).unwrap().is_empty());
+        assert!(!drained.get());
+
+        // This binary's own set with a pin missing cannot be reused either, and startup refuses it.
+        fs::remove_file(own.join("link_l")).unwrap();
+        assert_eq!(retire_stale(&base, &hash, &expected, || Ok(Vec::new())).unwrap(), vec![own.clone()]);
+        assert!(!own.exists());
+
+        fs::remove_dir_all(&base).unwrap();
+        assert!(retire_stale(&base, &hash, &expected, || anyhow::bail!("not reached")).unwrap().is_empty(), "no pins at all");
+    }
+
+    /// A map that will not go stops the retirement, and by then every link is gone: no hook is left
+    /// attached to a map that was let go first.
+    #[test]
+    fn every_link_is_unpinned_before_any_map() {
+        let base = std::env::temp_dir().join(format!("splat_retire_order_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&base);
+        let old = pin_set(&base, &"0".repeat(64), &["map_a", "link_a", "link_b"]);
+        // A directory where a pin should be cannot be unlinked as one.
+        fs::create_dir(old.join("map_0")).unwrap();
+
+        assert!(retire_stale(&base, &"a".repeat(64), &BTreeSet::new(), || Ok(Vec::new())).is_err());
+        assert!(!old.join("link_a").exists() && !old.join("link_b").exists(), "links first");
+        assert!(old.join("map_0").exists());
+        fs::remove_dir_all(&base).unwrap();
+    }
 
     #[test]
     fn foreign_and_partial_sets_never_fall_back_to_fresh_maps() {

@@ -562,7 +562,16 @@ public enum KernelViolationHook
     // socket's inode. Netlink's is the protocol number.
     UnixConnect = 11,  // unix_stream_connect
     UnixSend = 12,     // unix_may_send
-    Netlink = 13       // socket_create(AF_NETLINK)
+    Netlink = 13,      // socket_create(AF_NETLINK)
+    // Since 2026-11-19 a lease creates AF_UNIX, TCP and UDP sockets and nothing else. The detail word
+    // of a refused socket is protocol << 16 | family; netlink keeps the number it had.
+    Socket = 14,       // socket_create: any other family or protocol
+    UserNamespace = 15, // userns_create: unshare or clone with CLONE_NEWUSER
+    // The passive side of an IPv4 or IPv6 socket in a lease. Bind's detail is the port asked for, in
+    // network byte order; listen's and accept's is the socket's family.
+    Bind = 16,         // socket_bind: a port the lease chose
+    Listen = 17,       // socket_listen
+    Accept = 18        // socket_accept
 }
 
 public record LeaseViolationEvent(

@@ -22,6 +22,19 @@ pub struct RawViolationEvent {
 /// Mirrors HOOK_EXPIRED_FLAG in the program: the denial came from an expired lease, not its rules.
 pub const HOOK_EXPIRED_FLAG: u32 = 0x100;
 
+/// The highest hook number the program reports, HOOK_ACCEPT. Bound to the program's own enum by a
+/// test, because a hook missing from here is one whose per-hook count is never read or deleted.
+pub const HIGHEST_HOOK: u32 = 18;
+
+/// The hooks whose refusal a passed deadline can cause, and which then carry HOOK_EXPIRED_FLAG:
+/// exec, open, connect and sendmsg. Every other hook decides the same before and after expiry.
+const HIGHEST_EXPIRING_HOOK: u32 = 4;
+
+/// Every hook word a denial record can carry.
+pub fn reported_hooks() -> impl Iterator<Item = u32> {
+    (1..=HIGHEST_HOOK).chain((1..=HIGHEST_EXPIRING_HOOK).map(|hook| hook | HOOK_EXPIRED_FLAG))
+}
+
 const _: () = assert!(std::mem::size_of::<RawViolationEvent>() == 56);
 const _: () = assert!(std::mem::align_of::<RawViolationEvent>() == 8);
 
@@ -65,7 +78,8 @@ impl ViolationEvent {
             // rendering a v6 denial as a v4 address nobody dialled.
             3 if raw.detail == 0 => "socket_connect: denied outbound network connection (IPv6 destination, or IPv4 0.0.0.0)".to_string(),
             3 => format!("socket_connect: denied outbound network connection to unapproved IPv4 {}", be_u32_to_ipv4(raw.detail)),
-            4 if raw.detail == 0 => "socket_sendmsg: denied outbound datagram (IPv6 destination, or an address too short to hold one)".to_string(),
+            // Every named destination the hook could not judge as an IPv4 endpoint arrives as 0.
+            4 if raw.detail == 0 => "socket_sendmsg: denied outbound datagram (its destination is not an IPv4 endpoint: IPv6, another address family, or an address too short or unreadable)".to_string(),
             4 => format!("socket_sendmsg: denied outbound datagram to unapproved IPv4 {}", be_u32_to_ipv4(raw.detail)),
             // The task hooks report the target's tgid, so the ledger names whom the lease reached for.
             // The kernel never marks these expired: the rule is the same before and after a deadline.
@@ -80,6 +94,16 @@ impl ViolationEvent {
             11 => format!("unix_stream_connect: denied an AF_UNIX connection across the lease boundary (peer socket inode {})", raw.detail),
             12 => format!("unix_may_send: denied an AF_UNIX datagram across the lease boundary (peer socket inode {})", raw.detail),
             13 => format!("socket_create: denied an AF_NETLINK socket inside the lease (protocol {})", raw.detail),
+            // Every other socket outside AF_UNIX, TCP and UDP. The kernel packs both numbers into
+            // the one word, as protocol << 16 | family.
+            14 => format!("socket_create: denied a socket of a kind no lease may create (family {}, protocol {})",
+                          raw.detail & 0xffff, raw.detail >> 16),
+            15 => "userns_create: denied creating a user namespace inside the lease".to_string(),
+            // The port arrives as bind() was given it, in network byte order.
+            16 => format!("socket_bind: denied binding an IPv4 or IPv6 socket to a port the lease chose (port {})",
+                          u16::from_be(raw.detail as u16)),
+            17 => format!("socket_listen: denied listening for inbound connections inside the lease ({})", ip_family(raw.detail)),
+            18 => format!("socket_accept: denied accepting an inbound connection inside the lease ({})", ip_family(raw.detail)),
             _ => format!("unspecified kernel hook violation (hook {}, detail {})", raw.hook, raw.detail),
         };
 
@@ -99,6 +123,15 @@ impl ViolationEvent {
             ktime_ns: raw.ktime_ns,
             seq: raw.seq,
         }
+    }
+}
+
+/// The socket family the listen and accept hooks report: AF_INET or AF_INET6, the only two they refuse.
+fn ip_family(family: u32) -> String {
+    match family {
+        2 => "IPv4".to_string(),
+        10 => "IPv6".to_string(),
+        other => format!("family {other}"),
     }
 }
 
@@ -257,6 +290,58 @@ mod tests {
         for text in [&connect, &send, &netlink] {
             assert!(!text.contains("unspecified") && !text.contains("target pid") && !text.contains("expired"), "{text}");
         }
+    }
+
+    /// The 2026-11-19 hooks read as themselves, and each decodes its own detail word: a family and
+    /// protocol packed together, a port in network order, a family, or nothing.
+    #[test]
+    fn a_socket_shape_or_namespace_denial_names_its_hook_and_decodes_its_detail() {
+        let text = |hook, detail| ViolationEvent::from_raw(&RawViolationEvent {
+            cgroup_id: 7, ktime_ns: 1, seq: 2, pid: 3, hook, detail,
+            comm: *b"python3\0\0\0\0\0\0\0\0\0",
+        }).detail_text;
+        // AF_VSOCK is 40; SCTP is protocol 132 on AF_INET.
+        let (vsock, sctp) = (text(14, 40), text(14, (132 << 16) | 2));
+        assert!(vsock.starts_with("socket_create") && vsock.contains("family 40, protocol 0"), "{vsock}");
+        assert!(sctp.contains("family 2, protocol 132"), "{sctp}");
+        assert!(text(15, 0).starts_with("userns_create"));
+        let bind = text(16, u32::from(8080u16.to_be()));
+        assert!(bind.starts_with("socket_bind") && bind.contains("port 8080"), "{bind}");
+        let (listen, accept) = (text(17, 2), text(18, 10));
+        assert!(listen.starts_with("socket_listen") && listen.contains("IPv4"), "{listen}");
+        assert!(accept.starts_with("socket_accept") && accept.contains("IPv6"), "{accept}");
+        for hook in 14..=18 {
+            let said = text(hook, 2);
+            assert!(!said.contains("unspecified") && !said.contains("expired") && !said.contains("target pid"), "{said}");
+        }
+    }
+
+    /// The daemon reads and deletes a lease's per-hook counts by asking for each hook word in turn,
+    /// so the words it asks for must be exactly the ones the program can write. Read from the program.
+    #[test]
+    fn the_hook_words_the_daemon_asks_for_are_the_ones_the_program_reports() {
+        let source = include_str!("bpf/lease_lsm.bpf.c");
+        let body = source.split("enum splat_hook {").nth(1).and_then(|rest| rest.split('}').next()).expect("enum splat_hook");
+        let value_of = |name: &str| -> u32 {
+            let rest = body.split(&format!("{name} =")).nth(1).unwrap_or_else(|| panic!("{name} is not in the enum"));
+            rest.trim_start().split(',').next().unwrap().trim().parse().unwrap()
+        };
+        let names: Vec<&str> = body.split(|c: char| !(c.is_ascii_uppercase() || c == '_'))
+            .filter(|word| word.starts_with("HOOK_")).collect();
+        let numbered: std::collections::BTreeSet<u32> = names.iter().map(|name| value_of(name)).collect();
+        assert_eq!(numbered, (1..=HIGHEST_HOOK).collect(), "{names:?}");
+
+        // The hooks an expired lease is refused on, found where the program sets the flag.
+        // Every piece but the last ends in the hook the flag is being set on.
+        let pieces: Vec<&str> = source.split("| HOOK_EXPIRED_FLAG").collect();
+        let expiring: std::collections::BTreeSet<u32> = pieces[..pieces.len() - 1].iter()
+            .map(|before| value_of(before.rsplit(|c: char| !(c.is_ascii_uppercase() || c == '_')).find(|w| !w.is_empty()).unwrap()))
+            .collect();
+        assert_eq!(expiring, (1..=HIGHEST_EXPIRING_HOOK).collect());
+
+        let asked: Vec<u32> = reported_hooks().collect();
+        assert_eq!(asked.len(), (HIGHEST_HOOK + HIGHEST_EXPIRING_HOOK) as usize);
+        assert!(asked.contains(&HIGHEST_HOOK) && asked.contains(&(3 | HOOK_EXPIRED_FLAG)) && !asked.contains(&(5 | HOOK_EXPIRED_FLAG)));
     }
 
     #[test]

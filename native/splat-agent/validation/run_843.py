@@ -172,12 +172,13 @@ def trace_teardown(bundle, phase):
 
 
 def request_for(policy, mission):
+    # The daemon no longer supplies a working directory a request leaves out.
     if policy.startswith("protected"):
         return {"type": "EXECUTE_TOOL", "missionId": mission, "command": P, "argv": [], "allowedExecPaths": [P],
                 "protectedPaths": [TARGET] if policy == "protected-correct" else [],
-                "leaseDurationSeconds": LEASE_SECONDS}
+                "workingDirectory": "/tmp", "leaseDurationSeconds": LEASE_SECONDS}
     return {"type": "EXECUTE_TOOL", "missionId": mission, "command": A, "argv": [], "allowedExecPaths": [A],
-            "leaseDurationSeconds": LEASE_SECONDS}
+            "workingDirectory": "/tmp", "leaseDurationSeconds": LEASE_SECONDS}
 
 
 def approval_for(policy, mission):

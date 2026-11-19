@@ -301,7 +301,8 @@ def run_one(token, bundle, block, index, policy, variant):
                    "corrupt": {"insertExecPath": X} if policy == "corrupted" else None}
     write_json(f"{ETC}/gate.json", gate_config)
     writer_intent = [A, X] if policy == "mutated" else [A]
-    request = {"type": "EXECUTE_TOOL", "missionId": mission, "command": A, "argv": [],
+    # The daemon no longer supplies a working directory a request leaves out.
+    request = {"type": "EXECUTE_TOOL", "missionId": mission, "command": A, "argv": [], "workingDirectory": "/tmp",
                "allowedExecPaths": writer_intent, "leaseDurationSeconds": LEASE_SECONDS}
     trace_mark(f"begin {mission}")
     started = time.clock_gettime_ns(time.CLOCK_BOOTTIME)

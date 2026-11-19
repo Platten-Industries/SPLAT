@@ -4,19 +4,19 @@
 // running as the operator can read that token exactly as the bridge does. No transport closes
 // that, so the answer is to make holding the token buy less: this file, written by
 // `splat-mcp provision` into the guest where a stolen token cannot reach around it, says the most
-// any lease may name - which executables, which endpoints, which paths are always protected, how
-// long, how much. A request inside it proceeds; one outside it is refused before a cgroup exists,
+// any lease may name - which executables, which endpoints, which paths are always protected, which
+// directories it may work in, how long, how much. A request inside it proceeds; one outside it is refused before a cgroup exists,
 // in the same words the daemon uses for a dimension nobody declared.
 //
-// Absent, the daemon runs without a ceiling and says so at startup and in HEALTH_RESPONSE. A host
-// that has one is bounded by it even from its own bridge; the MCP host's egress policy is then
-// the first of two checks rather than the only one.
+// Absent, the daemon does not start: until 2026-11-19 it warned and served, and the token alone
+// then bounded a lease. Every host is bounded by its ceiling even from its own bridge; the MCP
+// host's egress policy is the first of two checks rather than the only one.
 
 use std::collections::BTreeSet;
 use std::fs;
 use std::net::Ipv4Addr;
 use std::os::unix::fs::{MetadataExt, PermissionsExt};
-use std::path::{Component, Path};
+use std::path::{Component, Path, PathBuf};
 
 use anyhow::{bail, Context, Result};
 use serde::Deserialize;
@@ -48,6 +48,11 @@ struct PolicyFile {
     /// is refused - which is the fail-closed shape a missing deny entry demands.
     #[serde(default)]
     always_protected_paths: Vec<String>,
+    /// Directories a lease may work in: its working directory must be one of these or lie under
+    /// one. Absent, the daemon's own defaults apply (its missions root and `/tmp`, where the bridge
+    /// sends every lease), so a ceiling written before this field existed bounds the directory too.
+    #[serde(default)]
+    allowed_working_directories: Option<Vec<String>>,
     #[serde(default)]
     max_lease_duration_seconds: Option<u32>,
     #[serde(default)]
@@ -69,6 +74,9 @@ pub struct Ceiling {
     egress: Option<BTreeSet<(Ipv4Addr, u16)>>,
     egress_hosts: Vec<HostRule>,
     protected: Vec<String>,
+    /// None until `default_working_directories` has run, and then nothing is allowed: a ceiling
+    /// that was never told its defaults refuses every directory rather than bounding none.
+    workdirs: Option<Vec<PathBuf>>,
     max_duration: Option<u32>,
     pub max_memory_bytes: Option<u64>,
     pub max_cpu_percent: Option<u32>,
@@ -143,6 +151,24 @@ impl Ceiling {
         // start a host whose operator believes a name is allowed that never will be.
         let egress_hosts = egress_proxy::parse_rules(&file.allowed_egress_hosts).map_err(anyhow::Error::msg)?;
 
+        let workdirs = match file.allowed_working_directories {
+            None => None,
+            Some(list) => {
+                let mut dirs = Vec::new();
+                for dir in list {
+                    let path = PathBuf::from(&dir);
+                    if !path.is_absolute() || path.components().any(|c| matches!(c, Component::ParentDir)) {
+                        bail!("working directory {dir:?} is not an absolute path without '..'");
+                    }
+                    dirs.push(path);
+                }
+                if dirs.is_empty() {
+                    bail!("allowedWorkingDirectories names nothing, so no lease could run anywhere");
+                }
+                Some(dirs)
+            }
+        };
+
         let limits = file.limits.unwrap_or_default();
         Ok(Self {
             egress_hosts,
@@ -150,6 +176,7 @@ impl Ceiling {
             allow_scratch_exec: file.allow_scratch_exec,
             egress,
             protected: file.always_protected_paths,
+            workdirs,
             max_duration: file.max_lease_duration_seconds,
             max_memory_bytes: limits.max_memory_bytes,
             max_cpu_percent: limits.max_cpu_percent,
@@ -204,6 +231,31 @@ impl Ceiling {
             return Err("scratch execution is outside the exec ceiling (allowScratchExec is false)".into());
         }
         Ok(())
+    }
+
+    /// Where a lease may work when the file names nowhere. A list the operator wrote is kept.
+    pub fn default_working_directories(&mut self, defaults: &[&Path]) {
+        self.workdirs.get_or_insert_with(|| defaults.iter().map(|dir| dir.to_path_buf()).collect());
+    }
+
+    /// Whether a lease may work in `dir`. Until this existed the ceiling bounded what a lease ran
+    /// and reached and not where: a token holder could name any host directory - `/home`, `/var`,
+    /// a Windows drive under `/mnt` - and the jail, which exists to make those absent, bound it in
+    /// read-write. `dir` is judged as written, by whole components; the caller has already refused
+    /// a name that is not the directory's own, and the jail binds the directory it opened.
+    pub fn check_working_directory(&self, dir: &Path) -> std::result::Result<(), String> {
+        if !dir.is_absolute() || dir.components().any(|c| matches!(c, Component::ParentDir)) {
+            return Err(format!("working directory {} is not an absolute path without '..'", dir.display()));
+        }
+        let allowed = self.workdirs.as_deref().unwrap_or_default();
+        if allowed.iter().any(|root| dir.starts_with(root)) {
+            return Ok(());
+        }
+        Err(format!(
+            "working directory {} is outside the working-directory ceiling ({})",
+            dir.display(),
+            allowed.iter().map(|root| root.display().to_string()).collect::<Vec<_>>().join(", ")
+        ))
     }
 
     pub fn protected_paths(&self) -> &[String] {
@@ -324,6 +376,46 @@ mod tests {
         assert!(Ceiling::parse(
             r#"{"schema":1,"allowedExecPrefixes":["/bin/"],"allowedEgressHosts":["pypi.org","1.2.3.4"]}"#
         ).is_err());
+    }
+
+    /// K4. The control is the first line: the same ceiling admits the two places the bridge sends.
+    #[test]
+    fn a_working_directory_outside_the_ceiling_is_refused_and_an_older_file_bounds_it_too() {
+        let mut c = Ceiling::parse(POLICY).unwrap(); // written before the field existed
+        c.default_working_directories(&[Path::new("/var/lib/splat/missions"), Path::new("/tmp")]);
+        for inside in ["/tmp", "/tmp/splat_sandboxes/3f2a", "/var/lib/splat/missions/m-1"] {
+            assert_eq!(c.check_working_directory(Path::new(inside)), Ok(()), "{inside}");
+        }
+        for outside in ["/", "/home/operator", "/mnt/c/Users", "/etc/splat", "/var/lib/splat", "/tmpx", "/root"] {
+            let err = c.check_working_directory(Path::new(outside)).unwrap_err();
+            assert!(err.contains(outside) && err.contains("working-directory ceiling"), "{err}");
+        }
+        assert!(c.check_working_directory(Path::new("/tmp/../etc")).unwrap_err().contains("'..'"));
+        assert!(c.check_working_directory(Path::new("tmp")).is_err(), "a relative path");
+    }
+
+    #[test]
+    fn an_operators_working_directories_replace_the_defaults_and_none_at_all_refuses_everything() {
+        let mut named = Ceiling::parse(
+            r#"{"schema":1,"allowedExecPrefixes":["/bin/"],"allowedWorkingDirectories":["/srv/work"]}"#,
+        ).unwrap();
+        named.default_working_directories(&[Path::new("/tmp")]);
+        assert_eq!(named.check_working_directory(Path::new("/srv/work/job-7")), Ok(()));
+        assert!(named.check_working_directory(Path::new("/tmp")).is_err(), "the defaults are not added to a list");
+        assert!(named.check_working_directory(Path::new("/srv/workshop")).is_err(), "a directory, not a string prefix");
+
+        // A ceiling nobody gave its defaults bounds by refusing, never by admitting.
+        let untold = Ceiling::parse(POLICY).unwrap();
+        assert!(untold.check_working_directory(Path::new("/tmp")).is_err());
+
+        for (bad, why) in [
+            (r#"[]"#, "names nothing"),
+            (r#"["work"]"#, "a relative directory"),
+            (r#"["/srv/../etc"]"#, "'..'"),
+        ] {
+            let text = format!(r#"{{"schema":1,"allowedExecPrefixes":["/bin/"],"allowedWorkingDirectories":{bad}}}"#);
+            assert!(Ceiling::parse(&text).is_err(), "{why}");
+        }
     }
 
     #[test]

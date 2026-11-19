@@ -27,6 +27,7 @@ mod cow;
 mod egress_proxy;
 mod execution;
 mod execution_policy;
+mod handshake;
 mod identities;
 mod jail;
 mod lease;
@@ -119,28 +120,60 @@ fn drop_privileges(uid: u32, gid: u32) -> std::io::Result<()> {
         if libc::setresuid(uid, uid, uid) != 0 {
             return Err(std::io::Error::last_os_error());
         }
-        // Belt and braces: if any of the three somehow left root reachable, refuse the exec.
-        if libc::geteuid() == 0 || libc::getuid() == 0 {
+        // Verified here, by the process itself, and a mismatch refuses the exec. The daemon used to
+        // read /proc/<pid>/status after the spawn and log if it found root: by then the tool was
+        // running, and a tool that had already exited left a pid whose next owner was read instead.
+        // All three ids of each kind, so neither a saved id nor a group is left to climb back through.
+        let (mut real, mut effective, mut saved) = (0, 0, 0);
+        if libc::getresuid(&mut real, &mut effective, &mut saved) != 0 || [real, effective, saved] != [uid; 3] {
+            return Err(std::io::Error::from_raw_os_error(libc::EPERM));
+        }
+        if libc::getresgid(&mut real, &mut effective, &mut saved) != 0 || [real, effective, saved] != [gid; 3] {
             return Err(std::io::Error::from_raw_os_error(libc::EPERM));
         }
     }
     Ok(())
 }
 
-/// The effective uid of a running pid, read from /proc/<pid>/status.
-fn effective_uid_of(pid: u32) -> Result<Option<u32>> {
-    let status = std::fs::read_to_string(format!("/proc/{pid}/status"))
-        .with_context(|| format!("read /proc/{pid}/status"))?;
+/// What a spawn fails with when the child was not in its lease's cgroup after joining it. An errno
+/// nothing else on the way to exec returns, so the refusal can say what happened.
+const NOT_IN_LEASE_CGROUP: i32 = libc::ENOTRECOVERABLE;
 
-    for l in status.lines() {
-        if let Some(rest) = l.strip_prefix("Uid:") {
-            // "Uid:\treal\teffective\tsaved\tfs"
-            let mut it = rest.split_whitespace();
-            let _real = it.next();
-            return Ok(it.next().and_then(|v| v.parse::<u32>().ok()));
+/// Refuses the exec unless the calling (forked, pre-exec) process is in the cgroup `expected` names,
+/// as `/proc/self/cgroup` prints it. Async-signal-safe: raw calls and a buffer on the stack.
+///
+/// Every hook keys on the cgroup, so a tool outside it is unpoliced. The daemon used to look for the
+/// child's pid in cgroup.procs after the spawn and only log when it was absent - and a tool that had
+/// already exited is absent too, so the alarm fired on the fastest tools and stopped nothing. Asked
+/// here, of the process itself and before it execs, the answer cannot be late or about another pid.
+fn confirm_cgroup_membership(expected: &[u8]) -> std::io::Result<()> {
+    let mut buf = [0u8; 4096];
+    let mut len = 0;
+    unsafe {
+        let fd = libc::open(c"/proc/self/cgroup".as_ptr(), libc::O_RDONLY | libc::O_CLOEXEC);
+        if fd < 0 {
+            return Err(std::io::Error::last_os_error());
         }
+        while len < buf.len() {
+            let read = libc::read(fd, buf[len..].as_mut_ptr().cast(), buf.len() - len);
+            if read < 0 {
+                let error = std::io::Error::last_os_error();
+                if error.raw_os_error() == Some(libc::EINTR) {
+                    continue;
+                }
+                libc::close(fd);
+                return Err(error);
+            }
+            if read == 0 {
+                break;
+            }
+            len += read as usize;
+        }
+        libc::close(fd);
     }
-    Ok(None)
+    // "0::<path>" is the unified hierarchy's line; a v1 hierarchy mounted beside it has its own.
+    let joined = buf[..len].split(|byte| *byte == b'\n').any(|line| line.strip_prefix(b"0::") == Some(expected));
+    if joined { Ok(()) } else { Err(std::io::Error::from_raw_os_error(NOT_IN_LEASE_CGROUP)) }
 }
 
 /// Reads a JSON array of strings from a request, distinguishing "absent" from "empty".
@@ -185,6 +218,49 @@ impl Drop for UnspawnedReservation {
 /// the egress vocabulary a lease does not use as null, and that must read as the key's absence.
 fn declared(parsed: &serde_json::Value, key: &str) -> bool {
     parsed.get(key).is_some_and(|value| !value.is_null())
+}
+
+/// The three fields that name the lease itself - whose it is, what it runs and where - or the ones
+/// the request left out.
+///
+/// Each used to take a value this daemon chose: a mission called `default`, `/bin/sh` for the command
+/// and `/tmp` for the working directory. A caller that omitted one was handed a shell, or a lease
+/// filed under a name every other such caller shared, and read its request back as accepted. An
+/// empty string is an omission too: it names nothing.
+fn lease_identity(parsed: &serde_json::Value) -> std::result::Result<(&str, &str, &str), Vec<&'static str>> {
+    fn named<'a>(parsed: &'a serde_json::Value, key: &str) -> Option<&'a str> {
+        parsed.get(key).and_then(|v| v.as_str()).filter(|s| !s.is_empty())
+    }
+    let fields = ["missionId", "command", "workingDirectory"].map(|key| (key, named(parsed, key)));
+    match fields {
+        [(_, Some(mission)), (_, Some(command)), (_, Some(work_dir))] => Ok((mission, command, work_dir)),
+        _ => Err(fields.iter().filter(|(_, value)| value.is_none()).map(|(key, _)| *key).collect()),
+    }
+}
+
+/// Whether a lease may run in `work_dir` as it stands: an absolute path without `..` that IS the
+/// directory it names, or why not. A workspace this daemon is about to make does not exist yet and
+/// is judged by `workspace::is_mission_workspace` instead.
+///
+/// A directory that was not there used to send the tool to `/tmp` without a word. And a name that
+/// reaches its directory through a symlink would have the ceiling approve one path while the jail
+/// bound another, so the name must already be the directory's own.
+fn existing_working_directory(work_dir: &str) -> std::result::Result<(), String> {
+    let path = Path::new(work_dir);
+    if !path.is_absolute() || path.components().any(|c| matches!(c, std::path::Component::ParentDir)) {
+        return Err(format!("workingDirectory {work_dir:?} is not an absolute path without '..'"));
+    }
+    match std::fs::canonicalize(path) {
+        Ok(real) if real != path => Err(format!(
+            "workingDirectory {work_dir:?} is not the directory it names (it resolves to {}); name that directory itself",
+            real.display()
+        )),
+        Ok(real) if !real.is_dir() => Err(format!("workingDirectory {work_dir:?} is not a directory")),
+        Ok(_) => Ok(()),
+        Err(_) => Err(format!(
+            "workingDirectory {work_dir:?} does not exist on this guest. A lease runs where it was told to, never somewhere else instead"
+        )),
+    }
 }
 
 /// The lease's hostname rules, empty when it names none. Hostnames and pinned addresses are two
@@ -276,8 +352,8 @@ struct Args {
     workload_gid: u32,
 
     /// The operator's ceiling on every lease: a root-owned policy that bounds what any request may
-    /// name, whoever holds the token. Absent, the daemon runs without one and says so; present but
-    /// untrustworthy, the daemon refuses to start.
+    /// name, whoever holds the token. Absent, or present and untrustworthy, the daemon refuses to
+    /// start.
     #[arg(long, default_value = ceiling::DEFAULT_PATH)]
     policy_file: String,
 
@@ -329,6 +405,19 @@ struct Args {
     /// native validator enforcing.
     #[arg(long, value_parser = ["dev-encoding", "decoy-exec-map"])]
     research_fault: Option<String>,
+
+    /// Ends every leased workload, then retires every kernel pin set this binary cannot reuse, and
+    /// exits. For the step between installing a build whose kernel program changed and starting it:
+    /// run it as root with the daemon stopped. That build will not start beside the old program's
+    /// pins, and the old hooks have to go on policing their leases until those leases are gone, so
+    /// this ends the leases first and unpins second. With nothing to retire it changes nothing.
+    #[arg(long)]
+    retire_stale_pins: bool,
+
+    /// Probe only: start as though the violation monitor could not be established. The daemon
+    /// must then refuse to start; the probe's control is this binary starting without the flag.
+    #[arg(long, hide = true)]
+    fault_no_violation_monitor: bool,
 }
 
 /// A research fault writes policy nobody asked for, and `dev-encoding` can leave protections open, so
@@ -341,6 +430,52 @@ fn check_research_fault(args: &Args) -> Result<()> {
     {
         bail!("--research-fault needs a refusing admission check: --admission-gate, or --admission-validator enforce");
     }
+    Ok(())
+}
+
+/// Starts the thread that drains the program's ring buffer into `tx`, for as long as the daemon
+/// lives. Err when the buffer cannot be registered or mapped, or the thread cannot start.
+fn start_violation_monitor(
+    violations: &dyn MapCore,
+    tx: broadcast::Sender<ViolationEvent>,
+    fault_cannot_start: bool,
+) -> Result<()> {
+    if fault_cannot_start {
+        bail!("--fault-no-violation-monitor was given");
+    }
+    let mut builder = RingBufferBuilder::new();
+    builder
+        .add(violations, move |data: &[u8]| {
+            if data.len() >= std::mem::size_of::<RawViolationEvent>() {
+                let raw = unsafe { &*(data.as_ptr() as *const RawViolationEvent) };
+                let event = ViolationEvent::from_raw(raw);
+                // The kernel's own stamp and number, not only the text: a denial made while no
+                // daemon ran waits in the pinned ring buffer and is drained here after restart,
+                // and this line is then the only record of when the kernel decided.
+                info!("Kernel -EPERM violation (cgroup {}, hook {:#x}, ktime {} ns, seq {}): {}",
+                      event.cgroup_id, event.hook, event.ktime_ns, event.seq, event.detail_text);
+                let _ = tx.send(event);
+            }
+            0
+        })
+        .context("register the violations ring buffer")?;
+    let ring = builder.build().context("map the violations ring buffer")?;
+    // The drain must outlive every lease. This loop used to end on the first poll error, so one
+    // EINTR - one signal - silently stopped every VIOLATION frame for the rest of the daemon's
+    // life while the hooks went on denying: enforcement intact, evidence gone.
+    std::thread::Builder::new()
+        .name("splat-violations".into())
+        .spawn(move || loop {
+            match ring.poll(Duration::from_millis(100)) {
+                Ok(()) => {}
+                Err(e) if e.kind() == libbpf_rs::ErrorKind::Interrupted => {}
+                Err(e) => {
+                    error!("Ring buffer poll failed: {e}; violations are delayed until it recovers.");
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+            }
+        })
+        .context("start the violation monitor thread")?;
     Ok(())
 }
 
@@ -479,6 +614,9 @@ struct LiveBpfSync {
     /// cgroup id -> denials the kernel counted for that lease. What an EXIT frame's claim of a
     /// complete receipt is measured against.
     violation_counts: MapHandle,
+    /// (cgroup id, hook) -> the same denials by hook, which is what a receipt can still say of
+    /// them once the ring buffer has dropped the records.
+    violation_hook_counts: MapHandle,
 }
 
 /// Index of the dropped-denials word in the `counters` map; mirrors `COUNTER_DROPPED` in the program.
@@ -582,11 +720,35 @@ impl BpfMapSync for LiveBpfSync {
         }
     }
 
+    fn violations_by_hook(&self, cgroup_id: u64) -> Option<std::collections::BTreeMap<u32, u64>> {
+        // One lookup per hook word the program can write. A hash map has no "every key of this
+        // cgroup", and a walk of all of it would be other leases' entries nearly throughout.
+        let mut by_hook = std::collections::BTreeMap::new();
+        for hook in violation::reported_hooks() {
+            let key = lease::LeaseHookKey { cgroup_id, hook, _pad: 0 };
+            match self.violation_hook_counts.lookup(bytes_of(&key), MapFlags::ANY) {
+                Ok(Some(word)) if word.len() >= 8 => {
+                    by_hook.insert(hook, u64::from_ne_bytes(word[..8].try_into().unwrap_or([0; 8])));
+                }
+                Ok(Some(_)) => return None,
+                Ok(None) => {}
+                Err(e) => {
+                    warn!("Could not read the denial count of hook {hook:#x} for cgroup {cgroup_id}: {e}");
+                    return None;
+                }
+            }
+        }
+        Some(by_hook)
+    }
+
     fn forget_violations(&self, cgroup_id: u64) {
         // Best-effort, like every other teardown here: a key already gone is the end state wanted,
         // and a revoke must not abort partway. Left behind, it would be inherited by whatever the
         // kernel next gives that cgroup id.
         let _ = self.violation_counts.delete(&cgroup_id.to_ne_bytes());
+        for hook in violation::reported_hooks() {
+            let _ = self.violation_hook_counts.delete(bytes_of(&lease::LeaseHookKey { cgroup_id, hook, _pad: 0 }));
+        }
     }
 }
 
@@ -605,6 +767,14 @@ async fn main() -> Result<()> {
     }
     if args.secret_socket.is_some() && args.mock_bpf {
         bail!("secret delivery requires enforcing BPF; --mock-bpf is incompatible");
+    }
+    if args.retire_stale_pins {
+        // The lock a running daemon holds. Its pins are in use, and are nobody's to retire.
+        let _instance_lock = pinning::lock_instance()?;
+        if pinning::retire_stale_pins()?.is_empty() {
+            info!("No stale pin set under {}: nothing was changed and no lease was ended.", pinning::PIN_BASE);
+        }
+        return Ok(());
     }
 
     info!("Starting SPLAT Resident eBPF Containment Daemon on {}", args.listen);
@@ -634,41 +804,17 @@ async fn main() -> Result<()> {
                 info!("BPF-LSM programs attached successfully.");
                 let skel = Box::leak(Box::new(skel));
 
-                // Spawn background ringbuffer drain thread
-                let ringbuf_viol_tx = viol_tx.clone();
-                let violations_map = &skel.maps.violations;
-                let mut rb = RingBufferBuilder::new();
-                if let Ok(_) = rb.add(violations_map, move |data: &[u8]| {
-                    if data.len() >= std::mem::size_of::<RawViolationEvent>() {
-                        let raw = unsafe { &*(data.as_ptr() as *const RawViolationEvent) };
-                        let event = ViolationEvent::from_raw(raw);
-                        // The kernel's own stamp and number, not only the text: a denial made while no
-                        // daemon ran waits in the pinned ring buffer and is drained here after restart,
-                        // and this line is then the only record of when the kernel decided.
-                        info!("Kernel -EPERM violation (cgroup {}, hook {:#x}, ktime {} ns, seq {}): {}",
-                              event.cgroup_id, event.hook, event.ktime_ns, event.seq, event.detail_text);
-                        let _ = ringbuf_viol_tx.send(event);
-                    }
-                    0
-                }) {
-                    if let Ok(built_rb) = rb.build() {
-                        // The drain must outlive every lease. This loop used to end on the
-                        // first poll error, so one EINTR - one signal - silently stopped
-                        // every VIOLATION frame for the rest of the daemon's life while the
-                        // hooks went on denying: enforcement intact, evidence gone.
-                        std::thread::spawn(move || loop {
-                            match built_rb.poll(Duration::from_millis(100)) {
-                                Ok(()) => {}
-                                Err(e) if e.kind() == libbpf_rs::ErrorKind::Interrupted => {}
-                                Err(e) => {
-                                    error!("Ring buffer poll failed: {e}; violations are delayed until it recovers.");
-                                    std::thread::sleep(Duration::from_millis(100));
-                                }
-                            }
-                        });
-                        info!("BPF ringbuffer violation monitor active.");
-                    }
+                // The record of what was refused is half of what a lease is for, so a daemon that
+                // cannot read it does not serve. It used to: a monitor that failed to start left
+                // the hooks denying and nothing listening, and not one line said so.
+                if let Err(e) = start_violation_monitor(&skel.maps.violations, viol_tx.clone(), args.fault_no_violation_monitor) {
+                    error!(
+                        "Refusing to start: the violation monitor could not be started ({e:#}). The hooks \
+                         would go on denying, and no lease could be told what it was refused."
+                    );
+                    std::process::exit(1);
                 }
+                info!("BPF ringbuffer violation monitor active.");
 
                 // Dup each map fd out of the skeleton. Any failure here means the daemon
                 // cannot enforce leases, so it must not silently fall through to a state
@@ -681,6 +827,7 @@ async fn main() -> Result<()> {
                     MapHandle::try_from(&skel.maps.allowed_connect_ipv4),
                     MapHandle::try_from(&skel.maps.counters),
                     MapHandle::try_from(&skel.maps.violation_counts),
+                    MapHandle::try_from(&skel.maps.violation_hook_counts),
                 ) {
                     (
                         Ok(leased_cgroups),
@@ -690,6 +837,7 @@ async fn main() -> Result<()> {
                         Ok(allowed_connect_ipv4),
                         Ok(counters),
                         Ok(violation_counts),
+                        Ok(violation_hook_counts),
                     ) => {
                         // A map with the real one's layout that no program references: exec grants
                         // written here bind nothing, which is the program/map binding defect 8.4.3
@@ -745,6 +893,7 @@ async fn main() -> Result<()> {
                             allowed_connect_ipv4,
                             counters,
                             violation_counts,
+                            violation_hook_counts,
                         }));
                         info!("Lease maps bound; kernel enforcement is live.");
                     }
@@ -791,24 +940,35 @@ async fn main() -> Result<()> {
         Err(error) => { error!("Bound execution unavailable: receipt cache: {error:#}"); None }
     };
 
-    // The ceiling, before anything is served. Its absence is loud because it is the one thing
-    // that makes a stolen token worth less than the daemon's whole authority.
-    let lease_ceiling: Option<Arc<Ceiling>> = match Ceiling::load(Path::new(&args.policy_file)) {
-        Ok(Some(c)) => {
+    // Compared against the absolute working directory of every lease that asks for a workspace, so a
+    // relative root would match nothing and every such lease would be refused with a misleading reason.
+    if !Path::new(&args.missions_root).is_absolute() {
+        bail!("--missions-root must be an absolute path; got {:?}", args.missions_root);
+    }
+    let missions_root: Arc<str> = Arc::from(args.missions_root.trim_end_matches('/'));
+
+    // The ceiling, before anything is served, and nothing is served without one. It is the one
+    // thing that makes a stolen token worth less than the daemon's whole authority. A daemon that
+    // found none used to warn and serve, and the token alone then decided what a lease could name;
+    // the operator chose on 2026-11-19 that it does not start, in any mode.
+    let lease_ceiling: Arc<Ceiling> = match Ceiling::load(Path::new(&args.policy_file)) {
+        Ok(Some(mut c)) => {
+            // Where the bridge sends every lease. A ceiling that names its own directories keeps them.
+            c.default_working_directories(&[Path::new(missions_root.as_ref()), Path::new("/tmp")]);
             info!(
                 "Lease ceiling loaded from {}{}",
                 args.policy_file,
                 if c.bounds_egress() { "" } else { " (egress not bounded by it)" }
             );
-            Some(Arc::new(c))
+            Arc::new(c)
         }
         Ok(None) => {
-            warn!(
-                "No lease ceiling at {}: the token alone authorizes what a lease may name. \
-                 `splat-mcp provision --apply` writes one.",
+            error!(
+                "Refusing to start: there is no lease ceiling at {}. Without one the token alone would \
+                 decide what a lease may name. `splat-mcp provision --apply` writes it.",
                 args.policy_file
             );
-            None
+            std::process::exit(1);
         }
         Err(e) => {
             error!("Refusing to start: the lease ceiling at {} cannot be trusted: {e:#}", args.policy_file);
@@ -826,12 +986,6 @@ async fn main() -> Result<()> {
     }
 
     let workload_ids = WorkloadIdentity { uid: args.workload_uid, gid: args.workload_gid };
-    // Compared against the absolute working directory of every lease that asks for a workspace, so a
-    // relative root would match nothing and every such lease would be refused with a misleading reason.
-    if !Path::new(&args.missions_root).is_absolute() {
-        bail!("--missions-root must be an absolute path; got {:?}", args.missions_root);
-    }
-    let missions_root: Arc<str> = Arc::from(args.missions_root.trim_end_matches('/'));
 
     // Pins keep policy alive after a crash, but userspace deadlines are gone. Drain orphans before
     // serving again. The pin loader already drained enforcing leases before clearing stale maps;
@@ -901,36 +1055,9 @@ async fn main() -> Result<()> {
         let mut interval = tokio::time::interval(Duration::from_secs(1));
         loop {
             interval.tick().await;
-            let _map_writes = MAP_WRITES.lock().await;
-            for l in reaper_mgr.take_expired() {
-                // Order is the whole point. Deleting the map entries first would leave a live
-                // process in a cgroup the hooks no longer recognise, and every hook returns allow
-                // for an unlisted cgroup - so the previous reaper did not end an overrunning
-                // workload, it FREED it. Kill inside the still-installed policy, then withdraw it.
-                match EphemeralCgroup::kill_tree(&l.cgroup_path) {
-                    Ok(0) => info!("Expired lease for mission {} (cg {}); nothing was still running", l.mission_id, l.cgroup_id),
-                    Ok(n) => warn!(
-                        "Expired lease for mission {} (cg {}): killed {n} process(es) that outlived it",
-                        l.mission_id, l.cgroup_id
-                    ),
-                    Err(e) => {
-                        // A surviving process keeps its lease so that it stays contained, and the
-                        // lease goes back into the table so the next tick tries again. It used to
-                        // be dropped from the table here with its policy still installed, which
-                        // left the map entries to leak for the daemon's lifetime and the survivor
-                        // to nobody's attention but this log line.
-                        error!(
-                            "Expired lease for mission {} (cg {}) could NOT be drained: {e:#}. Holding its policy installed and retrying next tick.",
-                            l.mission_id, l.cgroup_id
-                        );
-                        reaper_mgr.hold_expired(l);
-                        continue;
-                    }
-                }
-
-                // Only withdraw the policy once the cgroup is empty.
-                reaper_mgr.release_expired(&l);
-            }
+            // Each expired lease drains in a task of its own; see reap_expired for why none of
+            // them holds MAP_WRITES while it does.
+            reaper_mgr.reap_expired(&MAP_WRITES, EphemeralCgroup::kill_tree);
         }
     });
 
@@ -940,12 +1067,16 @@ async fn main() -> Result<()> {
 
     // One session holds at most one lease, so the session limit is the lease capacity: the number
     // of cgroups the kernel map holds and of private UIDs the pool reserved.
-    let clients = Arc::new(tokio::sync::Semaphore::new(identities::LEASE_CAPACITY as usize));
+    let sessions = Arc::new(tokio::sync::Semaphore::new(identities::LEASE_CAPACITY as usize));
+    // A connection draws on that limit only once it has proved it holds the token. Until then it
+    // is one of the pending, which have a budget of their own that cannot be held (handshake.rs).
+    let pending = handshake::Pending::new(handshake::CAPACITY);
 
     loop {
         match listener.accept().await {
             Ok((socket, peer)) => {
-                let Ok(client_slot) = clients.clone().try_acquire_owned() else { continue; };
+                let place = pending.admit();
+                let sessions_for_client = sessions.clone();
                 info!("Accepted connection from {peer}");
                 let mgr = lease_manager.clone();
                 let viol_tx_clone = viol_tx.clone();
@@ -958,14 +1089,16 @@ async fn main() -> Result<()> {
                 let identities_for_client = identities.clone();
                 let recovery_for_client = workspace_recovery.clone();
                 tokio::spawn(async move {
-                    let _client_slot = client_slot;
-                    if let Err(e) = handle_client(socket, mgr, viol_tx_clone, auth, workload_ids, ceiling_for_client, missions_root_for_client, signer_for_client, receipts_for_client, broker_for_client, identities_for_client, recovery_for_client).await {
+                    if let Err(e) = handle_client(socket, place, sessions_for_client, mgr, viol_tx_clone, auth, workload_ids, ceiling_for_client, missions_root_for_client, signer_for_client, receipts_for_client, broker_for_client, identities_for_client, recovery_for_client).await {
                         error!("Client session error: {e:#}");
                     }
                 });
             }
             Err(e) => {
                 warn!("Accept failed: {e}");
+                // Out of descriptors, accept fails at once and would be retried at once: a loop
+                // that only logs. The pause lets the sessions that hold them finish.
+                tokio::time::sleep(Duration::from_millis(50)).await;
             }
         }
     }
@@ -993,10 +1126,18 @@ const MAX_FRAME_BYTES: usize = 1024 * 1024;
 /// byte past the limit and that byte is what proves the frame was too long. A frame of exactly the
 /// limit still parses, because the extra byte it stops on is the delimiter.
 async fn read_frame(reader: &mut (impl AsyncBufRead + Unpin), line: &mut String) -> Result<usize> {
+    read_frame_within(reader, line, MAX_FRAME_BYTES).await
+}
+
+/// The largest first frame. A HELLO is some hundred bytes, and a connection that has not yet proved
+/// it holds the token is not owed the megabyte a request may take.
+const MAX_HELLO_BYTES: usize = 4096;
+
+async fn read_frame_within(reader: &mut (impl AsyncBufRead + Unpin), line: &mut String, limit: usize) -> Result<usize> {
     line.clear();
-    let read = reader.take(MAX_FRAME_BYTES as u64 + 1).read_line(line).await?;
-    if read > MAX_FRAME_BYTES && !line.ends_with('\n') {
-        bail!("a request frame may not exceed {MAX_FRAME_BYTES} bytes");
+    let read = reader.take(limit as u64 + 1).read_line(line).await?;
+    if read > limit && !line.ends_with('\n') {
+        bail!("a request frame may not exceed {limit} bytes");
     }
 
     Ok(read)
@@ -1083,7 +1224,7 @@ async fn open_session(
     line: &mut String,
     peer_auth: &PeerAuth,
 ) -> Result<Option<auth::Session>> {
-    let refusal = match read_frame(reader, line).await {
+    let refusal = match read_frame_within(reader, line, MAX_HELLO_BYTES).await {
         Ok(0) => return Ok(None),
         Ok(_) => match hello_nonce(line.trim()) {
             Ok((client_nonce, prove_frames)) => {
@@ -1105,7 +1246,7 @@ async fn open_session(
             }
             Err(reason) => reason,
         },
-        Err(e) => e.to_string(),
+        Err(e) => format!("{e} before the handshake; protocol {PROTOCOL_VERSION} opens with a HELLO"),
     };
 
     warn!("Refused a connection at its handshake: {refusal}");
@@ -1194,6 +1335,14 @@ impl<W: AsyncWrite + Unpin> FrameSink<W> {
     }
 }
 
+/// Sends, in order, the frames a request gathered while it held MAP_WRITES, now that it does not.
+async fn send_held<W: AsyncWrite + Unpin>(out: &mut FrameSink<W>, held: &mut Vec<serde_json::Value>) -> std::io::Result<()> {
+    for frame in held.drain(..) {
+        out.send(&frame).await?;
+    }
+    Ok(())
+}
+
 /// The request inside an AUTHENTICATED frame, once its proof holds for this session and for its place
 /// on it - or why it does not.
 fn authenticated_request(
@@ -1228,11 +1377,13 @@ fn authenticated_request(
 
 async fn handle_client(
     socket: TcpStream,
+    mut place: handshake::Place,
+    sessions: Arc<tokio::sync::Semaphore>,
     lease_mgr: LeaseManager,
     viol_tx: broadcast::Sender<ViolationEvent>,
     peer_auth: Arc<PeerAuth>,
     workload: WorkloadIdentity,
-    lease_ceiling: Option<Arc<Ceiling>>,
+    lease_ceiling: Arc<Ceiling>,
     missions_root: Arc<str>,
     outcome_signer: Option<Arc<outcome::OutcomeSigner>>,
     receipt_store: Option<receipts::Store>,
@@ -1247,17 +1398,34 @@ async fn handle_client(
     // Protocol 3: the caller's HELLO, and this daemon's proof that it holds the token, before anything
     // else is read. Protocol 2 put the token itself in every request, so a caller handed it to whatever
     // answered on this port - and while this daemon was not listening, anything in the guest could.
-    let Some(session) = tokio::time::timeout(Duration::from_secs(10),
-        open_session(&mut buf_reader, &mut writer, &mut line, &peer_auth)).await.context("handshake timed out")?? else {
-        return Ok(());
+    let opened = tokio::select! {
+        // Looked at first, so a connection that has lost its place is not read any further.
+        biased;
+        // More unproven connections arrived than this daemon holds, and this was the oldest.
+        _ = place.turned_away() => return Ok(()),
+        opened = tokio::time::timeout(Duration::from_secs(10),
+            open_session(&mut buf_reader, &mut writer, &mut line, &peer_auth)) => opened,
     };
-    let _secret_session = match &secret_broker {
-        Some(broker) if session.prove_frames => Some(broker.register(&session)?),
-        _ => None,
+    let Some(session) = opened.context("handshake timed out")?? else {
+        return Ok(());
     };
     // From here every frame this daemon sends goes through the sink, which proves each one when the
     // caller asked - refusals included, because a refusal is a frame the caller acts on.
     let mut out = FrameSink::new(writer, &session, &peer_auth);
+    // Proved, so a session now, counted against the lease capacity and no longer among the pending.
+    let Ok(_session_slot) = sessions.try_acquire_owned() else {
+        warn!("Refused a session: all {} this daemon holds are in use", identities::LEASE_CAPACITY);
+        let _ = out.send(&serde_json::json!({
+            "type": "STDERR",
+            "data": "SPLAT refused the session: this daemon is at its session capacity.\n"
+        })).await;
+        return Ok(());
+    };
+    drop(place);
+    let _secret_session = match &secret_broker {
+        Some(broker) if session.prove_frames => Some(broker.register(&session)?),
+        _ => None,
+    };
     let mut sequence: u64 = 0;
 
     loop {
@@ -1320,11 +1488,11 @@ async fn handle_client(
                     // gate on: false means this daemon will run work it cannot contain.
                     "enforcing": lease_mgr.is_enforcing(),
                     "activeLeaseCount": lease_mgr.get_active_count(),
-                    // Whether a ceiling bounds every lease here; without one the token alone
-                    // authorizes whatever a request names.
-                    "ceiling": lease_ceiling.is_some(),
+                    // Always true now: this daemon does not start without a ceiling. Kept because
+                    // the bridge reads it, and a daemon older than that rule may still say false.
+                    "ceiling": true,
                     // Whether a lease here can reach the network by hostname at all.
-                    "egressHosts": lease_ceiling.as_ref().is_some_and(|c| c.names_egress_hosts()),
+                    "egressHosts": lease_ceiling.names_egress_hosts(),
                     "explicitEnvironment": true,
                     "secretStdinSupported": secret_broker.is_some() && lease_mgr.is_enforcing(),
                     "boundReceiptLookup": receipt_store.is_some() && outcome_signer.is_some() && lease_mgr.is_enforcing()
@@ -1349,8 +1517,6 @@ async fn handle_client(
                 // command for a root daemon to run, and until the caller is known none of it is a
                 // request, only an offer.
 
-                let mission_id = parsed.get("missionId").and_then(|v| v.as_str()).unwrap_or("default");
-                let command = parsed.get("command").and_then(|v| v.as_str()).unwrap_or("/bin/sh");
                 // One contract, checked before anything else is read. A caller that does not name
                 // a version is a v1 caller whose arguments cannot be reconstructed.
                 let protocol_version = parsed.get("protocolVersion").and_then(|v| v.as_u64()).unwrap_or(1);
@@ -1387,7 +1553,26 @@ async fn handle_client(
                         continue;
                     }
                 };
-                let work_dir = parsed.get("workingDirectory").and_then(|v| v.as_str()).unwrap_or("/tmp");
+                // Named, never defaulted, and before the receipt cache hears a mission's name.
+                let (mission_id, command, work_dir) = match lease_identity(&parsed) {
+                    Ok(named) => named,
+                    Err(missing) => {
+                        warn!("Rejected an EXECUTE_TOOL that names no {}", missing.join(", "));
+                        let err_chunk = serde_json::json!({
+                            "type": "STDERR",
+                            "data": format!(
+                                "SPLAT refused the request: this lease declares no {}. A missing field is \
+                                 not a default here - the daemon will not decide what a lease runs, where, \
+                                 or under whose name.\n",
+                                missing.join(", nor ")
+                            )
+                        });
+                        out.send(&err_chunk).await?;
+                        out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
+                        line.clear();
+                        continue;
+                    }
+                };
                 let duration_sec = parsed.get("leaseDurationSeconds").and_then(|v| v.as_u64()).unwrap_or(30) as u32;
                 let ephemeral_workspace = parsed.get("ephemeralWorkspace").and_then(|v| v.as_bool()).unwrap_or(false);
                 let execution_context = match outcome::validate_context(&parsed, lease_mgr.is_enforcing(), outcome_signer.is_some()) {
@@ -1511,6 +1696,18 @@ async fn handle_client(
                     continue;
                 }
 
+                // 0.3 The working directory is the one the request names, or the request is refused.
+                // One this daemon is about to make was judged above and does not exist yet.
+                if !ephemeral_workspace {
+                    if let Err(reason) = existing_working_directory(work_dir) {
+                        error!("Refusing to execute for mission {mission_id}: {reason}");
+                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
+                        out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
+                        line.clear();
+                        continue;
+                    }
+                }
+
                 // 0.4 Every dimension of the lease must be DECLARED, never inherited.
                 //
                 // An absent key used to take a default this daemon chose: 127.0.0.1 and ports 80 and
@@ -1589,14 +1786,18 @@ async fn handle_client(
                 } else {
                     (Vec::new(), Vec::new())
                 };
-                if let Some(c) = &lease_ceiling {
+                {
+                    let c = &lease_ceiling;
                     let ask = ceiling::Ask {
                         exec_paths: &exec_list,
                         allow_network: allow_network,
                         egress_ips: &egress_ip_list,
                         egress_ports: &egress_port_list,
                     };
-                    if let Err(reason) = c.check(&ask).and_then(|_| c.check_scratch_exec(allow_scratch_exec)) {
+                    if let Err(reason) = c.check(&ask)
+                        .and_then(|_| c.check_scratch_exec(allow_scratch_exec))
+                        .and_then(|_| c.check_working_directory(Path::new(work_dir)))
+                    {
                         error!("Refusing to execute for mission {mission_id}: outside the lease ceiling: {reason}");
                         let err_chunk = serde_json::json!({
                             "type": "STDERR",
@@ -1612,18 +1813,14 @@ async fn handle_client(
                         continue;
                     }
                 }
-                let duration_sec = lease_ceiling.as_ref().map_or(duration_sec, |c| c.clamp_duration(duration_sec));
+                let duration_sec = lease_ceiling.clamp_duration(duration_sec);
 
-                // 0.47 Hostname egress. Only a ceiling can name hosts, so a host without one has
-                // none to offer: the token alone must not be able to open the network by name.
+                // 0.47 Hostname egress. Only the ceiling names hosts: the token alone must not be
+                // able to open the network by name.
                 let lease_proxy = if egress_host_rules.is_empty() {
                     None
                 } else {
-                    let within = match &lease_ceiling {
-                        Some(c) => c.check_hosts(&egress_host_rules),
-                        None => Err("this host has no lease ceiling, and only a ceiling names egress hosts".to_string()),
-                    };
-                    if let Err(reason) = within {
+                    if let Err(reason) = lease_ceiling.check_hosts(&egress_host_rules) {
                         error!("Refusing to execute for mission {mission_id}: outside the egress host ceiling: {reason}");
                         let reason = format!("outside this host's lease ceiling: {reason}");
                         out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
@@ -1731,11 +1928,35 @@ async fn handle_client(
                     false
                 };
 
-                if let Some(secret) = &mut step_secret {
-                    if workspace_created { secret.register_workspace(Path::new(work_dir))?; }
-                }
-                if let Some(ordinary) = &mut ordinary_workload {
-                    if workspace_created { ordinary.register_workspace(Path::new(work_dir))?; }
+                // Recorded so that a daemon that dies with the lease can still remove the directory.
+                // A record that cannot be written - a full disk - refuses the lease like any other
+                // failure here; it used to end the connection without a word to the caller.
+                let recorded = if !workspace_created {
+                    Ok(())
+                } else if let Some(secret) = &mut step_secret {
+                    secret.register_workspace(Path::new(work_dir))
+                } else if let Some(ordinary) = &mut ordinary_workload {
+                    ordinary.register_workspace(Path::new(work_dir))
+                } else {
+                    Ok(())
+                };
+                if let Err(e) = recorded {
+                    error!("Refusing to execute for mission {mission_id}: the workspace could not be recorded: {e:#}");
+                    // Removed here, so that the EXIT below can say so, and forgotten by its guard.
+                    let workspace_removed = match &mut step_secret {
+                        Some(secret) => {
+                            secret.workspace = None;
+                            workspace::remove(Path::new(work_dir))
+                        }
+                        None => workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir)),
+                    };
+                    out.send(&serde_json::json!({
+                        "type": "STDERR",
+                        "data": format!("SPLAT refused to execute: the mission's workspace could not be recorded for recovery ({e}).\n")
+                    })).await?;
+                    out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1, "workspaceRemoved": workspace_removed })).await?;
+                    line.clear();
+                    continue;
                 }
 
                 // 0.5 Resolve the clamps.
@@ -1755,14 +1976,11 @@ async fn handle_client(
                             .unwrap_or(ceiling)
                     };
                     // The daemon's constants, lowered further by the ceiling where it sets a limit.
-                    let (memory_cap, cpu_cap, pids_cap) = match &lease_ceiling {
-                        Some(c) => (
-                            c.memory_ceiling(MAX_MEMORY_BYTES_CEILING),
-                            c.cpu_ceiling(MAX_CPU_PERCENT_CEILING),
-                            c.pids_ceiling(MAX_PIDS_CEILING),
-                        ),
-                        None => (MAX_MEMORY_BYTES_CEILING, MAX_CPU_PERCENT_CEILING, MAX_PIDS_CEILING),
-                    };
+                    let (memory_cap, cpu_cap, pids_cap) = (
+                        lease_ceiling.memory_ceiling(MAX_MEMORY_BYTES_CEILING),
+                        lease_ceiling.cpu_ceiling(MAX_CPU_PERCENT_CEILING),
+                        lease_ceiling.pids_ceiling(MAX_PIDS_CEILING),
+                    );
                     cgroup::CgroupLimits {
                         max_memory_bytes: get_u64("maxMemoryBytes", memory_cap),
                         max_cpu_percent: get_u64("maxCpuPercent", cpu_cap as u64) as u32,
@@ -1834,7 +2052,7 @@ async fn handle_client(
                     protected_paths: {
                         let mut paths = vec!["/etc/shadow".to_string(), "/etc/sudoers".to_string()];
                         // The ceiling's always-protected paths, before the caller's.
-                        for always in lease_ceiling.iter().flat_map(|c| c.protected_paths()) {
+                        for always in lease_ceiling.protected_paths() {
                             if !paths.contains(always) {
                                 paths.push(always.clone());
                             }
@@ -1887,14 +2105,20 @@ async fn handle_client(
                 // A lease that could not be installed is a refusal, not a warning. register_lease
                 // rolls back its own partial map writes and returns Err, so there is no state in
                 // which the cgroup is policed while some of its protections are missing.
-                // Dropped at the end of this request's spawn, or at any `continue` before it.
+                // Dropped once this request's spawn has returned, or before any refusal is sent.
                 let map_writes = MAP_WRITES.lock().await;
+                // What this request has to say while it holds the lock, sent once it does not. A
+                // frame written under MAP_WRITES waits on the caller's socket for up to its five
+                // seconds, and for that long no other lease could be admitted or withdrawn: one
+                // caller that stopped reading held up every other.
+                let mut held_frames: Vec<serde_json::Value> = Vec::new();
                 let installed = if enable_cow {
                     cow::validate_policy(Path::new(work_dir), &lease_cfg.protected_paths, &lease_cfg.allowed_exec_paths)
                 } else {
                     Ok(())
                 }.and_then(|()| lease_mgr.register_lease(cg.cgroup_id, cg.path.clone(), &lease_cfg));
                 if let Err(e) = installed {
+                    drop(map_writes);
                     error!("Refusing to execute for mission {mission_id}: {e:#}");
                     let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                     let err_chunk = serde_json::json!({
@@ -1926,8 +2150,7 @@ async fn handle_client(
                 };
 
                 // 2. Spawn Subprocess
-                let effective_work_dir = if Path::new(work_dir).exists() { work_dir } else { "/tmp" };
-
+                //
                 // The jail's root, built here in the parent where allocation is allowed. A real
                 // cgroup means a root daemon, and a root daemon jails every workload: there is no
                 // configuration in which a leased tool runs with the host's root as its own. A root
@@ -1936,7 +2159,7 @@ async fn handle_client(
                     match jail::JailPlan::prepare(
                         Path::new(jail::ROOTS_BASE),
                         mission_id,
-                        Path::new(effective_work_dir),
+                        Path::new(work_dir),
                         read_only_fs,
                         enable_cow,
                         Path::new("/"),
@@ -1951,6 +2174,7 @@ async fn handle_client(
                         Err(e) => {
                             error!("Refusing to execute for mission {mission_id}: the jail root could not be prepared: {e:#}");
                             lease_mgr.revoke_lease(cg.cgroup_id);
+                            drop(map_writes);
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
@@ -1991,7 +2215,7 @@ async fn handle_client(
                     },
                     "jailed": jail_plan.is_some(),
                     "readOnlyFs": read_only_fs && jail_plan.is_some(),
-                    "workspace": effective_work_dir,
+                    "workspace": work_dir,
                     "workspaceCreated": workspace_created,
                     "workloadUid": workload.uid,
                     "environmentMode": "explicit",
@@ -2009,7 +2233,7 @@ async fn handle_client(
                 if let Some(ordinary) = &mut ordinary_workload {
                     ordinary.arm_cleanup(&cg, lease_mgr.clone(), jail_plan.clone());
                 }
-                out.send(&lease_frame).await?;
+                held_frames.push(lease_frame.clone());
 
                 let mut cmd = Command::new(command);
                 cmd.args(&argv);
@@ -2019,7 +2243,7 @@ async fn handle_client(
                 if jail_plan.is_none() {
                     // Jailed, the child changes directory itself after pivot_root; std's chdir would
                     // land in the old root, which is detached by then.
-                    cmd.current_dir(effective_work_dir);
+                    cmd.current_dir(work_dir);
                 }
                 cmd.stdout(if secret_step { Stdio::null() } else { Stdio::piped() });
                 cmd.stderr(if secret_step { Stdio::null() } else { Stdio::piped() });
@@ -2048,8 +2272,8 @@ async fn handle_client(
                     let procs = cg.path.join("cgroup.procs");
                     let plan_for_child = jail_plan.clone();
                     let policy_for_child = execution_policy.clone();
-                    match std::ffi::CString::new(procs.as_os_str().as_bytes()) {
-                        Ok(procs_c) => unsafe {
+                    match (std::ffi::CString::new(procs.as_os_str().as_bytes()), cg.kernel_path()) {
+                        (Ok(procs_c), Some(lease_cgroup)) => unsafe {
                             cmd.pre_exec(move || {
                                 let fd = libc::open(procs_c.as_ptr(), libc::O_WRONLY | libc::O_CLOEXEC);
                                 if fd < 0 {
@@ -2060,6 +2284,8 @@ async fn handle_client(
                                 if joined < 0 {
                                     return Err(std::io::Error::last_os_error());
                                 }
+                                // Read through the host's /proc, before the jail replaces it.
+                                confirm_cgroup_membership(&lease_cgroup)?;
 
                                 // Between the join and the drop: the mounts need root, and the
                                 // workload must not have it. The cgroup.procs path above was the
@@ -2080,9 +2306,11 @@ async fn handle_client(
                                 Ok(())
                             });
                         },
-                        Err(e) => {
-                            error!("Refusing to execute for mission {mission_id}: cgroup path is not a valid C string: {e}");
+                        _ => {
+                            error!("Refusing to execute for mission {mission_id}: the lease cgroup path {} cannot be named to the workload", cg.path.display());
                             lease_mgr.revoke_lease(cg.cgroup_id);
+                            drop(map_writes);
+                            send_held(&mut out, &mut held_frames).await?;
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
@@ -2128,11 +2356,13 @@ async fn handle_client(
                     });
                     match run_admission_gate(gate, cg.cgroup_id, &cg.path, mission_id, &written, lease.deadline_ns).await {
                         Ok(decision) => {
-                            out.send(&serde_json::json!({"type":"ADMISSION", "admitted": true, "decision": decision})).await?;
+                            held_frames.push(serde_json::json!({"type":"ADMISSION", "admitted": true, "decision": decision}));
                         }
                         Err(e) => {
                             error!("Refusing to execute for mission {mission_id}: {e:#}");
                             lease_mgr.revoke_lease(cg.cgroup_id);
+                            drop(map_writes);
+                            send_held(&mut out, &mut held_frames).await?;
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             out.send(&serde_json::json!({"type":"ADMISSION", "admitted": false, "decision": format!("{e:#}")})).await?;
                             out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused admission: the installed lease did not pass the admission gate.\n"})).await?;
@@ -2182,6 +2412,8 @@ async fn handle_client(
                         error!("Refusing to execute for mission {mission_id}: native admission {}: {}",
                                outcome.report.verdict.label(), outcome.report.verdict.summary());
                         lease_mgr.revoke_lease(cg.cgroup_id);
+                        drop(map_writes);
+                        send_held(&mut out, &mut held_frames).await?;
                         let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                         out.send(&frame).await?;
                         out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused admission: the native admission validator could not confirm the installed lease is the approved one.\n"})).await?;
@@ -2194,7 +2426,7 @@ async fn handle_client(
                         line.clear();
                         continue;
                     }
-                    out.send(&frame).await?;
+                    held_frames.push(frame);
                     admission_summary = Some(outcome.exit_summary());
                 }
 
@@ -2216,6 +2448,9 @@ async fn handle_client(
                         c
                     }
                     Err(e) => {
+                        // Nothing execed, so nothing is left for a later map write to change.
+                        drop(map_writes);
+                        send_held(&mut out, &mut held_frames).await?;
                         if lease_mgr.is_enforcing() && e.raw_os_error() == Some(libc::EPERM) {
                             // Give the ringbuf a moment to deliver the matching violation rather
                             // than inferring one from errno - the kernel's event or nothing.
@@ -2234,11 +2469,13 @@ async fn handle_client(
                             }
                         }
 
-                        let err_chunk = serde_json::json!({
-                            "type": "STDERR",
-                            "data": format!("Failed to spawn process '{command}': {e}\n")
-                        });
-                        out.send(&err_chunk).await?;
+                        let reason = if e.raw_os_error() == Some(NOT_IN_LEASE_CGROUP) {
+                            error!("Mission {mission_id}: the workload was not in its lease's cgroup after joining it, and was not started");
+                            "SPLAT refused to execute: the workload could not be confirmed inside its lease's cgroup, so it was never started.\n".to_string()
+                        } else {
+                            format!("Failed to spawn process '{command}': {e}\n")
+                        };
+                        out.send(&serde_json::json!({ "type": "STDERR", "data": reason })).await?;
 
                         let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                         let exit_chunk = serde_json::json!({
@@ -2254,44 +2491,21 @@ async fn handle_client(
                 // The exec has returned; later writes no longer change what this workload was admitted under.
                 drop(map_writes);
 
-                let mut pump_error: Option<std::io::Error> = None;
-                if let Some(policy) = &execution_policy {
+                // The LEASE and ADMISSION frames, still ahead of the tool's first byte: the pumps have
+                // not started. A caller that is already gone ends the lease through pump_error below,
+                // as one that leaves mid-run does.
+                let mut pump_error: Option<std::io::Error> = send_held(&mut out, &mut held_frames).await.err();
+                if let (None, Some(policy)) = (&pump_error, &execution_policy) {
                     // spawn succeeds only after the pre-exec restriction calls and exec succeed.
                     // Prepared policy in a LEASE frame would otherwise overstate installation.
                     pump_error = out.send(&serde_json::json!({"type":"POLICY_APPLIED", "sha256":policy.sha256,
                         "landlockAbi":policy.landlock_abi, "syscallFilter":"seccomp-cbpf-v1"})).await.err();
                 }
 
-                // The child joined its cgroup in pre_exec, before exec, so there is nothing to attach
-                // here. Verify rather than assume: a tool running outside its lease must be visible,
-                // not silently tolerated the way the discarded attach_pid error used to be.
+                // Nothing is verified from out here. The child confirmed its own cgroup and its own
+                // ids before it execed, and a spawn that returned means both held.
                 if let Some(secret) = &mut step_secret { secret.identity.mark_spawned(); }
                 if let Some(ordinary) = &mut ordinary_workload { ordinary.identity.mark_spawned(); }
-                if cgroup_is_real {
-                    if let Some(pid) = child.id() {
-                        match cg.contains_pid(pid) {
-                            Ok(true) => {}
-                            Ok(false) => error!(
-                                "Mission {mission_id}: pid {pid} is NOT in its leased cgroup — it is \
-                                 running UNCONTAINED. Treat any output from it as ungoverned."
-                            ),
-                            Err(e) => warn!("Mission {mission_id}: could not verify cgroup membership for pid {pid}: {e}"),
-                        }
-                    }
-                }
-
-                // Verify rather than assume, the same way cgroup membership is verified: a drop
-                // that silently did not happen looks identical to one that did.
-                if let Some(pid) = child.id() {
-                    match effective_uid_of(pid) {
-                        Ok(Some(0)) => error!(
-                            "Mission {mission_id}: pid {pid} is running as ROOT. The privilege drop \
-                             did not take; treat any output from it as ungoverned."
-                        ),
-                        Ok(_) => {}
-                        Err(e) => warn!("Mission {mission_id}: could not read the uid of pid {pid}: {e}"),
-                    }
-                }
 
                 let stdout = child.stdout.take();
                 let stderr = child.stderr.take();
@@ -2484,6 +2698,7 @@ async fn handle_client(
                 // order so `counted` can never be lower than `reported` through timing alone.
                 let violations_reported = forwarded.load(Ordering::Relaxed);
                 let violations_counted = lease_mgr.violations_for(target_cgid);
+                let violations_by_hook = lease_mgr.violations_by_hook(target_cgid);
                 let violations_dropped = lease_mgr.dropped_events().saturating_sub(dropped_before);
 
                 let mut exit_chunk = serde_json::json!({
@@ -2519,6 +2734,15 @@ async fn handle_client(
                              were dropped by the ring buffer. The receipt for this lease is incomplete and says so."
                         );
                     }
+                }
+                // The same count by hook, keyed by the hook word a VIOLATION frame carries. It comes
+                // from the kernel's map and not from the frames, so it is whole when they are not:
+                // a receipt cut short by a flood still says what was refused, and how often.
+                // Unsigned, like effectivePolicySha256: the signed text stays the v2 sequence.
+                if let Some(by_hook) = violations_by_hook {
+                    exit_chunk["violationsByHook"] = by_hook.into_iter()
+                        .map(|(hook, denials)| (hook.to_string(), serde_json::Value::from(denials)))
+                        .collect::<serde_json::Map<_, _>>().into();
                 }
                 if workspace_created {
                     exit_chunk["workspaceRemoved"] = serde_json::Value::Bool(workspace_removed);
@@ -2694,6 +2918,58 @@ mod egress_declaration_tests {
         }
         let off = hosts(&json!({"allowedEgressHosts": ["pypi.org"]}), false).unwrap_err();
         assert!(off.contains("allowNetwork is false"), "{off}");
+    }
+}
+
+#[cfg(test)]
+mod lease_request_tests {
+    use super::{existing_working_directory, lease_identity};
+    use serde_json::json;
+
+    /// K6. The control is the first assertion: a request that names all three is read as written.
+    #[test]
+    fn a_request_names_its_mission_command_and_directory_or_is_told_which_it_left_out() {
+        let named = json!({"missionId": "m-1", "command": "/usr/bin/id", "workingDirectory": "/srv/work"});
+        assert_eq!(lease_identity(&named), Ok(("m-1", "/usr/bin/id", "/srv/work")));
+
+        for (request, missing) in [
+            (json!({"command": "/usr/bin/id", "workingDirectory": "/tmp"}), vec!["missionId"]),
+            (json!({"missionId": "m-1", "workingDirectory": "/tmp"}), vec!["command"]),
+            (json!({"missionId": "m-1", "command": "/usr/bin/id"}), vec!["workingDirectory"]),
+            (json!({}), vec!["missionId", "command", "workingDirectory"]),
+            // Present and not a name: an empty string, a number and a null name nothing either.
+            (json!({"missionId": "", "command": 7, "workingDirectory": null}), vec!["missionId", "command", "workingDirectory"]),
+        ] {
+            assert_eq!(lease_identity(&request), Err(missing), "{request}");
+        }
+    }
+
+    /// K6 and K4. A directory that is not there is refused, where it used to become /tmp; and a name
+    /// that reaches a directory through a symlink is refused, since the ceiling would judge the name
+    /// and the jail would bind what it points at.
+    #[test]
+    fn a_working_directory_is_the_directory_it_names_or_the_lease_is_refused() {
+        let base = std::env::temp_dir().canonicalize().unwrap().join(format!("splat_workdir_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("real")).unwrap();
+        std::fs::write(base.join("file"), "").unwrap();
+        std::os::unix::fs::symlink(base.join("real"), base.join("link")).unwrap();
+        let at = |name: &str| base.join(name).to_string_lossy().into_owned();
+
+        assert_eq!(existing_working_directory(&at("real")), Ok(()), "the control");
+        assert_eq!(existing_working_directory(&(at("real") + "/")), Ok(()), "a trailing slash names the same directory");
+        for (dir, reason) in [
+            (at("link"), "resolves to"),
+            (at("link/"), "resolves to"),
+            (at("missing"), "does not exist"),
+            (at("file"), "not a directory"),
+            (at("real/../real"), "'..'"),
+            ("relative/path".to_string(), "absolute"),
+        ] {
+            let refusal = existing_working_directory(&dir).expect_err(&dir);
+            assert!(refusal.contains(reason), "{refusal}");
+        }
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }
 
@@ -2928,6 +3204,24 @@ mod session_tests {
         assert!(hello_nonce(&old.to_string()).is_err());
     }
 
+    /// K10. A connection that has proved nothing is read up to a HELLO's size and no further. The
+    /// control is every test above: a HELLO opens a session.
+    #[tokio::test]
+    async fn a_first_frame_larger_than_a_hello_is_refused_and_is_not_buffered() {
+        let auth = PeerAuth::from_token(TOKEN);
+        let mut input = "a".repeat(super::MAX_HELLO_BYTES + 1).into_bytes();
+        input.extend(std::iter::repeat(b'a').take(super::MAX_FRAME_BYTES));
+        input.push(b'\n');
+        let mut reader = BufReader::new(&input[..]);
+        let mut written: Vec<u8> = Vec::new();
+        let mut line = String::new();
+
+        assert!(open_session(&mut reader, &mut written, &mut line, &auth).await.unwrap().is_none());
+        assert!(line.len() <= super::MAX_HELLO_BYTES + 1, "{} bytes were held for an unproven caller", line.len());
+        let refusal = String::from_utf8(written).unwrap();
+        assert!(refusal.contains("may not exceed") && refusal.contains("HELLO"), "{refusal}");
+    }
+
     /// After the handshake a request stands or falls by its proof.
     #[test]
     fn a_request_is_believed_only_with_its_proof() {
@@ -2990,6 +3284,36 @@ mod tests {
             "pre_exec must have written before the exec replaced the image"
         );
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// K7. The child asks which cgroup it is in before it execs, and one that is not in its lease's
+    /// never runs. The control is the first spawn: named its own cgroup, the same child does run.
+    #[test]
+    fn a_child_that_is_not_in_its_lease_cgroup_never_execs() {
+        let listing = std::fs::read("/proc/self/cgroup").expect("read /proc/self/cgroup");
+        let own = listing
+            .split(|byte| *byte == b'\n')
+            .find_map(|line| line.strip_prefix(b"0::"))
+            .expect("the unified hierarchy's line")
+            .to_vec();
+        let spawn = |expected: Vec<u8>| {
+            let mut cmd = std::process::Command::new("/bin/true");
+            unsafe {
+                cmd.pre_exec(move || super::confirm_cgroup_membership(&expected));
+            }
+            cmd.status()
+        };
+
+        assert!(spawn(own.clone()).expect("the control spawns").success());
+
+        let mut another = own.clone();
+        another.extend_from_slice(b"/mission_another");
+        let mut shorter = own.clone();
+        shorter.pop();
+        for elsewhere in [another, shorter, Vec::new()] {
+            let refused = spawn(elsewhere).expect_err("a child outside its lease's cgroup must not exec");
+            assert_eq!(refused.raw_os_error(), Some(super::NOT_IN_LEASE_CGROUP), "{refused}");
+        }
     }
 
     /// Failing the join must fail the spawn. If this ever regresses, a tool that could not be placed

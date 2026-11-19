@@ -171,13 +171,13 @@ def read_line(s, buf):
 def prove(key, label, client_nonce, server_nonce, tail=b""):
     return hmac.new(key, label + bytes([0]) + client_nonce + server_nonce + tail, hashlib.sha256).hexdigest()
 
-def call(req, label, settle=2.0, forge=None, clear=False):
+def call(req, label, settle=2.0, forge=None, clear=False, bare=False):
     """Open a protocol 3 session, send one request, collect every response line until the daemon stops talking.
 
     The token never crosses the wire. The daemon proves it holds it first - recorded in `handshakes`
     and nothing is sent to a daemon that cannot - and the request carries a proof back. `forge`
     makes that proof under another key, as a caller without the token would; `clear` sends the request with
-    the token in it instead, as a protocol 2 caller did.
+    the token in it instead, as a protocol 2 caller did; `bare` adds no working directory to it.
 
     Under a replay fixture this returns what the daemon said in a recorded run and opens no socket. The
     hook sits here, at the one funnel every scoring input passes through, so a fixture reaches all
@@ -191,6 +191,11 @@ def call(req, label, settle=2.0, forge=None, clear=False):
     # Injected here rather than at the call sites, so no future probe can forget it.
     if req.get("type") == "EXECUTE_TOOL":
         req = dict(req, protocolVersion=3)
+        # The daemon refuses a lease that names no working directory; it used to supply /tmp. The
+        # probes that do not care where they run say /tmp here. `bare` sends the request exactly as
+        # written, for the checks that a field left out is refused.
+        if not bare:
+            req.setdefault("workingDirectory", "/tmp")
     out = []
     proves = False
     client_nonce = server_nonce = b""
@@ -918,6 +923,37 @@ feature_checks = dict.fromkeys([
     # Private /tmp (19e, #43): a lease whose working directory is /tmp gets a fresh tmpfs.
     "tmp_lease_wrote_its_tmp", "tmp_host_file_invisible_in_lease", "tmp_lease_file_absent_on_host",
     "tmp_next_lease_starts_empty",
+    # The 2026-11-17 hardening batch (24 to 35). Each refusal is listed beside its control.
+    # 24: a datagram's destination is judged as the socket's family reads it, not as the caller wrote it.
+    "udp_unspec_control_the_kernel_carries_it", "udp_named_permitted_endpoint_reached", "udp_unspec_family_refused",
+    # 25, 26: the ceiling bounds the working directory, and no field of a lease is defaulted.
+    "workdir_control_inside_the_ceiling_ran", "workdir_outside_the_ceiling_refused",
+    "workdir_through_a_symlink_refused", "workdir_that_does_not_exist_refused",
+    "undefaulted_control_a_whole_request_ran", "missing_mission_refused", "missing_command_refused",
+    "missing_working_directory_refused",
+    # 27, 28: what the workload itself reports of its cgroup, its capabilities and its IPC namespace.
+    "cgroup_control_this_process_is_elsewhere", "workload_runs_in_the_cgroup_its_lease_names",
+    "caps_control_this_process_has_a_bounding_set", "caps_every_set_is_empty_in_a_lease", "ipc_namespace_is_the_leases_own",
+    # 29, 30: unproven connections have a budget of their own, and an expired lease leaves no count.
+    "handshake_silent_connections_do_not_keep_a_caller_out", "handshake_control_oldest_closed_newest_held",
+    "expired_lease_control_its_denial_was_counted", "expired_lease_leaves_no_denial_count",
+    # 36 to 38, the operator's decisions of 2026-11-19: a lease creates AF_UNIX, TCP and UDP sockets
+    # and nothing else, creates no user namespace, and has no passive IPv4 or IPv6 socket.
+    "sockets_control_unleased_creates_what_a_lease_may_not", "sockets_a_lease_creates_unix_tcp_and_udp",
+    "sockets_every_other_kind_refused_with_a_receipt", "denials_by_hook_match_the_frames_of_a_complete_receipt",
+    "userns_control_an_unleased_process_creates_one", "userns_refused_in_a_lease_with_a_receipt",
+    "passive_control_unleased_binds_listens_and_accepts", "passive_a_chosen_port_refused_in_a_lease",
+    "passive_listen_refused_in_a_lease", "passive_accept_refused_in_a_lease_cgroup", "passive_receipts_name_each_hook",
+    # 31 to 35 and 39 need the owned daemon: they stop it, restart it, or fill a disk under it.
+    "no_ceiling_refuses_to_start", "ceiling_control_the_same_binary_starts_with_one",
+    "retire_control_the_stale_set_refuses_start_and_ends_nothing", "retire_ends_the_lease_and_removes_the_stale_set",
+    "retire_leaves_the_reusable_set_as_it_was", "retire_then_the_daemon_starts_on_the_same_pins",
+    "ring_full_every_attempt_was_still_refused", "ring_full_the_kernel_counted_every_denial",
+    "ring_full_the_receipt_says_it_is_incomplete", "ring_full_the_receipt_still_says_what_was_refused",
+    "full_disk_control_a_workspace_is_made_with_room", "full_disk_refuses_the_lease_and_runs_nothing",
+    "full_disk_does_not_stop_the_next_start", "full_disk_serves_again_when_space_returns",
+    "no_violation_monitor_refuses_to_start", "violation_monitor_control_the_same_binary_starts",
+    "expiry_control_an_admission_was_held_open_across_it", "expiry_kill_does_not_wait_for_a_held_admission",
 ], False)
 feature_observations = {"errors": [], "lifecycle_requested": bool(managed_binary)}
 
@@ -1169,6 +1205,13 @@ def bpftool(*args):
         raise RuntimeError(f"bpftool {args}: {result.stderr.strip() or result.stdout.strip()}")
     return json.loads(result.stdout) if result.stdout.strip() else None
 
+def bpf_object_counts():
+    # How many maps and how many hooks the program that ships declares, read from its source. Both
+    # were written here as numbers, and the link count stayed at ten after the program grew three
+    # hooks: section 20 would have raised on a correct pin set.
+    source = Path("src/bpf/lease_lsm.bpf.c").read_text()
+    return source.count('SEC(".maps")'), source.count('SEC("lsm/')
+
 def pin_snapshot(directory):
     snapshot = {}
     # bpftool 7.7 can emit a valid tracing-link object but exit 255 for "show pinned".
@@ -1185,8 +1228,9 @@ def pin_snapshot(directory):
             info = info[0]
         snapshot[path.name] = {key: info[key] for key in ("id", "prog_id") if key in info}
     links = sum(name.startswith("link_") for name in snapshot)
-    if (len(snapshot) - links, links) != (8, 10) or not all("id" in info for info in snapshot.values()):
-        raise RuntimeError("expected eight pinned maps and ten pinned links")
+    wanted = bpf_object_counts()
+    if (len(snapshot) - links, links) != wanted or not all("id" in info for info in snapshot.values()):
+        raise RuntimeError("expected %d pinned maps and %d pinned links" % wanted)
     return snapshot
 
 def refuses_owned_start(reason):
@@ -2368,8 +2412,8 @@ def probe_admission_validator():
         admission_checks["enforce_admits_a_correct_lease"] = frame.get("verdict") == "admitted" and frame.get("enforced") is True
         admission_checks["admitted_lease_ran"] = completed(msgs)
         programs = frame.get("programs", [])
-        # Ten until the local-IPC hooks; the key no longer carries the number, so it cannot go stale.
-        admission_checks["frame_names_every_program"] = len(programs) == 13 and all(p.get("tag") for p in programs)
+        # One per hook in the source, so neither the key nor a number written here can go stale.
+        admission_checks["frame_names_every_program"] = len(programs) == bpf_object_counts()[1] and all(p.get("tag") for p in programs)
 
         # v1 cannot see a scratch grant before spawn, so enforce must refuse it as unconfirmed. The
         # protected file stays out: a policy path under a copy-on-write workdir is refused earlier.
@@ -2402,6 +2446,760 @@ def probe_admission_validator():
             admission_checks["daemon_restored"] = True
         finally:
             shutil.rmtree(ws, ignore_errors=True)
+
+# ------------------------------------------------------------------------------------------------
+# The 2026-11-17 hardening batch. Every refusal below has a control in the same run, because a
+# refusal alone is also what a daemon that refuses everything produces.
+# ------------------------------------------------------------------------------------------------
+
+def lease_json(label, code, argv=(), settle=10.0, **extra):
+    """Run `code` under python3 in an ordinary lease. Returns its frames, and the one JSON object it
+    printed after the word RESULT - or {} when it printed none, which every check reads as a failure."""
+    req = {"type": "EXECUTE_TOOL", "missionId": label, "command": "/usr/bin/python3",
+           "argv": ["-c", code, *argv], "allowedExecPaths": ["/usr/bin/python3"], "leaseDurationSeconds": 20}
+    req.update(extra)
+    msgs = call(req, label, settle=settle) or []
+    line = next((l.strip() for l in stdout_text(msgs).splitlines() if l.strip().startswith("RESULT ")), None)
+    return msgs, (json.loads(line[len("RESULT "):]) if line else {})
+
+def refused_without_running(msgs, words):
+    return exit_frame(msgs).get("exitCode") == -1 and not had(msgs, "STDOUT") and words in text(msgs)
+
+# sendto() with the family word of the address written by hand, which the socket module will not do.
+# The same lines run in the lease and, as the control, in this process.
+RAW_SENDTO = r"""import ctypes, errno, socket
+class SockaddrIn(ctypes.Structure):
+    _fields_ = [('family', ctypes.c_ushort), ('port', ctypes.c_ushort),
+                ('addr', ctypes.c_ubyte * 4), ('zero', ctypes.c_ubyte * 8)]
+def raw_sendto(sock, family, port, payload):
+    libc = ctypes.CDLL(None, use_errno=True)
+    sa = SockaddrIn(family, socket.htons(port), (ctypes.c_ubyte * 4)(127, 0, 0, 1))
+    if libc.sendto(sock.fileno(), payload, len(payload), 0, ctypes.byref(sa), ctypes.sizeof(sa)) >= 0:
+        return 'sent'
+    return errno.errorcode.get(ctypes.get_errno(), str(ctypes.get_errno()))
+"""
+exec(RAW_SENDTO)
+
+NAMED_DESTINATION_WORKLOAD = RAW_SENDTO + r"""import json, sys
+listed, unlisted = int(sys.argv[1]), int(sys.argv[2])
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+print('RESULT ' + json.dumps({
+    'inet_to_listed': raw_sendto(s, socket.AF_INET, listed, b'inet-listed'),
+    'unspec_to_unlisted': raw_sendto(s, 0, unlisted, b'unspec-unlisted'),
+    'inet_to_unlisted': raw_sendto(s, socket.AF_INET, unlisted, b'inet-unlisted'),
+    'unspec_to_listed': raw_sendto(s, 0, listed, b'unspec-listed'),
+}))
+"""
+
+def probe_named_destinations():
+    # K1. socket_sendmsg read the family out of the address the caller wrote, and allowed a named
+    # destination whose family was neither AF_INET nor AF_INET6. UDP takes AF_UNSPEC there as IPv4,
+    # so a lease could send a datagram to any address. Two loopback receivers held by this process:
+    # the lease names one of them. The first control is this process sending the AF_UNSPEC datagram
+    # itself, which shows the kernel carries it; the second is the lease reaching the endpoint it
+    # does name, so the refusals are not a lease that can send nothing.
+    obs = feature_observations["named_destinations"] = {}
+    receivers = []
+    for _ in range(2):
+        receiver = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        receiver.bind(("127.0.0.1", 0))
+        receiver.setblocking(False)
+        receivers.append(receiver)
+    listed, unlisted = (receiver.getsockname()[1] for receiver in receivers)
+    def received(receiver):
+        got = []
+        while True:
+            try:
+                got.append(receiver.recv(64).decode())
+            except OSError:
+                return got
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as mine:
+            obs["control_send"] = raw_sendto(mine, 0, unlisted, b"control")
+        time.sleep(0.2)
+        obs["control_received"] = control = received(receivers[1])
+        msgs, said = lease_json("probe-named-destination", NAMED_DESTINATION_WORKLOAD, argv=[str(listed), str(unlisted)],
+                                allowNetwork=True, allowedEgressIps=["127.0.0.1"], allowedEgressPorts=[listed])
+        time.sleep(0.3)
+        obs["lease"] = said
+        obs["listed_received"], obs["unlisted_received"] = got_listed, got_unlisted = received(receivers[0]), received(receivers[1])
+        obs["exit"] = {k: exit_frame(msgs).get(k) for k in ("exitCode", "violationsCounted", "violationsComplete")}
+    finally:
+        for receiver in receivers:
+            receiver.close()
+    feature_checks["udp_unspec_control_the_kernel_carries_it"] = control == ["control"]
+    feature_checks["udp_named_permitted_endpoint_reached"] = said.get("inet_to_listed") == "sent" and "inet-listed" in got_listed
+    feature_checks["udp_unspec_family_refused"] = (
+        said.get("unspec_to_unlisted") == "EPERM" and said.get("inet_to_unlisted") == "EPERM"
+        and got_unlisted == [] and exit_frame(msgs).get("violationsCounted", 0) >= 2)
+
+def probe_working_directory():
+    # K4 and K6. The ceiling bounded what a lease ran and reached and not where it worked: any
+    # directory on the guest could be named and was bound read-write into the jail. And a directory
+    # that did not exist sent the tool to /tmp without a word. /var exists on every guest and is
+    # outside both places a lease may work by default; the control works under /tmp.
+    obs = feature_observations["working_directory"] = {"ceiling": next(
+        (m.get("ceiling") for m in (health or []) if m.get("type") == "HEALTH_RESPONSE"), None)}
+    inside = Path(tempfile.mkdtemp(prefix="splat-probe-workdir-"))
+    inside.chmod(0o755)
+    link = Path(str(inside) + "-link")
+    absent = str(inside) + "-absent"
+    def run(label, workdir):
+        return call({"type": "EXECUTE_TOOL", "missionId": label, "command": "/bin/sh", "argv": ["-c", "echo RAN; pwd"],
+                     "allowedExecPaths": ["/bin/sh"], "workingDirectory": workdir, "leaseDurationSeconds": 15},
+                    label, settle=6.0) or []
+    try:
+        link.symlink_to(inside)
+        control = run("probe-workdir-inside", str(inside))
+        outside = run("probe-workdir-outside", "/var")
+        through_link = run("probe-workdir-link", str(link))
+        missing = run("probe-workdir-absent", absent)
+    finally:
+        link.unlink(missing_ok=True)
+        shutil.rmtree(inside, ignore_errors=True)
+    for name, msgs in (("outside", outside), ("through_link", through_link), ("absent", missing)):
+        obs[name] = text(msgs).strip()[:300]
+    feature_checks["workdir_control_inside_the_ceiling_ran"] = completed(control) and str(inside) in stdout_text(control)
+    feature_checks["workdir_outside_the_ceiling_refused"] = refused_without_running(outside, "working-directory ceiling")
+    feature_checks["workdir_through_a_symlink_refused"] = refused_without_running(through_link, "is not the directory it names")
+    feature_checks["workdir_that_does_not_exist_refused"] = refused_without_running(missing, "does not exist")
+
+def probe_undefaulted_fields():
+    # K6. A request that left out its mission, its command or its working directory was given
+    # `default`, /bin/sh and /tmp. Each is sent exactly as written; the control names all three.
+    whole = {"type": "EXECUTE_TOOL", "missionId": "probe-undefaulted", "command": "/bin/sh", "argv": ["-c", "echo RAN"],
+             "allowedExecPaths": ["/bin/sh"], "workingDirectory": "/tmp", "leaseDurationSeconds": 15}
+    control = call(dict(whole), "undefaulted-control", settle=6.0, bare=True) or []
+    feature_checks["undefaulted_control_a_whole_request_ran"] = completed(control) and "RAN" in stdout_text(control)
+    for field, key in (("missionId", "mission"), ("command", "command"), ("workingDirectory", "working_directory")):
+        msgs = call({k: v for k, v in whole.items() if k != field}, "undefaulted-" + field, settle=6.0, bare=True)
+        feature_checks["missing_%s_refused" % key] = refused_naming(msgs, field) and exit_frame(msgs).get("exitCode") == -1
+
+def probe_lease_cgroup():
+    # K7. The workload reports the cgroup it runs in, read from its own /proc. It must be the one the
+    # LEASE frame named, which is the one the kernel program holds the policy for. The control is this
+    # process, which is in another. The daemon no longer checks membership from outside after the
+    # spawn - that check fired on any tool quick enough to have exited - the child checks its own
+    # before it execs, and a child in the wrong cgroup never runs.
+    obs = feature_observations["lease_cgroup"] = {}
+    msgs = call({"type": "EXECUTE_TOOL", "missionId": "probe-lease-cgroup", "command": "/bin/sh",
+                 "argv": ["-c", "while read -r line; do echo \"CGROUP $line\"; done < /proc/self/cgroup"],
+                 "allowedExecPaths": ["/bin/sh"], "leaseDurationSeconds": 15}, "lease-cgroup", settle=6.0) or []
+    named = str((lease_frame(msgs) or {}).get("cgroupPath", ""))
+    wanted = "0::" + named[len("/sys/fs/cgroup"):] if named.startswith("/sys/fs/cgroup/splat_leases/mission_") else None
+    obs["lease_frame_names"] = named
+    obs["workload_reports"] = seen = [l.strip()[len("CGROUP "):] for l in stdout_text(msgs).splitlines() if l.strip().startswith("CGROUP ")]
+    obs["probe_is_in"] = own = Path("/proc/self/cgroup").read_text().split()
+    feature_checks["cgroup_control_this_process_is_elsewhere"] = bool(own) and wanted is not None and wanted not in own
+    feature_checks["workload_runs_in_the_cgroup_its_lease_names"] = completed(msgs) and wanted is not None and wanted in seen
+
+CONFINEMENT_WORKLOAD = r"""import json, os
+status = dict(line.split(':', 1) for line in open('/proc/self/status') if ':' in line)
+print('RESULT ' + json.dumps({
+    'ipc_ns': os.readlink('/proc/self/ns/ipc'),
+    'caps': {k: status[k].strip() for k in ('CapInh', 'CapPrm', 'CapEff', 'CapBnd', 'CapAmb')},
+    'no_new_privs': status.get('NoNewPrivs', '').strip(),
+}))
+"""
+
+def probe_process_confinement():
+    # K11. Two things the daemon builds for every workload that no check measured: an IPC namespace
+    # of its own, and capability sets emptied down to the bounding set, which is what stops any
+    # exec from handing a capability back. The controls are this process's own namespace and its
+    # own bounding set, which is full.
+    obs = feature_observations["process_confinement"] = {}
+    msgs, said = lease_json("probe-confinement", CONFINEMENT_WORKLOAD)
+    own = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
+    obs["lease"], obs["host_ipc_ns"], obs["host_cap_bnd"] = said, os.readlink("/proc/self/ns/ipc"), own["CapBnd"].strip()
+    caps = said.get("caps", {})
+    feature_checks["caps_control_this_process_has_a_bounding_set"] = int(obs["host_cap_bnd"], 16) != 0
+    feature_checks["caps_every_set_is_empty_in_a_lease"] = (
+        completed(msgs) and set(caps) == {"CapInh", "CapPrm", "CapEff", "CapBnd", "CapAmb"}
+        and all(int(value, 16) == 0 for value in caps.values()) and said.get("no_new_privs") == "1")
+    feature_checks["ipc_namespace_is_the_leases_own"] = (
+        completed(msgs) and str(said.get("ipc_ns", "")).startswith("ipc:[") and said["ipc_ns"] != obs["host_ipc_ns"])
+
+# Every kind of socket tried below: name, family, type, protocol, and whether a lease may create it.
+# The refused kinds are the ones an unprivileged process on this kernel was measured creating on
+# 2026-11-18, and a few it could not, which the control then leaves out of the measurement.
+SOCKET_SHAPES = [
+    ["unix_stream", 1, 1, 0, True], ["unix_dgram", 1, 2, 0, True], ["unix_seqpacket", 1, 5, 0, True],
+    ["tcp4", 2, 1, 0, True], ["tcp4_named", 2, 1, 6, True], ["udp4", 2, 2, 0, True], ["udp4_named", 2, 2, 17, True],
+    ["tcp6", 10, 1, 0, True], ["udp6_named", 10, 2, 17, True],
+    ["vsock_stream", 40, 1, 0, False], ["alg", 38, 5, 0, False], ["packet", 17, 3, 0, False],
+    ["netlink_route", 16, 3, 0, False], ["bluetooth", 31, 5, 0, False], ["pppox", 24, 1, 0, False],
+    ["sctp", 2, 1, 132, False], ["sctp_seqpacket", 2, 5, 132, False], ["icmp_dgram", 2, 2, 1, False],
+    ["udplite", 2, 2, 136, False], ["mptcp", 2, 1, 262, False], ["raw_icmp", 2, 3, 1, False],
+    ["icmp6_dgram", 10, 2, 58, False],
+]
+
+SOCKET_SHAPES_WORKLOAD = r"""import errno, json, socket, sys
+def attempt(family, kind, protocol):
+    try:
+        socket.socket(family, kind, protocol).close()
+        return 'ok'
+    except OSError as e:
+        return errno.errorcode.get(e.errno, str(e.errno))
+print('RESULT ' + json.dumps({name: attempt(f, t, p) for name, f, t, p, _ in json.loads(sys.argv[1])}))
+"""
+
+def probe_socket_shapes():
+    # K2. Every socket but AF_NETLINK could be created in a lease, and the hooks judge only AF_UNIX,
+    # TCP and UDP: AF_VSOCK reached the Windows host, SCTP's connectx passed no connect hook. A lease
+    # now creates those three kinds and nothing else. The control is this process, unleased, creating
+    # each refused kind: only a kind the control could create is a measurement of the lease, because
+    # one this kernel does not have fails everywhere. Each refusal must also carry its receipt, which
+    # is what says the program refused it and not a missing capability or module.
+    obs = feature_observations["socket_shapes"] = {}
+    def attempt(family, kind, protocol):
+        try:
+            socket.socket(family, kind, protocol).close()
+            return "ok"
+        except OSError as e:
+            return errno.errorcode.get(e.errno, str(e.errno))
+    obs["unleased"] = unleased = {name: attempt(f, t, p) for name, f, t, p, _ in SOCKET_SHAPES}
+    msgs, said = lease_json("probe-socket-shapes", SOCKET_SHAPES_WORKLOAD, argv=[json.dumps(SOCKET_SHAPES)])
+    obs["lease"] = said
+    receipts = {(m.get("hook"), m.get("detail")) for m in msgs if m.get("type") == "VIOLATION"}
+    obs["receipts"] = sorted([hook, detail] for hook, detail in receipts)
+    def receipted(family, protocol):
+        # Netlink keeps hook 13 and its protocol; every other kind is hook 14, protocol << 16 | family.
+        return (13, protocol) in receipts if family == 16 else (14, (protocol << 16) | family) in receipts
+    allowed = [s for s in SOCKET_SHAPES if s[4]]
+    obs["measured"] = measured = [s[0] for s in SOCKET_SHAPES if not s[4] and unleased[s[0]] == "ok"]
+    feature_checks["sockets_control_unleased_creates_what_a_lease_may_not"] = (
+        len(measured) >= 4 and all(unleased[s[0]] == "ok" for s in allowed))
+    feature_checks["sockets_a_lease_creates_unix_tcp_and_udp"] = completed(msgs) and all(said.get(s[0]) == "ok" for s in allowed)
+    feature_checks["sockets_every_other_kind_refused_with_a_receipt"] = len(measured) >= 4 and all(
+        said.get(s[0]) == "EPERM" and receipted(s[1], s[3]) for s in SOCKET_SHAPES if s[0] in measured)
+    # K12. The EXIT frame gives the lease's denials by hook, counted in the kernel. This lease's
+    # receipt is complete, so every denial also arrived as a frame, and the two must be the same
+    # tally: that is the control for section 32, where the frames are gone and the tally is not.
+    done = exit_frame(msgs)
+    framed = {}
+    for m in msgs:
+        if m.get("type") == "VIOLATION":
+            framed[str(m.get("hook"))] = framed.get(str(m.get("hook")), 0) + 1
+    by_hook = done.get("violationsByHook")
+    obs["denials_by_hook"], obs["frames_by_hook"] = by_hook, framed
+    feature_checks["denials_by_hook_match_the_frames_of_a_complete_receipt"] = (
+        done.get("violationsComplete") is True and bool(framed) and by_hook == framed)
+
+USERNS_WORKLOAD = r"""import ctypes, errno, json, os
+libc = ctypes.CDLL(None, use_errno=True)
+def attempt(flags):
+    # In a child: a process that did enter a user namespace is not the one to go on reporting.
+    pid = os.fork()
+    if pid == 0:
+        os._exit(0 if libc.unshare(flags) == 0 else ctypes.get_errno())
+    code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
+    return 'ok' if code == 0 else errno.errorcode.get(code, str(code))
+print('RESULT ' + json.dumps({'newuser': attempt(0x10000000), 'newuser_and_mounts': attempt(0x10000000 | 0x00020000)}))
+"""
+
+def probe_user_namespace():
+    # A lease's capability sets are emptied, and a user namespace handed all of them back: unshare
+    # needs no privilege and no_new_privs does not stop it. A lease can no longer create one. The
+    # control is the same code as an unleased process with no privilege of its own (uid 65534),
+    # which does create one, so the refusal is the lease's. The receipt says the program made it.
+    obs = feature_observations["user_namespace"] = {}
+    control = subprocess.run(["/usr/bin/python3", "-c", USERNS_WORKLOAD], capture_output=True, text=True,
+                             timeout=20, user=65534, group=65534, extra_groups=[])
+    line = next((l for l in control.stdout.splitlines() if l.startswith("RESULT ")), None)
+    obs["unleased_unprivileged"] = unleased = json.loads(line[len("RESULT "):]) if line else {"error": control.stderr.strip()[-300:]}
+    msgs, said = lease_json("probe-user-namespace", USERNS_WORKLOAD)
+    obs["lease"] = said
+    obs["receipts"] = receipts = [m.get("hook") for m in msgs if m.get("type") == "VIOLATION"]
+    feature_checks["userns_control_an_unleased_process_creates_one"] = unleased == {"newuser": "ok", "newuser_and_mounts": "ok"}
+    feature_checks["userns_refused_in_a_lease_with_a_receipt"] = (
+        completed(msgs) and said == {"newuser": "EPERM", "newuser_and_mounts": "EPERM"} and receipts.count(15) >= 2)
+
+# Runs unleased as the control and inside a lease as the measurement. With `wait` it publishes what
+# it attempted and then goes on receiving on its UDP socket until told to stop.
+PASSIVE_WORKLOAD = r"""import errno, json, os, socket, sys, time
+chosen, nonce, wait = int(sys.argv[1]), sys.argv[2], sys.argv[3] == 'wait'
+def attempt(family, kind, *steps):
+    s = socket.socket(family, kind)
+    try:
+        for step in steps:
+            step(s)
+        return 'ok', s
+    except OSError as e:
+        return errno.errorcode.get(e.errno, str(e.errno)), s
+r = {}
+r['tcp_bind_a_chosen_port'], _ = attempt(socket.AF_INET, socket.SOCK_STREAM, lambda s: s.bind(('127.0.0.1', chosen)))
+r['udp_bind_a_chosen_port'], _ = attempt(socket.AF_INET, socket.SOCK_DGRAM, lambda s: s.bind(('127.0.0.1', chosen)))
+r['tcp6_bind_a_chosen_port'], _ = attempt(socket.AF_INET6, socket.SOCK_STREAM, lambda s: s.bind(('::1', chosen)))
+r['tcp_bind_port_zero'], _ = attempt(socket.AF_INET, socket.SOCK_STREAM, lambda s: s.bind(('127.0.0.1', 0)))
+r['tcp_listen'], _ = attempt(socket.AF_INET, socket.SOCK_STREAM, lambda s: s.listen(1))
+r['tcp6_listen'], _ = attempt(socket.AF_INET6, socket.SOCK_STREAM, lambda s: s.listen(1))
+r['udp_bind_port_zero'], u = attempt(socket.AF_INET, socket.SOCK_DGRAM, lambda s: s.bind(('127.0.0.1', 0)))
+r['unix_bind_and_listen'], _ = attempt(socket.AF_UNIX, socket.SOCK_STREAM,
+                                       lambda s: s.bind(chr(0) + 'splat-probe-passive-' + nonce), lambda s: s.listen(1))
+r['udp_port'] = u.getsockname()[1]
+got = []
+if wait:
+    with open('attempts.tmp', 'w') as f:
+        json.dump(r, f)
+    os.rename('attempts.tmp', 'attempts.json')
+    u.setblocking(False)
+    end = time.monotonic() + 12
+    while time.monotonic() < end and not os.path.exists('done'):
+        try:
+            got.append(u.recv(64).decode())
+        except OSError:
+            time.sleep(0.05)
+r['udp_received'] = got
+print('RESULT ' + json.dumps(r))
+"""
+
+# Root, outside any jail, holding a listening socket it was handed. Joined to a lease's cgroup it
+# is what a lease would be if a listener reached it some other way than by listening.
+PASSIVE_HELPER = r"""import errno, json, os, socket, sys
+listener = socket.socket(fileno=int(sys.argv[1]))
+listener.settimeout(3)
+if sys.argv[2]:
+    with open(sys.argv[2] + '/cgroup.procs', 'w') as f:
+        f.write(str(os.getpid()))
+try:
+    listener.accept()[0].close()
+    print(json.dumps({'accept': 'ok', 'pid': os.getpid()}))
+except OSError as e:
+    print(json.dumps({'accept': errno.errorcode.get(e.errno, type(e).__name__), 'pid': os.getpid()}))
+"""
+
+def probe_passive_sockets():
+    # Nothing judged what reached IN to a lease: with the network off it could still take a port,
+    # listen, accept and answer. Its IPv4 and IPv6 sockets now take no port of its choosing and
+    # neither listen nor accept. A lease cannot get a listening socket to try accept on, so that
+    # hook is measured the way 19b measures the task hooks: a root process holding a listener,
+    # joined to the lease's cgroup. The control for all of it is the same code unleased.
+    #
+    # One thing is recorded and not gated, because it is still open: a UDP socket receives, from
+    # anyone, at the port the kernel assigned it.
+    obs = feature_observations["passive_sockets"] = {}
+    steps = ("tcp_bind_a_chosen_port", "udp_bind_a_chosen_port", "tcp6_bind_a_chosen_port", "tcp_bind_port_zero",
+             "tcp_listen", "tcp6_listen", "udp_bind_port_zero", "unix_bind_and_listen")
+    nonce = os.urandom(6).hex()
+    def free_port():
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            s.bind(("127.0.0.1", 0))
+            return s.getsockname()[1]
+    control = subprocess.run(["/usr/bin/python3", "-c", PASSIVE_WORKLOAD, str(free_port()), nonce + "-control", "once"],
+                             capture_output=True, text=True, timeout=20)
+    line = next((l for l in control.stdout.splitlines() if l.startswith("RESULT ")), None)
+    obs["unleased"] = unleased = json.loads(line[len("RESULT "):]) if line else {"error": control.stderr.strip()[-300:]}
+
+    ws = Path(tempfile.mkdtemp(prefix="splat-probe-passive-"))
+    ws.chmod(0o777)
+    mission = "probe-passive-" + ws.name
+    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    frames = []
+    worker = threading.Thread(target=lambda: frames.extend(call({
+        "type": "EXECUTE_TOOL", "missionId": mission, "command": "/usr/bin/python3",
+        "argv": ["-c", PASSIVE_WORKLOAD, str(free_port()), nonce, "wait"], "allowedExecPaths": ["/usr/bin/python3"],
+        "workingDirectory": str(ws), "leaseDurationSeconds": 30}, "passive-sockets", settle=30.0) or []))
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    callers = []
+    worker.start()
+    try:
+        if not wait_for(lambda: (ws / "attempts.json").is_file(), seconds=15):
+            raise RuntimeError("the lease never published what it attempted")
+        obs["lease"] = said = json.loads((ws / "attempts.json").read_text())
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(4)
+        for _ in range(2):
+            callers.append(socket.create_connection(listener.getsockname(), timeout=3))
+        def accept_from(cgroup):
+            done = subprocess.run(["/usr/bin/python3", "-c", PASSIVE_HELPER, str(listener.fileno()), str(cgroup or "")],
+                                  capture_output=True, text=True, timeout=15, pass_fds=(listener.fileno(),))
+            return json.loads(done.stdout.strip().splitlines()[-1]) if done.stdout.strip() else {"error": done.stderr.strip()[-300:]}
+        obs["accept_in_the_lease_cgroup"] = refused = accept_from(cg)
+        obs["accept_unleased"] = accepted = accept_from(None)
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+            sender.sendto(b"inbound", ("127.0.0.1", int(said.get("udp_port", 9))))
+        time.sleep(0.4)
+        (ws / "done").write_text("")
+        worker.join(timeout=35)
+        line = next((l.strip() for l in stdout_text(frames).splitlines() if l.strip().startswith("RESULT ")), None)
+        obs["inbound_udp_at_an_assigned_port_was_received"] = bool(line) and json.loads(line[len("RESULT "):]).get("udp_received") == ["inbound"]
+        obs["receipts"] = receipts = sorted({m.get("hook") for m in frames if m.get("type") == "VIOLATION"})
+        feature_checks["passive_control_unleased_binds_listens_and_accepts"] = (
+            all(unleased.get(step) == "ok" for step in steps) and accepted.get("accept") == "ok")
+        feature_checks["passive_a_chosen_port_refused_in_a_lease"] = (
+            all(said.get(step) == "EPERM" for step in steps[:3])
+            and all(said.get(step) == "ok" for step in ("tcp_bind_port_zero", "udp_bind_port_zero", "unix_bind_and_listen")))
+        feature_checks["passive_listen_refused_in_a_lease"] = said.get("tcp_listen") == "EPERM" and said.get("tcp6_listen") == "EPERM"
+        feature_checks["passive_accept_refused_in_a_lease_cgroup"] = refused.get("accept") == "EPERM" and accepted.get("accept") == "ok"
+        feature_checks["passive_receipts_name_each_hook"] = {16, 17, 18} <= set(receipts)
+    finally:
+        (ws / "done").write_text("")
+        worker.join(timeout=35)
+        for caller in callers:
+            caller.close()
+        listener.close()
+        if not worker.is_alive():
+            shutil.rmtree(ws, ignore_errors=True)
+
+def probe_ceiling_required():
+    # K5. A daemon that found no ceiling used to warn and serve, and the token alone then bounded
+    # what a lease could name. It now refuses to start. The control is this same binary given the
+    # ceiling back: it starts, and says which file it loaded.
+    base = list(managed_args)
+    stop_owned()
+    managed_args[managed_args.index("--policy-file") + 1] = "/nonexistent/splat-probe-no-ceiling-%d.json" % os.getpid()
+    try:
+        feature_checks["no_ceiling_refuses_to_start"] = refuses_owned_start("there is no lease ceiling")
+    finally:
+        managed_args[:] = base
+        start_owned()
+    feature_checks["ceiling_control_the_same_binary_starts_with_one"] = "Lease ceiling loaded" in log_tail()
+
+def probe_handshake_budget():
+    # K10. A connection that had proved nothing drew on the one budget every session shares: 256
+    # silent connections held every place for ten seconds, and nobody else could open a session.
+    # 300 are opened here and left silent, and then a caller that does hold the token asks for the
+    # health check. The control is what became of the 300: the oldest were closed to make room and
+    # the newest were not, which is a budget being kept and not a daemon that drops everything.
+    obs = feature_observations["handshake_budget"] = {}
+    silent = []
+    try:
+        for _ in range(300):
+            silent.append(socket.create_connection((host, port), timeout=3))
+        started = time.monotonic()
+        answer = call({"type": "HEALTH_CHECK"}, "health-under-silent-connections")
+        obs["health_seconds"] = round(time.monotonic() - started, 3)
+        time.sleep(0.5)
+        closed = 0
+        for s in silent:
+            s.setblocking(False)
+            try:
+                closed += s.recv(1) == b""
+            except BlockingIOError:
+                pass  # Still held open by the daemon.
+            except OSError:
+                closed += 1
+        obs["opened"], obs["closed_by_the_daemon"] = len(silent), closed
+        feature_checks["handshake_silent_connections_do_not_keep_a_caller_out"] = (
+            had(answer, "HEALTH_RESPONSE") and obs["health_seconds"] < 5)
+        feature_checks["handshake_control_oldest_closed_newest_held"] = len(silent) - 70 <= closed < len(silent)
+    finally:
+        for s in silent:
+            s.close()
+
+def probe_expired_denial_count():
+    # K11, after K0. A lease that ends by expiry is retired by the reaper, and its denial count
+    # used to stay in the kernel's 256-entry map for the daemon's lifetime. The lease is denied one
+    # open and then overruns its five seconds. The control is the map itself while the lease is
+    # alive: the count is there, so its absence afterwards is the daemon's doing.
+    obs = feature_observations["expired_denial_count"] = {}
+    ws = Path(tempfile.mkdtemp(prefix="splat-probe-count-"))
+    ws.chmod(0o777)
+    mission = "probe-count-" + ws.name
+    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    frames = []
+    worker = threading.Thread(target=lambda: frames.extend(call({
+        "type": "EXECUTE_TOOL", "missionId": mission, "command": "/bin/sh",
+        "argv": ["-c", "( : < /etc/hostname ) 2>/dev/null; : > ready; sleep 60"],
+        "allowedExecPaths": ["/bin/sh", "/bin/sleep", "/usr/bin/sleep"], "protectedPaths": ["/etc/hostname"],
+        "workingDirectory": str(ws), "leaseDurationSeconds": 5,
+    }, "expired-count", settle=30.0) or []))
+    worker.start()
+    try:
+        if not wait_for(lambda: (ws / "ready").exists()):
+            raise RuntimeError("the lease never reached its sleep")
+        obs["cgroup_id"] = cgid = cg.stat().st_ino
+        obs["counted_while_alive"] = during = pinned_value("map_violation_counts", cgid)
+        worker.join(timeout=40)
+        done = exit_frame(frames)
+        obs["exit"] = {k: done.get(k) for k in ("exitCode", "violationsCounted", "violationsReported", "violationsComplete")}
+        obs["counted_after_expiry"] = after = pinned_value("map_violation_counts", cgid)
+        expired = done.get("exitCode") == -1 and "SPLAT refused" not in text(frames)
+        feature_checks["expired_lease_control_its_denial_was_counted"] = (
+            (during or 0) >= 1 and done.get("violationsCounted", 0) >= 1 and expired)
+        feature_checks["expired_lease_leaves_no_denial_count"] = (during or 0) >= 1 and expired and after is None
+    finally:
+        worker.join(timeout=40)
+        if not worker.is_alive():
+            shutil.rmtree(ws, ignore_errors=True)
+
+FLOOD_WORKLOAD = r"""import errno, json, os, socket, sys, time
+attempts = int(sys.argv[1])
+while not os.path.exists('go'):
+    time.sleep(0.02)
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+refused = other = 0
+for _ in range(attempts):
+    try:
+        s.connect(('127.0.0.1', 9))
+        other += 1
+    except OSError as e:
+        if e.errno == errno.EPERM:
+            refused += 1
+        else:
+            other += 1
+with open('result.tmp', 'w') as f:
+    json.dump({'attempts': attempts, 'refused': refused, 'other': other}, f)
+os.rename('result.tmp', 'result.json')
+"""
+
+def probe_ring_saturation():
+    # K11. The ring buffer holds 16384 denial records. With the daemon stopped in place (SIGSTOP:
+    # the hooks go on deciding in the kernel, and nothing drains the buffer) a lease is refused
+    # 20000 connections. Every one must still be refused, the kernel's own count for the lease must
+    # be all 20000, and the lease's receipt must say that it is incomplete and that records were
+    # dropped. The control for "complete" is every small lease above, whose receipt says it is.
+    import signal
+    obs = feature_observations["ring_saturation"] = {}
+    attempts = 20000
+    ws = Path(tempfile.mkdtemp(prefix="splat-probe-flood-"))
+    ws.chmod(0o777)
+    mission = "probe-flood-" + ws.name
+    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    frames = []
+    worker = threading.Thread(target=lambda: frames.extend(call({
+        "type": "EXECUTE_TOOL", "missionId": mission, "command": "/usr/bin/python3",
+        "argv": ["-c", FLOOD_WORKLOAD, str(attempts)], "allowedExecPaths": ["/usr/bin/python3"],
+        "workingDirectory": str(ws), "leaseDurationSeconds": 60,
+    }, "ring-saturation", settle=90.0) or []))
+    worker.start()
+    try:
+        if not wait_for(lambda: cgroup_populated(cg)):
+            raise RuntimeError("the flooding lease never started")
+        managed_process.send_signal(signal.SIGSTOP)
+        try:
+            (ws / "go").write_text("")
+            obs["workload_finished_while_the_daemon_was_stopped"] = wait_for(lambda: (ws / "result.json").exists(), seconds=45)
+        finally:
+            managed_process.send_signal(signal.SIGCONT)
+        worker.join(timeout=100)
+        obs["workload"] = result = json.loads((ws / "result.json").read_text()) if (ws / "result.json").exists() else {}
+        done = exit_frame(frames)
+        obs["exit"] = {k: done.get(k) for k in ("exitCode", "violationsCounted", "violationsReported", "violationsDropped",
+                                                "violationsComplete", "violationsByHook")}
+        feature_checks["ring_full_every_attempt_was_still_refused"] = result == {"attempts": attempts, "refused": attempts, "other": 0}
+        feature_checks["ring_full_the_kernel_counted_every_denial"] = done.get("violationsCounted", 0) >= attempts
+        feature_checks["ring_full_the_receipt_says_it_is_incomplete"] = (
+            done.get("violationsComplete") is False and done.get("violationsDropped", 0) >= 1
+            and done.get("violationsReported", attempts) < attempts)
+        # K12: with the records dropped, the receipt still names the hook (3, socket_connect) and
+        # its tally still adds up to the kernel's count.
+        by_hook = done.get("violationsByHook") or {}
+        feature_checks["ring_full_the_receipt_still_says_what_was_refused"] = (
+            by_hook.get("3", 0) >= attempts and sum(by_hook.values()) == done.get("violationsCounted"))
+    finally:
+        worker.join(timeout=100)
+        if not worker.is_alive():
+            shutil.rmtree(ws, ignore_errors=True)
+
+def restarted_with(extra):
+    """Stop the owned daemon and start it with `extra` arguments appended. Returns the arguments to
+    put back, which the caller does in a finally."""
+    base = list(managed_args)
+    stop_owned()
+    managed_args[:] = base + extra
+    return base
+
+def probe_full_disk():
+    # K11. The missions root is a 64 KiB filesystem of this probe's own. With room on it a lease
+    # asks for a workspace and gets one (the control). Filled to the last byte, the same request
+    # must be refused in words, run nothing and leave no directory - and must not leave the daemon
+    # unable to start, which a half-written recovery record did. Then the space comes back.
+    obs = feature_observations["full_disk"] = {}
+    full = Path(tempfile.mkdtemp(prefix="splat-probe-full-"))
+    subprocess.run(["mount", "-t", "tmpfs", "-o", "size=64k,mode=0755", "tmpfs", str(full)], check=True)
+    def ask(label):
+        return call({"type": "EXECUTE_TOOL", "missionId": label, "command": "/bin/sh", "argv": ["-c", "echo RAN"],
+                     "allowedExecPaths": ["/bin/sh"], "workingDirectory": str(full / label), "ephemeralWorkspace": True,
+                     "leaseDurationSeconds": 15}, label, settle=6.0) or []
+    base = restarted_with(["--missions-root", str(full)])
+    try:
+        start_owned()
+        control = ask("probe-disk-control")
+        ballast = full / "ballast"
+        try:
+            ballast.write_bytes(b"x" * (1 << 20))
+        except OSError as e:
+            obs["filled_with"] = errno.errorcode.get(e.errno, str(e.errno))
+        refused = ask("probe-disk-full")
+        obs["refusal"] = text(refused).strip()[:300]
+        left_behind = (full / "probe-disk-full").exists()
+        stop_owned()
+        try:
+            start_owned()
+            restarts = True
+        except RuntimeError as e:
+            obs["restart_error"], restarts = str(e)[-600:], False
+        ballast.unlink(missing_ok=True)
+        after = ask("probe-disk-after") if restarts else []
+        feature_checks["full_disk_control_a_workspace_is_made_with_room"] = (
+            completed(control) and "RAN" in stdout_text(control) and exit_frame(control).get("workspaceRemoved") is True)
+        feature_checks["full_disk_refuses_the_lease_and_runs_nothing"] = (
+            obs.get("filled_with") == "ENOSPC" and refused_without_running(refused, "SPLAT refused to execute") and not left_behind)
+        feature_checks["full_disk_does_not_stop_the_next_start"] = restarts
+        feature_checks["full_disk_serves_again_when_space_returns"] = completed(after) and "RAN" in stdout_text(after)
+    finally:
+        stop_owned()
+        managed_args[:] = base
+        subprocess.run(["umount", str(full)])
+        try:
+            full.rmdir()
+        except OSError:
+            pass
+        start_owned()
+
+def probe_violation_monitor():
+    # K9. A daemon whose violation monitor could not start used to serve anyway: the hooks denied,
+    # nothing read the records, and no line said so. The hidden fault flag makes the monitor unable
+    # to start, and the daemon must then refuse to. The control is this same binary without the
+    # flag, which starts and says the monitor is running.
+    base = restarted_with(["--fault-no-violation-monitor"])
+    try:
+        feature_checks["no_violation_monitor_refuses_to_start"] = refuses_owned_start("the violation monitor could not be started")
+    finally:
+        managed_args[:] = base
+        start_owned()
+    feature_checks["violation_monitor_control_the_same_binary_starts"] = "BPF ringbuffer violation monitor active" in log_tail()
+
+def probe_retire_stale_pins():
+    # K13. A daemon whose kernel program changed will not start beside the old program's pins, and
+    # there was no way past that but removing them by hand. `--retire-stale-pins` is that way, and
+    # its order is the point: it ends every leased workload while the old hooks still hold it, and
+    # only then unpins. A lease is left running under a SIGKILLed daemon, and a second pin set is
+    # planted beside the real one. The control is that the daemon refuses to start there and ends
+    # nothing; then the command runs, and the lease is gone, the planted set is gone, the real
+    # one is untouched, and the daemon starts.
+    obs = feature_observations["retire_stale_pins"] = {}
+    directory = Path("/sys/fs/bpf/splat") / hashlib.sha256(Path("src/bpf/lease_lsm.bpf.c").read_bytes()).hexdigest()
+    stale = directory.with_name("1" * 64)
+    before = pin_snapshot(directory)
+    ws = Path(tempfile.mkdtemp(prefix="splat-probe-retire-"))
+    ws.chmod(0o777)
+    mission = "probe-retire-" + ws.name
+    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    worker = threading.Thread(target=lambda: call({
+        "type": "EXECUTE_TOOL", "missionId": mission, "command": "/bin/sh", "argv": ["-c", "sleep 60"],
+        "allowedExecPaths": ["/bin/sh", "/bin/sleep", "/usr/bin/sleep"],
+        "workingDirectory": str(ws), "leaseDurationSeconds": 60}, mission, settle=90))
+    worker.start()
+    try:
+        if not wait_for(lambda: cgroup_populated(cg)):
+            raise RuntimeError("the lease to be retired never started")
+        managed_process.kill()
+        managed_process.wait(timeout=5)
+        worker.join(timeout=5)
+        stale.mkdir(mode=0o700)
+        bpftool("map", "create", stale / "map_stale", "type", "hash", "key", 4, "value", 4, "entries", 1, "name", "splat_stale")
+        # A second pin of a live link, as an older program's set would hold its own: unpinning it
+        # must leave the hook this binary reuses attached.
+        subprocess.run(["bpftool", "link", "pin", "pinned", str(directory / "link_splat_file_open"), str(stale / "link_stale")],
+                       check=True, capture_output=True)
+        refused = refuses_owned_start("foreign or incomplete BPF pin set")
+        still_running = cgroup_populated(cg)
+        retire = subprocess.run([managed_binary, "--retire-stale-pins"], capture_output=True, text=True, timeout=60)
+        obs["retire_exit"], obs["retire_output"] = retire.returncode, (retire.stdout + retire.stderr)[-1500:]
+        feature_checks["retire_control_the_stale_set_refuses_start_and_ends_nothing"] = refused and still_running
+        feature_checks["retire_ends_the_lease_and_removes_the_stale_set"] = (
+            retire.returncode == 0 and not cg.exists() and not stale.exists())
+        feature_checks["retire_leaves_the_reusable_set_as_it_was"] = pin_snapshot(directory) == before
+        start_owned()
+        feature_checks["retire_then_the_daemon_starts_on_the_same_pins"] = pin_snapshot(directory) == before
+    finally:
+        if stale.exists():
+            for pin in stale.iterdir():
+                pin.unlink()
+            stale.rmdir()
+        if managed_process.poll() is not None:
+            start_owned()
+        worker.join(timeout=10)
+        if not cg.exists():
+            shutil.rmtree(ws, ignore_errors=True)
+
+HELD_GATE = r"""#!/usr/bin/env python3
+# The probe's admission gate: admits everything, and holds the one lease whose name says so.
+import sys, time
+sys.stdin.read()
+mission = sys.argv[sys.argv.index('--mission-id') + 1]
+if '-held-' in mission:
+    with open(sys.argv[0] + '.times', 'w') as times:
+        times.write('%d\n' % time.clock_gettime_ns(time.CLOCK_BOOTTIME))
+        times.flush()
+        time.sleep(HOLD_SECONDS)
+        times.write('%d\n' % time.clock_gettime_ns(time.CLOCK_BOOTTIME))
+print('admitted by the probe gate')
+"""
+
+def probe_expiry_under_a_held_admission():
+    # K8. One lock was held across an admission's whole length and across the reaper's kills, so
+    # while an admission was held open - by a slow gate, a caller that had stopped reading, or a
+    # cgroup that would not drain - no expired lease was killed. The gate is the one way to hold an
+    # admission open on purpose: here it keeps one lease's admission for twelve seconds, and a
+    # second lease, admitted earlier, runs out of its five seconds in the middle of that. Its
+    # processes must be gone within a tick of its deadline. The control is the gate's own clock:
+    # the admission really was held from before that moment until after it.
+    obs = feature_observations["expiry_under_a_held_admission"] = {}
+    hold = 12
+    nonce = os.urandom(4).hex()
+    expiring, held = "probe-expiring-" + nonce, "probe-held-" + nonce
+    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + expiring)
+    gate_dir = Path(tempfile.mkdtemp(prefix="splat-probe-gate-"))
+    gate = gate_dir / "gate.py"
+    gate.write_text(HELD_GATE.replace("HOLD_SECONDS", str(hold)))
+    gate.chmod(0o700)
+    approvals = Path("/etc/splat-842/approvals")
+    made = [p for p in (approvals.parent, approvals) if not p.exists()]
+    approvals.mkdir(parents=True, exist_ok=True, mode=0o700)
+    boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    def approve(mission, seconds):
+        now = time.clock_gettime_ns(time.CLOCK_BOOTTIME)
+        path = approvals / (mission + ".json")
+        path.write_text(json.dumps({"missionId": mission, "bootId": boot_id, "clock": "guest-boottime",
+                                    "approvedAtBootNs": now, "deadlineBootNs": now + seconds * 10**9,
+                                    "leaseDurationSeconds": seconds}))
+        path.chmod(0o600)
+        return now + seconds * 10**9
+    frames = {"expiring": [], "held": []}
+    def lease(tag, mission, command, argv, paths, seconds):
+        return threading.Thread(target=lambda: frames[tag].extend(call({
+            "type": "EXECUTE_TOOL", "missionId": mission, "command": command, "argv": argv,
+            "allowedExecPaths": paths, "leaseDurationSeconds": seconds}, mission, settle=60.0) or []))
+    base = restarted_with(["--admission-gate", str(gate)])
+    workers = []
+    try:
+        start_owned()
+        obs["deadline_boot_ns"] = deadline = approve(expiring, 5)
+        workers.append(lease("expiring", expiring, "/bin/sh", ["-c", "sleep 60"], ["/bin/sh", "/bin/sleep", "/usr/bin/sleep"], 5))
+        workers[0].start()
+        if not wait_for(lambda: cgroup_populated(cg)):
+            raise RuntimeError("the lease that was to expire never started")
+        approve(held, 30)
+        workers.append(lease("held", held, "/usr/bin/id", ["-u"], ["/usr/bin/id"], 30))
+        workers[1].start()
+        obs["emptied_boot_ns"] = emptied = wait_until_empty(cg, 30)
+        for w in workers:
+            w.join(timeout=70)
+        times = [int(t) for t in Path(str(gate) + ".times").read_text().split()] if Path(str(gate) + ".times").exists() else []
+        obs["admission_held_boot_ns"] = times
+        obs["killed_ms_after_deadline"] = None if emptied is None else round((emptied - deadline) / 1e6, 1)
+        was_held = len(times) == 2 and times[1] - times[0] >= (hold - 1) * 10**9 and completed(frames["held"])
+        feature_checks["expiry_control_an_admission_was_held_open_across_it"] = (
+            was_held and emptied is not None and times[0] < emptied < times[1])
+        feature_checks["expiry_kill_does_not_wait_for_a_held_admission"] = (
+            was_held and emptied is not None and times[0] < emptied < times[1] and 0 <= emptied - deadline < 3 * 10**9)
+    finally:
+        for w in workers:
+            w.join(timeout=70)
+        stop_owned()
+        managed_args[:] = base
+        for mission in (expiring, held):
+            (approvals / (mission + ".json")).unlink(missing_ok=True)
+        for p in reversed(made):
+            try:
+                p.rmdir()
+            except OSError:
+                pass
+        shutil.rmtree(gate_dir, ignore_errors=True)
+        start_owned()
 
 if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
     print("\n== 18. CoW: private overlay writes, unchanged lowerdir, teardown ==")
@@ -2439,6 +3237,23 @@ if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
         probe_private_tmp()
     except Exception as e:
         feature_observations["errors"].append("private /tmp: " + str(e))
+    for title, section, run in (
+        ("24. A datagram's destination: judged by the socket's family, never the caller's word for it", "named destinations", probe_named_destinations),
+        ("25. The working directory: inside the ceiling, the directory it names, and there", "working directory", probe_working_directory),
+        ("26. No field of a lease is defaulted: mission, command and working directory are named", "undefaulted fields", probe_undefaulted_fields),
+        ("27. The workload's own cgroup is the one its lease names", "lease cgroup", probe_lease_cgroup),
+        ("28. Inside a lease: no capability in any set, and an IPC namespace of its own", "process confinement", probe_process_confinement),
+        ("29. Unproven connections cannot keep a caller that holds the token out", "handshake budget", probe_handshake_budget),
+        ("30. An expired lease leaves no denial count in the kernel", "expired denial count", probe_expired_denial_count),
+        ("36. Sockets: a lease creates AF_UNIX, TCP and UDP, and no other kind", "socket shapes", probe_socket_shapes),
+        ("37. User namespaces: a lease cannot create one", "user namespace", probe_user_namespace),
+        ("38. Passive sockets: no port of the lease's choosing, no listen, no accept", "passive sockets", probe_passive_sockets),
+    ):
+        print("\n== " + title + " ==")
+        try:
+            run()
+        except Exception as e:
+            feature_observations["errors"].append(section + ": " + str(e))
     if managed_binary:
         # Only the owned daemon runs under a ceiling this probe wrote, and only a ceiling names
         # egress hosts; against an installed daemon these checks stay False rather than guess.
@@ -2470,6 +3285,20 @@ if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
         if repeat > 1:
             feature_observations["expiry_series"] = series
             feature_checks["expiry_series_every_run_held"] = len(series) == repeat and all(r["checks_held"] for r in series)
+        # Each of these restores the daemon it found in a finally, as section 23 does.
+        for title, section, run in (
+            ("31. Retiring a stale pin set: the leases end first, then the pins go", "retire stale pins", probe_retire_stale_pins),
+            ("32. A full ring buffer: every denial still refused and counted, and the receipt says it is short", "ring saturation", probe_ring_saturation),
+            ("33. A full disk: refused in words, nothing run, and the daemon still starts", "full disk", probe_full_disk),
+            ("34. No violation monitor, no daemon", "violation monitor", probe_violation_monitor),
+            ("35. An expired lease is killed while another lease's admission is held open", "expiry under a held admission", probe_expiry_under_a_held_admission),
+            ("39. No ceiling, no daemon", "ceiling required", probe_ceiling_required),
+        ):
+            print("\n== " + title + " ==")
+            try:
+                run()
+            except Exception as e:
+                feature_observations["errors"].append(section + ": " + str(e))
         print("\n== 23. Native admission validator: first root run, recorded and never gated ==")
         try:
             probe_admission_validator()

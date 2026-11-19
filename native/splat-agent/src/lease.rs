@@ -1,7 +1,7 @@
 // Multi-lease manager for BPF-LSM capability policies.
 // Manages concurrent per-cgroup leases with deterministic second-scale lifecycles.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::os::fd::OwnedFd;
@@ -63,6 +63,16 @@ impl LeaseIpv4Key {
     }
 }
 
+/// Mirrors `struct lease_hook_key`: one lease's denials on one hook. `hook` is the word a denial
+/// record carries, `HOOK_EXPIRED_FLAG` included.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct LeaseHookKey {
+    pub cgroup_id: u64,
+    pub hook: u32,
+    pub _pad: u32,
+}
+
 /// One approved destination: an IPv4 address on one port, both network byte order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Ipv4Endpoint {
@@ -83,6 +93,7 @@ pub struct LeaseState {
 // for protected_inodes a missed lookup falls OPEN. Fail the build instead.
 const _: () = assert!(std::mem::size_of::<LeaseInodeKey>() == 24);
 const _: () = assert!(std::mem::size_of::<LeaseIpv4Key>() == 16);
+const _: () = assert!(std::mem::size_of::<LeaseHookKey>() == 16);
 const _: () = assert!(std::mem::size_of::<LeaseState>() == 16);
 
 /// Userspace `st_dev` and the kernel's `inode->i_sb->s_dev` encode the same device differently:
@@ -250,14 +261,31 @@ pub trait BpfMapSync: Send + Sync {
         None
     }
 
-    /// Forgets a cgroup's denial count. Called when the lease is revoked, so the map holds only
-    /// live leases and a cgroup id the kernel reuses cannot inherit a number.
+    /// The same count split by hook: the hook word a VIOLATION frame carries, expired flag included,
+    /// to how many denials the kernel counted on it. A hook that refused nothing is left out. `None`
+    /// as `violations_for` returns it, and also when any one read failed: a breakdown with a hole
+    /// in it would read as hooks that refused nothing.
+    ///
+    /// The ring buffer says what each denial was, and holds 16384 of them. Past that a receipt had
+    /// only the total, and a lease that was refused one read of a protected file among twenty
+    /// thousand refused connections showed a number and no sign of the read.
+    fn violations_by_hook(&self, _cgroup_id: u64) -> Option<BTreeMap<u32, u64>> {
+        None
+    }
+
+    /// Forgets a cgroup's denial counts, the total and the ones by hook. Called when the lease is
+    /// revoked, so the maps hold only live leases and a cgroup id the kernel reuses cannot inherit
+    /// a number.
     fn forget_violations(&self, _cgroup_id: u64) {}
 }
 
 #[derive(Clone)]
 pub struct LeaseManager {
     leases: Arc<Mutex<HashMap<u64, ActiveLease>>>,
+    /// Cgroups the reaper has taken out of the table and not yet finished with. Their policy is
+    /// still in the kernel and the reaper will delete it by cgroup id, so no lease may be
+    /// installed under one of these ids until it has.
+    retiring: Arc<Mutex<HashSet<u64>>>,
     bpf_sync: Option<Arc<dyn BpfMapSync>>,
 }
 
@@ -265,6 +293,7 @@ impl LeaseManager {
     pub fn new(bpf_sync: Option<Arc<dyn BpfMapSync>>) -> Self {
         Self {
             leases: Arc::new(Mutex::new(HashMap::new())),
+            retiring: Arc::new(Mutex::new(HashSet::new())),
             bpf_sync,
         }
     }
@@ -289,7 +318,12 @@ impl LeaseManager {
         cgroup_path: PathBuf,
         config: &LeaseConfig,
     ) -> Result<ActiveLease> {
-
+        // The kernel hands out cgroup ids in order and does not reuse one while this could
+        // matter. If it ever did, the reaper's pending withdrawal would delete this lease's policy
+        // from under its workload, which is the one failure that must be a refusal instead.
+        if self.retiring.lock().unwrap().contains(&cgroup_id) {
+            bail!("cgroup {cgroup_id} belongs to an expired lease that is still being retired");
+        }
 
         let mut protected_inodes = Vec::new();
         for p in &config.protected_paths {
@@ -413,6 +447,11 @@ impl LeaseManager {
         self.bpf_sync.as_ref().and_then(|sync| sync.violations_for(cgroup_id))
     }
 
+    /// See [`BpfMapSync::violations_by_hook`].
+    pub fn violations_by_hook(&self, cgroup_id: u64) -> Option<BTreeMap<u32, u64>> {
+        self.bpf_sync.as_ref().and_then(|sync| sync.violations_by_hook(cgroup_id))
+    }
+
     /// Takes the expired leases out of the table WITHOUT touching the kernel.
     ///
     /// Withdrawing policy is deliberately not done here. An expired lease whose workload is still
@@ -432,6 +471,61 @@ impl LeaseManager {
             }
         });
         expired
+    }
+
+    /// One reaper tick. Every lease past its deadline is drained by `kill`, each in a task of its
+    /// own, and has its policy withdrawn once its cgroup is empty. Returns the tasks it started.
+    ///
+    /// Order is the whole point. Deleting the map entries first would leave a live process in a
+    /// cgroup the hooks no longer recognise, and every hook returns allow for an unlisted cgroup -
+    /// so an earlier reaper did not end an overrunning workload, it FREED it. Kill inside the
+    /// still-installed policy, then withdraw it.
+    ///
+    /// `map_writes` is taken for the withdrawal alone. The tick used to hold it across every
+    /// drain, and a drain blocks for up to two seconds on a cgroup that will not empty: for that
+    /// long no lease could be admitted, and no other expired lease was killed. It also waited for
+    /// the lock before killing anything, so an admission held open - by its gate, or by a caller
+    /// that had stopped reading - postponed every expiry kill behind it. The kill writes no map.
+    pub fn reap_expired<K>(&self, map_writes: &'static tokio::sync::Mutex<()>, kill: K) -> Vec<tokio::task::JoinHandle<()>>
+    where
+        K: Fn(&Path) -> Result<usize> + Clone + Send + 'static,
+    {
+        self.take_expired().into_iter().map(|lease| {
+            let (manager, kill) = (self.clone(), kill.clone());
+            self.retiring.lock().unwrap().insert(lease.cgroup_id);
+            tokio::spawn(async move {
+                let cgroup_id = lease.cgroup_id;
+                let path = lease.cgroup_path.clone();
+                // Off the runtime: the drain sleeps between its looks at the cgroup.
+                let drained = tokio::task::spawn_blocking(move || kill(&path)).await
+                    .unwrap_or_else(|e| Err(anyhow::anyhow!("the drain did not finish: {e}")));
+                match drained {
+                    Ok(killed) => {
+                        if killed == 0 {
+                            tracing::info!("Expired lease for mission {} (cg {}); nothing was still running", lease.mission_id, lease.cgroup_id);
+                        } else {
+                            tracing::warn!("Expired lease for mission {} (cg {}): killed {killed} process(es) that outlived it", lease.mission_id, lease.cgroup_id);
+                        }
+                        // Only now that the cgroup is empty, and only for as long as the deletes take.
+                        let _map_writes = map_writes.lock().await;
+                        manager.release_expired(&lease);
+                    }
+                    Err(e) => {
+                        // A surviving process keeps its lease so that it stays contained, and the
+                        // lease goes back into the table so the next tick tries again. It used to
+                        // be dropped from the table here with its policy still installed, which
+                        // left the map entries to leak for the daemon's lifetime and the survivor
+                        // to nobody's attention but this log line.
+                        tracing::error!(
+                            "Expired lease for mission {} (cg {}) could NOT be drained: {e:#}. Holding its policy installed and retrying next tick.",
+                            lease.mission_id, lease.cgroup_id
+                        );
+                        manager.hold_expired(lease);
+                    }
+                }
+                manager.retiring.lock().unwrap().remove(&cgroup_id);
+            })
+        }).collect()
     }
 
     /// Puts an expired lease whose workload would not die back into the table, policy still
@@ -680,6 +774,79 @@ mod tests {
         assert!(mgr.revoke_lease(48).is_none());
         assert_eq!(sync.forgotten.load(Ordering::SeqCst), 1, "a lease the reaper retired must still have its denial count forgotten");
         assert_eq!(sync.removed.load(Ordering::SeqCst), 1, "the policy is withdrawn once, by the reaper");
+    }
+
+    fn expire(mgr: &LeaseManager, cgroup_id: u64, name: &str) {
+        mgr.register_lease(cgroup_id, PathBuf::from(format!("/tmp/splat-reap-{name}")), &config(vec!["/etc/hostname"], 5)).unwrap();
+        mgr.leases.lock().unwrap().get_mut(&cgroup_id).unwrap().expires_at = Instant::now() - Duration::from_secs(1);
+    }
+
+    async fn until(what: &str, condition: impl Fn() -> bool) {
+        for _ in 0..500 {
+            if condition() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("never happened: {what}");
+    }
+
+    /// K8. A cgroup that will not drain holds nothing but itself: not the lock every admission
+    /// needs, and not another lease's expiry. The last step is the control - the withdrawal does
+    /// take the lock, so the earlier asserts are not about a lock nobody uses.
+    #[tokio::test]
+    async fn a_drain_in_progress_holds_neither_the_map_lock_nor_another_leases_expiry() {
+        static MAP_WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let sync = RecordingSync::new(false);
+        let mgr = LeaseManager::new(Some(sync.clone()));
+        expire(&mgr, 51, "stuck");
+        expire(&mgr, 52, "quick");
+
+        let (finish, stuck) = std::sync::mpsc::channel::<()>();
+        let stuck = Arc::new(Mutex::new(stuck));
+        let drains = mgr.reap_expired(&MAP_WRITES, move |path: &Path| -> Result<usize> {
+            if path.ends_with("splat-reap-stuck") {
+                let _ = stuck.lock().unwrap().recv();
+            }
+            Ok(1)
+        });
+        assert_eq!(drains.len(), 2);
+
+        until("the quick lease was withdrawn while the other still drained", || sync.removed.load(Ordering::SeqCst) == 1).await;
+        assert!(MAP_WRITES.try_lock().is_ok(), "a drain in progress must not hold the map lock");
+        assert!(mgr.register_lease(51, PathBuf::from("/tmp/splat-reap-reuse"), &config(vec![], 5)).is_err(),
+                "a cgroup still being retired must not take a new lease the reaper would then unpolice");
+
+        let admission = MAP_WRITES.lock().await;
+        finish.send(()).unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(sync.removed.load(Ordering::SeqCst), 1, "the withdrawal waits for the lock an admission holds");
+        drop(admission);
+        for drain in drains {
+            drain.await.unwrap();
+        }
+        assert_eq!(sync.removed.load(Ordering::SeqCst), 2);
+        assert!(mgr.register_lease(51, PathBuf::from("/tmp/splat-reap-reuse"), &config(vec![], 5)).is_ok(), "retired, so free again");
+    }
+
+    #[tokio::test]
+    async fn a_lease_the_reaper_cannot_drain_keeps_its_policy_and_is_seen_by_the_next_tick() {
+        static MAP_WRITES: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+        let sync = RecordingSync::new(false);
+        let mgr = LeaseManager::new(Some(sync.clone()));
+        expire(&mgr, 53, "undrainable");
+
+        for drain in mgr.reap_expired(&MAP_WRITES, |_: &Path| -> Result<usize> { anyhow::bail!("still populated") }) {
+            drain.await.unwrap();
+        }
+        assert_eq!(sync.removed.load(Ordering::SeqCst), 0, "a survivor keeps its policy");
+        assert_eq!(mgr.get_active_count(), 1);
+
+        for drain in mgr.reap_expired(&MAP_WRITES, |_: &Path| -> Result<usize> { Ok(0) }) {
+            drain.await.unwrap();
+        }
+        assert_eq!(sync.removed.load(Ordering::SeqCst), 1);
+        assert_eq!(mgr.get_active_count(), 0);
     }
 
     #[test]

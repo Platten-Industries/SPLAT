@@ -125,6 +125,7 @@ def run(pinned, port):
         "missionId": mission,
         "command": "/bin/sh",
         "argv": ["-c", busy],
+        "workingDirectory": "/tmp",
         "allowedExecPaths": ["/bin/sh"],
         "leaseDurationSeconds": 120,
     })

@@ -74,14 +74,19 @@ pub enum Hook {
     UnixConnect,
     UnixSend,
     SocketCreate,
+    SocketBind,
+    SocketListen,
+    SocketAccept,
+    UsernsCreate,
 }
 
 impl Hook {
     /// Every hook the daemon attaches, in the order its programs appear in lease_lsm.bpf.c.
-    pub const ALL: [Hook; 13] = [
+    pub const ALL: [Hook; 17] = [
         Hook::BprmCheck, Hook::FileOpen, Hook::SocketConnect, Hook::SocketSendmsg, Hook::PtraceAccess,
         Hook::TaskKill, Hook::TaskSetsched, Hook::TaskSetnice, Hook::TaskSetioprio, Hook::TaskSetrlimit,
-        Hook::UnixConnect, Hook::UnixSend, Hook::SocketCreate,
+        Hook::UnixConnect, Hook::UnixSend, Hook::SocketCreate, Hook::SocketBind, Hook::SocketListen,
+        Hook::SocketAccept, Hook::UsernsCreate,
     ];
 
     /// The vmlinux function an LSM program on this hook attaches to.
@@ -100,6 +105,10 @@ impl Hook {
             Hook::UnixConnect => "bpf_lsm_unix_stream_connect",
             Hook::UnixSend => "bpf_lsm_unix_may_send",
             Hook::SocketCreate => "bpf_lsm_socket_create",
+            Hook::SocketBind => "bpf_lsm_socket_bind",
+            Hook::SocketListen => "bpf_lsm_socket_listen",
+            Hook::SocketAccept => "bpf_lsm_socket_accept",
+            Hook::UsernsCreate => "bpf_lsm_userns_create",
         }
     }
 
@@ -112,7 +121,9 @@ impl Hook {
     /// that reads a different one - such a program would find every actor unleased and allow all.
     ///
     /// The three local-IPC hooks are the same case: the peer's cgroup id is read from the peer
-    /// socket, the netlink rule from the hook's own arguments.
+    /// socket, the socket-shape rule from the hook's own arguments. So are the three passive-socket
+    /// hooks and the user-namespace hook, whose rules are the socket's own family, the address the
+    /// caller passed, and nothing at all.
     pub fn decision_roles(self) -> &'static [Role] {
         match self {
             Hook::BprmCheck => &[Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec],
@@ -120,7 +131,8 @@ impl Hook {
             Hook::SocketConnect | Hook::SocketSendmsg => &[Role::LeasedCgroups, Role::AllowedIpv4],
             Hook::PtraceAccess | Hook::TaskKill | Hook::TaskSetsched | Hook::TaskSetnice
             | Hook::TaskSetioprio | Hook::TaskSetrlimit | Hook::UnixConnect | Hook::UnixSend
-            | Hook::SocketCreate => &[Role::LeasedCgroups],
+            | Hook::SocketCreate | Hook::SocketBind | Hook::SocketListen | Hook::SocketAccept
+            | Hook::UsernsCreate => &[Role::LeasedCgroups],
         }
     }
 }
@@ -1032,7 +1044,7 @@ mod tests {
     const SHADOW: Ident = Ident { dev: SDA2, ino: 2002 };
     const SERVER: [u8; 4] = [93, 184, 216, 34];
     const ROLES: [Role; 5] = [Role::LeasedCgroups, Role::AllowedExec, Role::ScratchExec, Role::Protected, Role::AllowedIpv4];
-    const HOOKS: [Hook; 13] = Hook::ALL;
+    const HOOKS: [Hook; 17] = Hook::ALL;
 
     fn id_of(role: Role) -> u32 {
         match role {
@@ -1375,7 +1387,7 @@ mod tests {
         s.hooks.pop();
         let found = refusals(&run(&s, &approval(), &resolver()));
         assert!(found.contains(&Divergence::LinkInactive { hook: Hook::FileOpen }));
-        assert!(found.contains(&Divergence::HookMissing { hook: Hook::SocketCreate }));
+        assert!(found.contains(&Divergence::HookMissing { hook: *Hook::ALL.last().unwrap() }));
     }
 
     #[test]

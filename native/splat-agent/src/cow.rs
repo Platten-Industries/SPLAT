@@ -43,13 +43,16 @@ pub struct OverlayWorkspace {
 }
 
 impl OverlayWorkspace {
-    pub fn setup(lower_dir: &Path, scratch_dir: &Path) -> Result<Self> {
+    /// `lower_source` is what the child's mount names as the lowerdir: the caller's open descriptor
+    /// for `lower_dir`, so the overlay sits on the directory that was checked and not on whatever
+    /// its path names by the time the child mounts.
+    pub fn setup(lower_dir: &Path, lower_source: &Path, scratch_dir: &Path) -> Result<Self> {
         let lower = fs::canonicalize(lower_dir).context("resolve overlay lowerdir")?;
         let scratch = scratch_dir.to_path_buf();
         let upper = scratch.join("upper");
         let work = scratch.join("work");
         // Separators or escapes must not turn a path into different mount options.
-        for path in [&lower, &upper, &work] {
+        for path in [lower.as_path(), lower_source, upper.as_path(), work.as_path()] {
             if path.as_os_str().as_bytes().iter().any(|b| matches!(b, 0 | b',' | b':' | b'\\')) {
                 bail!("overlay path {} contains a mount-option separator", path.display());
             }
@@ -72,7 +75,7 @@ impl OverlayWorkspace {
         fs::set_permissions(&upper, md.permissions())?;
 
         let mut options = b"lowerdir=".to_vec();
-        options.extend_from_slice(lower.as_os_str().as_bytes());
+        options.extend_from_slice(lower_source.as_os_str().as_bytes());
         options.extend_from_slice(b",upperdir=");
         options.extend_from_slice(upper.as_os_str().as_bytes());
         options.extend_from_slice(b",workdir=");

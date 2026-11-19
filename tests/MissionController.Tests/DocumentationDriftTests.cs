@@ -620,6 +620,11 @@ public class DocumentationDriftTests
             ["UNIX_CONNECT"] = KernelViolationHook.UnixConnect,
             ["UNIX_SEND"] = KernelViolationHook.UnixSend,
             ["NETLINK"] = KernelViolationHook.Netlink,
+            ["SOCKET"] = KernelViolationHook.Socket,
+            ["USERNS"] = KernelViolationHook.UserNamespace,
+            ["BIND"] = KernelViolationHook.Bind,
+            ["LISTEN"] = KernelViolationHook.Listen,
+            ["ACCEPT"] = KernelViolationHook.Accept,
         };
 
         Assert.Equal(named.Keys.Order(), kernel.Keys.Order());
