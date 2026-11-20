@@ -98,7 +98,17 @@ function Note([string]$Name, $Value) { $script:facts[$Name] = $Value }
 function Invoke-Child([string]$Script, [string[]]$Arguments) {
     # A separate Windows PowerShell, so a script that calls `exit` ends itself and not this run,
     # and so pwsh 7's module path never reaches the 5.1 packaging scripts.
-    & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $Script @Arguments
+    # The child's lines go to the screen and to a log beside the stage records, never into this
+    # function's output. Returned with the exit code they made the caller's `$code -eq 0` an array,
+    # which Check refused whatever the child did: on 2026-11-19 that failed the reprove stage and
+    # swallowed everything reprove-substrate.ps1 had printed about why.
+    $log = Join-Path $RunDirectory ([IO.Path]::GetFileNameWithoutExtension($Script) + '.log')
+    [IO.File]::WriteAllText($log, '', $utf8)
+    # Function-local. Under Stop, 5.1 turns the first line a child writes to stderr into a
+    # terminating error here, and the rest of its output would be lost with it.
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $Script @Arguments 2>&1 |
+        ForEach-Object { $line = "$_"; Write-Host $line; [IO.File]::AppendAllText($log, $line + "`n", $utf8) }
     return $LASTEXITCODE
 }
 
