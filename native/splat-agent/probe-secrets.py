@@ -14,6 +14,7 @@ import hmac
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import struct
@@ -26,6 +27,12 @@ import time
 def assert_idle():
     for path in Path("/sys/fs/cgroup/splat_leases").glob("mission_*/cgroup.events"):
         assert "populated 0" in path.read_text(), "an existing lease is active; policy must remain installed"
+
+
+def tree_links():
+    """The link pins this tree's kernel program makes: one per attached program, as pinning.rs names them."""
+    source = Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_text()
+    return {"link_" + name for name in re.findall(r'SEC\("lsm/[a-z_]+"\)\s*int\s+BPF_PROG\((\w+)', source)}
 
 
 def retire_idle_pins(expected_hash):
@@ -44,12 +51,13 @@ def retire_idle_pins(expected_hash):
         pins = list(directory.iterdir())
         # The installed set is retired, so it may predate the cross-lease hooks: a program from
         # before them pinned four links, one from after pins ten, and one with the local-IPC hooks
-        # thirteen. Anything else is not ours.
+        # thirteen. The set this tree's program pins is read from its source, so the next hook
+        # added there cannot leave this list one short again. Anything else is not ours.
         four = {"link_splat_bprm_check", "link_splat_file_open", "link_splat_socket_connect", "link_splat_socket_sendmsg"}
         ten = four | {"link_splat_ptrace_access", "link_splat_task_kill", "link_splat_task_setsched",
                       "link_splat_task_setnice", "link_splat_task_setioprio", "link_splat_task_setrlimit"}
         thirteen = ten | {"link_splat_unix_connect", "link_splat_unix_send", "link_splat_socket_create"}
-        assert {path.name for path in pins if path.name.startswith("link_")} in (four, ten, thirteen)
+        assert {path.name for path in pins if path.name.startswith("link_")} in (four, ten, thirteen, tree_links())
         # bpftool 7.7's single-link command tests stale errno on success (src/link.c:do_show).
         # Enumeration has a reliable status and supplies the exact pinned paths to validate.
         links = json.loads(subprocess.check_output(["bpftool", "-j", "-f", "link", "show"]))
@@ -142,9 +150,16 @@ class Proof:
         with socket.socket() as reservation:
             reservation.bind(("127.0.0.1", 0))
             self.port = reservation.getsockname()[1]
+        # A ceiling of this probe's own. The daemon does not start without one (2026-11-19); until
+        # then this named a file that was not there, and the token alone bounded a lease. This one
+        # bounds what that did: any executable, no egress list, the daemon's default directories
+        # (its missions root, which is under `root`, and /tmp). The installed ceiling is not read.
+        self.policy = root / "policy.json"
+        self.policy.write_text(json.dumps({"schema": 1, "allowedExecPrefixes": ["/"]}))
+        self.policy.chmod(0o600)
         self.command = [str(args.daemon), "--listen", f"127.0.0.1:{self.port}",
             "--auth-token-file", str(root / "token"), "--outcome-key-file", str(root / "outcome.key"),
-            "--policy-file", str(root / "absent-policy.json"), "--missions-root", str(root / "missions"),
+            "--policy-file", str(self.policy), "--missions-root", str(root / "missions"),
             "--secret-socket", str(self.socket), "--secret-uid-count", "4"]
 
     def check(self, name, value):

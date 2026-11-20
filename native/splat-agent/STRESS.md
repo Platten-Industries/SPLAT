@@ -1,5 +1,12 @@
 # Bounded stress evidence — 2026-10-20
 
+> **This is a record of one run on one kernel program, `6fc637d8`, and that is not the program in
+> this tree.** That program attached four hooks; the one in this tree, `8d260cfc`, attaches
+> seventeen, and the daemon around it has changed with it. No figure below has been measured
+> again, so none of them describes the program that ships today. The probes that will measure it
+> are written and have not run under root: see [Prepared, not yet run](#prepared-not-yet-run) at
+> the end.
+
 **Containment, receipt integrity and cleanup: PASS, 321/321 checks. Lossless telemetry under the
 tested floods: FAIL.** The [recorded run](evidence/stress-probe.json) contains independent workload
 counts, kernel counters, authenticated frame counts, signed receipts, source hashes and restoration
@@ -117,6 +124,64 @@ The next measured improvements should target bounded event aggregation and respo
 preserving exact kernel totals and explicit loss reporting. Those improvements are not implemented
 by this probe.
 
-The subsequent [bounded A2A round](A2A_STRESS.md) exercises four callers, delegation/retry races,
-quotas, revocation and cancellation. Its overall result is FAIL because rejected delegation
-replays leave misleading authorization rows; it does not change this native telemetry result.
+The subsequent [bounded A2A round](A2A_STRESS.md) exercised four callers, delegation/retry races,
+quotas, revocation and cancellation. Its overall result was FAIL because rejected delegation
+replays left misleading authorization rows; it does not change this native telemetry result. The
+order that left them was changed the same day and is held by a unit test, and that round has not
+been run again: its own page says where that stands.
+
+## Prepared, not yet run
+
+Written on 2026-11-20 against the tree at `c276661` (kernel program `8d260cfc`). **Nothing in this
+section is a measurement of SPLAT.** It says what will be measured, what each measurement is held
+against, and what has been established without root, which is only that the instruments work.
+
+One command runs all of it, from your own terminal, because it stops the installed service:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File native\splat-agent\run-measurements.ps1
+```
+
+It measures the packaged daemon when it finds one (`dist\v1-proof\<commit>\mcp`, or `-Package`),
+and writes one file per probe under `evidence\<date>-measurements`. `-ControlsOnly` runs the part
+that needs no root and touches nothing.
+
+| Probe | What it measures | What it is held against |
+| :--- | :--- | :--- |
+| [`probe-overhead.py`](probe-overhead.py) | CPU time per system call for fourteen operations, in four arms: a plain process and a leased one, each with the kernel program attached and with none on the kernel at all. The leased arm without the program is the same jail and cgroup under `--mock-bpf`. | In the arm without the program a lease opens the file it is refused in the other, and `bpftool` lists no SPLAT program. Three operations cross no hook and must not move between arms. The kernel's own run counts must cover the calls that were timed. And first, the same day, the whole procedure is run with both states made the same one, where it must resolve nothing. |
+| [`probe-stress.py`](probe-stress.py) | Where a lease's denial records go, stage by stage, at a hundred refusals a second, a thousand, ten thousand and unbounded, one lease at a time so each stage is that lease's own. Then the phases of the run above, on the current program. | The hundred-a-second lease must read lossless, or a loss further up could be the arithmetic. The stages must add up to the kernel's count. |
+| the same | A lease refused one open every ten milliseconds beside leases that flood: how many of its own records it is sent, and the drop count its receipt carries against what it lost itself. | The same lease alone, where every record must arrive; and its own first second, before the flood begins. |
+| [`probe-faults.py`](probe-faults.py) | The daemon killed with SIGKILL while its gate holds a lease between the last policy write and the fork: what the kernel, the cgroup tree and the disk hold before the restart and after it. | The same lease through the same gate with nobody killed, and the same mission admitted again after the restart. |
+| the same | A lease whose process cannot be killed, because it is blocked writing to a filesystem the probe froze: another lease's admission and another's expiry beside it, and what happens at the thaw. | The same writer on the same filesystem, unfrozen, killed at its deadline. |
+
+A ring buffer filled while the daemon reads it is the flood itself, with the hundred-a-second lease
+as its control. A full disk is section 33 of [`probe-daemon.sh`](probe-daemon.sh), which has its own.
+
+What the overhead figures will and will not be. They are differences between two medians of CPU
+time, each taken as a ratio to null system calls timed a few milliseconds either side, because a
+guest CPU under Hyper-V changes speed by 15% and more when the hypervisor moves it. A difference is
+called resolved when every one of ten paired differences has the same sign, which keeps the chance
+of any false one in a table of thirteen under 5%. On a call as dear as `execve` the instrument
+cannot see a cost of a few hundred nanoseconds, and the evidence will say "not resolved, below this
+much" and not a number.
+
+Established without root, on this machine, 2026-11-20 (`python3 -m unittest test_measurements`,
+`probe-overhead.py --self-test --rehearse --mock-daemon <built daemon>`):
+
+- The instrument resolves a cost it is given. Four symbolic links on the path of an `open` read as
+  about 300 ns dearer in every run of the self-test (one such interval: 274 to 328 ns) while the
+  operations beside it stayed within a few nanoseconds of where they were. Eight seccomp filters,
+  which fall on every call, the null call included, read as 177 to 253 ns on it across five runs in
+  the raw view, and are caught by the check that exists for that case.
+- With nothing differing it finds nothing. The whole root procedure was run twice against an
+  unprivileged `--mock-bpf` daemon, both states the same: forty runs and ten pairs each time, and no
+  operation resolved in either table of either run. On the second the intervals were about 3 ns
+  either way on a signal or a read, 10 ns on an `open`, 20 ns on a socket call and 650 ns on an
+  `execve`, on a host that was busy with other work.
+- The lease path, the workloads and the bookkeeping run. A lease was driven through that daemon and
+  its frames read; the workloads the stress and fault probes send into a lease were run as plain
+  processes; the stage account was run on made-up daemon answers.
+
+None of that is a root run. The kernel program, a real cgroup, the jail, the pins and `bpftool`
+are first met when the command above is run, and the verifier has not yet been recorded accepting
+this program at all.

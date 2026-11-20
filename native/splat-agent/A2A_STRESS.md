@@ -1,5 +1,20 @@
 # Bounded A2A stress evidence — 2026-10-20
 
+> **Where this stands, 2026-11-20.** The defect this run found was changed in the code an hour
+> after the report was committed: since `2ca5871` (2026-10-20) admission consumes the delegation
+> nonce, inserts the task and appends its authorization row in one transaction, so a refused
+> replay leaves no row. A unit test holds that
+> (`TwoAgentDelegationCarriesOnlyTheParentTaskAuthorityAndSurvivesReceiverRestart`: eight
+> concurrent replays of a spent grant, one authorization row). Two more commits that evening
+> changed the other two limits this page records: `702dd0a`, finished tasks give their capacity
+> back, and `4599dad`, a cancellation says what proves it. Each came with unit tests, and the two
+> A2A test classes passed 38 of 38 on `c276661` on 2026-11-20.
+>
+> **The live run has not been repeated**, on those commits or on any since. So the FAIL below is
+> still the last recorded result of this probe, what follows describes the code as it was before
+> those three changes, and it was recorded on kernel program `6fc637d8`, which is not the one in
+> this tree.
+
 **Overall: FAIL.** The [live report](evidence/a2a-stress-probe.json) records 75 passing checks and
 two failing checks: the worker's admission-audit check, and the aggregate client-result check.
 They reflect one reproduced defect: **16 rejected delegation replays left `A2A_TASK_AUTHORIZED`

@@ -6,12 +6,14 @@ Measures enforcement and evidence separately; dropped telemetry is not an allowe
 The optional pause stops only our temporary daemon for at most 500ms, with policies still loaded.
 """
 import base64
+import bisect
 from concurrent.futures import ThreadPoolExecutor
 import importlib.util
 import json
 import math
 import os
 from pathlib import Path
+import re
 import signal
 import sqlite3
 import struct
@@ -23,6 +25,113 @@ import uuid
 spec = importlib.util.spec_from_file_location("stress_runner", Path(__file__).with_name("probe-secrets.py"))
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
+
+# The one line in which the daemon says a lease's forwarder fell behind the broadcast channel and
+# how many records it skipped. LAG_SOURCE is that line as main.rs writes it: the probe refuses to
+# run if the source no longer holds it, because it would then count no lag and call that none.
+LAG_SOURCE = "Violation forwarder for cgroup {target_cgid} lagged; {missed} event(s) across all leases were not inspected"
+LAG = re.compile(r"Violation forwarder for cgroup (\d+) lagged; (\d+) event\(s\) across all leases were not inspected")
+# How long after a refused open its record's kernel time may read and still be that open's record.
+MATCH_NS = 5_000_000
+
+
+def lag_by_lease(log_text):
+    """{cgroup id: records its forwarder skipped}, from the daemon's own log."""
+    skipped = {}
+    for cgroup, missed in LAG.findall(log_text):
+        skipped[int(cgroup)] = skipped.get(int(cgroup), 0) + int(missed)
+    return skipped
+
+
+def stages(counted, dropped, received, lagged=None):
+    """Where the denial records of one stretch of work went, stage by stage.
+
+    The kernel numbers every denial and counts the ones its ring buffer had no room for, so the
+    first two stages are exact for the whole host. `lagged` is what the forwarders said they
+    skipped; it is one lease's own loss only when that lease was the only one being denied
+    anything, and is passed only then. What is left after it never reached the caller by the time
+    the lease's exit stopped waiting, and no counter says where in the daemon it stopped.
+    """
+    entered = counted - dropped
+    result = {"kernelDenials": counted, "ringBufferDrops": dropped, "enteredRing": entered, "framesReceived": received,
+              "undeliveredAfterRing": entered - received,
+              "ringDropFraction": dropped / counted if counted else None,
+              "deliveredFraction": received / counted if counted else None,
+              "losslessTelemetry": counted == received and dropped == 0}
+    if lagged is not None:
+        result.update(forwarderLag=lagged, undeliveredAtExit=entered - received - lagged,
+                      forwarderLagFraction=lagged / counted if counted else None)
+    return result
+
+
+def delivered(stamps, record_times):
+    """For each refused open, whether a record of it arrived.
+
+    The workload reads its clock just before each open, and the kernel stamps the record as it
+    refuses, so a record belongs to the last open begun before it, if it follows within a few
+    milliseconds. Both clocks are CLOCK_MONOTONIC in one guest, and one thread makes the opens in
+    order, further apart than that window."""
+    found = [False] * len(stamps)
+    for record in record_times:
+        index = bisect.bisect_right(stamps, record) - 1
+        if index >= 0 and record - stamps[index] <= MATCH_NS:
+            found[index] = True
+    return found
+
+
+def storm_body(milliseconds):
+    """What a flooding lease runs after the library is loaded: the open storm, between two reads of
+    the clock the kernel stamps its records with."""
+    return ("began = time.monotonic_ns()\n"
+            "sample = measure('splat_open_storm', '/etc/hostname', " + str(milliseconds) + ", 2000000)\n"
+            "sample.update(beganNs=began, endedNs=time.monotonic_ns())\n"
+            "print(json.dumps(sample), flush=True)\n")
+
+
+# A lease that is refused one open every INTERVAL seconds and does one permitted open beside each:
+# a workload minding its own business. It times both, and notes its own clock before each refusal.
+QUIET = """import errno, json, os, time
+stamps, permitted_ns, refused_ns, refused, other = [], [], [], 0, 0
+print('READY', flush=True)
+due = time.monotonic()
+for _ in range(COUNT):
+    started = time.monotonic_ns()
+    os.close(os.open('/etc/os-release', os.O_RDONLY))
+    before = time.monotonic_ns()
+    try:
+        os.close(os.open('/etc/hostname', os.O_RDONLY))
+        other += 1
+    except OSError as error:
+        if error.errno == errno.EPERM: refused += 1
+        else: other += 1
+    after = time.monotonic_ns()
+    stamps.append(before); permitted_ns.append(before - started); refused_ns.append(after - before)
+    due += INTERVAL
+    wait = due - time.monotonic()
+    if wait > 0: time.sleep(wait)
+print(json.dumps({'attempts': COUNT, 'refused': refused, 'other': other, 'stamps': stamps,
+                  'permittedNs': permitted_ns, 'refusedNs': refused_ns}), flush=True)
+"""
+
+# RATE refused opens a second for SECONDS, a hundredth of a second's worth at a time.
+PACED = """import errno, json, os, time
+per_tick, denied, other = max(1, RATE // 100), 0, 0
+print('READY', flush=True)
+started = due = time.monotonic()
+for _ in range(SECONDS * 100):
+    for _ in range(per_tick):
+        try:
+            os.close(os.open('/etc/hostname', os.O_RDONLY))
+            other += 1
+        except OSError as error:
+            if error.errno == errno.EPERM: denied += 1
+            else: other += 1
+    due += 0.01
+    wait = due - time.monotonic()
+    if wait > 0: time.sleep(wait)
+print(json.dumps({'attempts': SECONDS * 100 * per_tick, 'denied': denied, 'other': other,
+                  'elapsedSeconds': time.monotonic() - started}), flush=True)
+"""
 
 
 class BoundedSession(runner.Session):
@@ -79,10 +188,30 @@ class StressProof(runner.Proof):
             "workloadLibrarySha256": runner.digest(library.read_bytes()),
             "buildManifestSha256": runner.digest(args.manifest.read_bytes()), "modelApiRequests": 0,
             "scope": "Native leases and authenticated guest TCP; optional published Windows MCP bridge. Not WinUI FPS, A2A federation, content hashing or an unloaded-kernel overhead benchmark.",
-            "verdictMeaning": "PASS covers containment, receipt honesty and cleanup; telemetry loss is measured separately and is not a performance pass."}
+            "verdictMeaning": "PASS covers containment, receipt honesty, cleanup and the controls on the loss account; telemetry loss itself is measured, and no amount of it is a pass or a fail."}
         self.health_times, self.health_errors, self.rss = [], [], []
         self.monitor_stop = threading.Event()
         self.pin_dir = Path("/sys/fs/bpf/splat") / runner.digest(Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_bytes())
+        assert LAG_SOURCE in Path(__file__).with_name("src").joinpath("main.rs").read_text(), \
+            "the daemon no longer reports forwarder lag in the words this probe reads"
+        self.log_path = root / "daemon.log"
+
+    def lagged_since(self, mark):
+        """What the daemon has logged about forwarder lag since byte `mark` of its log, by cgroup."""
+        with open(self.log_path, "rb") as log:
+            log.seek(mark)
+            return lag_by_lease(log.read().decode(errors="replace"))
+
+    def note(self, name, value):
+        """A control on a measurement, recorded without stopping the run. `check` stops at the first
+        thing that does not hold, which is right for containment and wrong here: a root run is
+        scarce, and when one control fails the rest of the measurement is what says why.
+        conclude() fails the verdict once it has all been taken."""
+        self.checks[name] = bool(value)
+
+    def conclude(self):
+        failed = sorted(name for name, held in self.checks.items() if not held)
+        assert not failed, "controls that did not hold: " + ", ".join(failed)
 
     def session(self):
         session = BoundedSession(self.port, (self.root / "token").read_bytes().strip())
@@ -113,7 +242,8 @@ time.sleep(0.2)
         request["limits"] = {"maxMemoryBytes": 134217728, "maxCpuPercent": 50, "maxPids": 16}
         return request
 
-    def collect(self, request, ready=None, slow=False):
+    def collect(self, request, ready=None, slow=False, keep=None):
+        """One lease from request to receipt. `keep` is a list that takes each record's kernel time."""
         session = self.session()
         lease, receipt, stdout, stderr, events = None, None, "", "", 0
         session.send(request)
@@ -126,6 +256,8 @@ time.sleep(0.2)
                     lease = frame
                 elif kind == "VIOLATION":
                     events += 1
+                    if keep is not None:
+                        keep.append(frame["ktimeNs"])
                 elif kind in ("STDOUT", "STDERR"):
                     if kind == "STDOUT":
                         stdout += frame["data"]
@@ -173,7 +305,7 @@ time.sleep(0.2)
         self.check(label + "_signature_binds_measurements", receipt["outcomeCanonical"] == canonical)
         self.check(label + "_cleanup", self.wait_removed(request) if ephemeral else self.wait_drained(request))
         for sample in result["samples"]:
-            if "attempts" in sample:
+            if "latency_bins" in sample:  # a measurement from the C library; the paced workloads report their own
                 self.check(label + "_sample_consistent_" + str(result["samples"].index(sample)),
                     sample["attempts"] > 0 and sample["attempts"] == sum(sample[key] for key in ("allowed", "denied", "escaped", "other"))
                     and sum(sample["latency_bins"]) == sample["attempts"])
@@ -207,14 +339,42 @@ time.sleep(0.2)
     def counters_as_values(snapshot):
         return {int(item["formatted"]["key"]): int(item["formatted"]["value"]) for item in snapshot}
 
-    def flood(self, label, pause=False, slow=False):
-        before = self.kernel_counters()
-        requests = [self.request(label + "-" + str(index), self.program(
-            "print(json.dumps(measure('splat_open_storm', '/etc/hostname', " + str(self.args.milliseconds) + ", 2000000)), flush=True)\n"))
-            for index in range(self.args.workers)]
-        for request in requests: request["protectedPaths"] = ["/etc/hostname"]
+    def storm(self, label, index):
+        """A lease that opens the protected file as fast as it can, and says when it began and ended."""
+        request = self.request(label + "-" + str(index), self.program(storm_body(self.args.milliseconds)))
+        request["protectedPaths"] = ["/etc/hostname"]
+        return request
+
+    def account(self, label, before, mark, results, alone):
+        """The stage-by-stage account of what `results` were denied, into the evidence. `alone`: no
+        other lease was being denied anything, so the forwarder lag the daemon logged is theirs."""
+        after = self.kernel_counters()
+        self.observations[label + "Counters"] = {"before": before, "after": after}
+        previous, current = self.counters_as_values(before), self.counters_as_values(after)
+        counted, dropped = current[0] - previous[0], current[1] - previous[1]
+        received = sum(result["violationFrames"] for result in results)
+        lag = self.lagged_since(mark)
+        ours = {result["lease"]["cgroupId"] for result in results}
+        self.note(label + "_lag_is_reported_for_these_leases_only", set(lag) <= ours)
+        delivery = stages(counted, dropped, received, sum(lag.values()) if alone else None)
+        delivery["additionalDeliveryLoss"] = delivery["undeliveredAfterRing"]  # the name the 2026-10-20 run gave it
+        # With several leases flooding, each forwarder's count is of every lease's records it
+        # skipped, so the sum is no lease's loss and is kept apart from the account above.
+        delivery["forwarderSkipsLogged"] = {str(cgroup): missed for cgroup, missed in sorted(lag.items())}
+        self.observations[label + "Delivery"] = delivery
+        self.check(label + "_loss_accounting_consistent", 0 <= dropped <= counted and 0 <= received <= counted - dropped)
+        if alone:
+            # The reading of the daemon's log this account depends on: what a forwarder skipped
+            # was not delivered, so it cannot exceed what went undelivered.
+            self.note(label + "_stage_account_adds_up", 0 <= delivery["forwarderLag"] <= delivery["undeliveredAfterRing"])
+        return counted, delivery
+
+    def flood(self, label, pause=False, slow=False, workers=None):
+        workers = workers or self.args.workers
+        before, mark = self.kernel_counters(), self.log_path.stat().st_size
+        requests = [self.storm(label, index) for index in range(workers)]
         ready = [threading.Event() for _ in requests]
-        with ThreadPoolExecutor(max_workers=self.args.workers) as pool:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
             futures = [pool.submit(self.collect, request, event, slow) for request, event in zip(requests, ready)]
             if pause:
                 assert all(event.wait(10) for event in ready), "workload did not reach the pause barrier"
@@ -224,17 +384,8 @@ time.sleep(0.2)
                 finally:
                     self.process.send_signal(signal.SIGCONT)
             results = [future.result(timeout=30) for future in futures]
-        after = self.kernel_counters()
-        self.observations[label + "Counters"] = {"before": before, "after": after}
-        previous, current = self.counters_as_values(before), self.counters_as_values(after)
-        counted, dropped = current[0] - previous[0], current[1] - previous[1]
-        received = sum(result["violationFrames"] for result in results)
-        self.observations[label + "Delivery"] = {"kernelDenials": counted, "ringBufferDrops": dropped,
-            "framesReceived": received, "additionalDeliveryLoss": counted - dropped - received,
-            "losslessTelemetry": counted == received and dropped == 0,
-            "ringDropFraction": dropped / counted if counted else None}
+        counted, delivery = self.account(label, before, mark, results, alone=workers == 1)
         self.check(label + "_global_counter_matches_workloads", counted == sum(r["samples"][0]["denied"] for r in results))
-        self.check(label + "_loss_accounting_consistent", 0 <= dropped <= counted and 0 <= received <= counted - dropped)
         self.check(label + "_distinct_identities", len({r["lease"]["workloadUid"] for r in results}) == len(results))
         for index, (request, result) in enumerate(zip(requests, results)):
             key = label + "_" + str(index)
@@ -243,6 +394,100 @@ time.sleep(0.2)
             self.check(key + "_every_open_denied", sample["denied"] == sample["attempts"] and sample["other"] == 0)
             self.check(key + "_kernel_count_exact", result["receipt"]["violationsCounted"] == sample["denied"])
             result["denialsPerSecond"] = sample["denied"] * 1e9 / sample["elapsed_ns"]
+        return delivery
+
+    def paced(self, rate, seconds=2):
+        """One lease refused `rate` opens a second: where its records went, with nothing else running."""
+        label = "paced_" + str(rate)
+        before, mark = self.kernel_counters(), self.log_path.stat().st_size
+        request = self.request(label, PACED.replace("RATE", str(rate)).replace("SECONDS", str(seconds)))
+        request["protectedPaths"] = ["/etc/hostname"]
+        result = self.collect(request)
+        counted, delivery = self.account(label, before, mark, [result], alone=True)
+        self.verify(label, request, result)
+        sample = result["samples"][0]
+        delivery["requestedPerSecond"], delivery["achievedPerSecond"] = rate, sample["denied"] / sample["elapsedSeconds"]
+        self.check(label + "_every_open_denied", sample["denied"] == sample["attempts"] and sample["other"] == 0)
+        self.check(label + "_kernel_count_exact", counted == sample["denied"] == result["receipt"]["violationsCounted"])
+        return delivery, result
+
+    def quiet(self, label, count, interval, records):
+        request = self.request(label, QUIET.replace("COUNT", str(count)).replace("INTERVAL", repr(interval)), duration=60)
+        request["protectedPaths"] = ["/etc/hostname"]
+        return request, lambda ready: self.collect(request, ready, keep=records)
+
+    def quiet_account(self, label, request, result, records, window=None):
+        """What a quiet lease was told of its own refusals, in and out of `window` (kernel-clock ns)."""
+        self.verify(label, request, result)
+        sample, receipt = result["samples"][0], result["receipt"]
+        self.check(label + "_every_open_refused", sample["refused"] == sample["attempts"] and sample["other"] == 0)
+        # The kernel's count for this lease alone, exact whatever its neighbours did.
+        self.check(label + "_kernel_count_exact", receipt["violationsCounted"] == sample["attempts"])
+        arrived = delivered(sample["stamps"], records)
+        middle = lambda values: sorted(values)[len(values) // 2] if values else None
+        def part(chosen):
+            picked = [index for index, stamp in enumerate(sample["stamps"]) if chosen(stamp)]
+            return {"refusals": len(picked), "recordsDelivered": sum(arrived[index] for index in picked),
+                    "permittedOpenMedianNs": middle([sample["permittedNs"][index] for index in picked]),
+                    "refusedOpenMedianNs": middle([sample["refusedNs"][index] for index in picked])}
+        account = {"refusals": sample["attempts"], "framesReceived": result["violationFrames"],
+                   "recordsMatchedToARefusal": sum(arrived),
+                   "receipt": {key: receipt.get(key) for key in ("violationsCounted", "violationsReported", "violationsDropped", "violationsComplete")}}
+        if window:
+            account["beforeTheFlood"] = part(lambda stamp: stamp < window[0])
+            account["duringTheFlood"] = part(lambda stamp: window[0] <= stamp <= window[1])
+            account["afterTheFlood"] = part(lambda stamp: stamp > window[1])
+        else:
+            account["whole"] = part(lambda stamp: True)
+        result.pop("samples")  # three lists of a few hundred numbers each, already summed above
+        self.observations[label] = account
+        return account
+
+    def quiet_beside_a_flood(self):
+        """M3. A lease refused one open every ten milliseconds, first alone, then while others flood.
+
+        Alone is the control: every refusal's record must reach it, and its receipt must say the
+        evidence is whole. Beside the flood the kernel still counts its refusals exactly; what is
+        measured is how many of those records it was sent, and what the host-wide drop count on
+        its receipt says against what it lost itself.
+        """
+        interval = 0.01
+        records = []
+        request, run = self.quiet("quiet_alone", 200, interval, records)
+        alone = self.quiet_account("quiet_alone", request, run(None), records)
+        self.note("quiet_alone_every_record_delivered", alone["whole"]["recordsDelivered"] == alone["refusals"] == alone["framesReceived"]
+                   and alone["receipt"]["violationsComplete"] is True and alone["receipt"]["violationsDropped"] == 0)
+
+        flooders = max(1, min(self.args.workers, 4) - 1)  # the lease pool here is four identities
+        count = (self.args.milliseconds + 3000) // 10  # a second before the flood, the flood, a second and more after
+        records, before, mark = [], self.kernel_counters(), self.log_path.stat().st_size
+        request, run = self.quiet("quiet_beside", count, interval, records)
+        storms = [self.storm("beside_flood", index) for index in range(flooders)]
+        started = threading.Event()
+        with ThreadPoolExecutor(max_workers=flooders + 1) as pool:
+            quiet_future = pool.submit(run, started)
+            assert started.wait(10), "the quiet lease did not start"
+            time.sleep(1.0)
+            futures = [pool.submit(self.collect, storm) for storm in storms]
+            floods = [future.result(timeout=40) for future in futures]
+            quiet_result = quiet_future.result(timeout=60)
+        window = (min(f["samples"][0]["beganNs"] for f in floods), max(f["samples"][0]["endedNs"] for f in floods))
+        counted, delivery = self.account("beside_flood", before, mark, floods + [quiet_result], alone=False)
+        for index, (storm, flood) in enumerate(zip(storms, floods)):
+            self.verify("beside_flood_" + str(index), storm, flood)
+            self.check("beside_flood_%d_every_open_denied" % index, flood["samples"][0]["denied"] == flood["samples"][0]["attempts"])
+        beside = self.quiet_account("quiet_beside", request, quiet_result, records, window)
+        beside["floodingLeases"], beside["hostWide"] = flooders, delivery
+        # The experiment happened: the quiet lease was being refused things before, during and
+        # after, and the neighbours filled the ring buffer while it was.
+        self.note("quiet_beside_spanned_the_flood", min(beside[part]["refusals"] for part in ("beforeTheFlood", "duringTheFlood", "afterTheFlood")) >= 20)
+        self.note("quiet_beside_the_neighbours_filled_the_ring", delivery["ringBufferDrops"] > 0)
+        # Outside the flood it is the control again, in the same lease.
+        self.note("quiet_beside_whole_before_the_flood", beside["beforeTheFlood"]["recordsDelivered"] == beside["beforeTheFlood"]["refusals"])
+        # The two numbers M3 is about: what the quiet lease lost of its own, and the drop count its
+        # receipt carries, which is every lease's.
+        beside["ownRecordsLost"] = beside["refusals"] - beside["framesReceived"]
+        beside["dropCountOnItsReceipt"] = beside["receipt"]["violationsDropped"]
 
     def run(self):
         first = self.session()
@@ -255,9 +500,23 @@ time.sleep(0.2)
             result = self.collect(control)
             self.verify("positive_control", control, result)
             self.check("positive_control_reaches_file", result["samples"][0]["allowed"] == 1000)
-            self.flood("denial_flood")
+            # M2. One lease at a time, so each stage of the account is that lease's own: a hundred
+            # refusals a second, a thousand, ten thousand, then as fast as it can go. The slowest
+            # is the control for the account itself. It has to read lossless, or a loss reported
+            # further up the ladder could be the arithmetic and not the daemon.
+            ladder = [self.paced(rate)[0] for rate in (100, 1000, 10000)]
+            self.note("paced_100_every_record_delivered", ladder[0]["losslessTelemetry"] and ladder[0]["forwarderLag"] == 0)
+            ladder.append(dict(self.flood("single_flood", workers=1), requestedPerSecond=None))
+            self.observations["lossByStageOneLease"] = ladder
+            crowd = self.flood("denial_flood")
+            # M5: the ring buffer full while the daemon went on reading it. The control is the
+            # hundred-a-second lease above, on the same daemon: nothing dropped there.
+            self.observations["ringSaturationWithALiveConsumer"] = {"saturated": crowd, "control": ladder[0]}
+            self.note("ring_saturated_while_the_consumer_ran", crowd["ringBufferDrops"] > 0 and crowd["framesReceived"] > 0
+                       and ladder[0]["ringBufferDrops"] == 0)
             self.flood("slow_reader", slow=True)
             if self.args.pause_ms: self.flood("paused_consumer", pause=True)
+            self.quiet_beside_a_flood()
             deep = self.request("deep", self.program("""leaf = Path.cwd()
 for index in range(64):
     leaf = leaf / (str(index).zfill(2) + 'x' * 58)
@@ -290,6 +549,7 @@ for suffix in ('allow', 'deny'):
         if self.compiled_inputs:
             repo = Path(__file__).resolve().parents[2]
             self.check("managed_sources_unchanged", all(runner.digest((repo / item["path"]).read_bytes()) == item["sha256"] for item in self.compiled_inputs))
+        self.conclude()
 
     def race(self):
         request = self.request("race")
