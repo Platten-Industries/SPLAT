@@ -103,13 +103,33 @@ function Invoke-Child([string]$Script, [string[]]$Arguments) {
     # which Check refused whatever the child did: on 2026-11-19 that failed the reprove stage and
     # swallowed everything reprove-substrate.ps1 had printed about why.
     $log = Join-Path $RunDirectory ([IO.Path]::GetFileNameWithoutExtension($Script) + '.log')
-    [IO.File]::WriteAllText($log, '', $utf8)
-    # Function-local. Under Stop, 5.1 turns the first line a child writes to stderr into a
-    # terminating error here, and the rest of its output would be lost with it.
-    $ErrorActionPreference = 'Continue'
-    & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $Script @Arguments 2>&1 |
-        ForEach-Object { $line = "$_"; Write-Host $line; [IO.File]::AppendAllText($log, $line + "`n", $utf8) }
-    return $LASTEXITCODE
+    $errors = "$log.stderr"
+    # Into files, not a pipe. A pipe is read until every process holding its far end has gone, and
+    # the child's own children inherit it: on 2026-11-20 three wsl.exe that the test suite had left
+    # hanging held it for half an hour after build-client-dist.ps1 had finished and exited. A file
+    # needs no reader, so this waits for the child and for nothing it started.
+    $quoted = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Script) + @($Arguments) |
+        ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }
+    $child = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') `
+        -ArgumentList ($quoted -join ' ') -NoNewWindow -PassThru -RedirectStandardOutput $log -RedirectStandardError $errors
+    # Read now: 5.1 cannot report the exit code of a process whose handle it first asks for after the exit.
+    $null = $child.Handle
+    # Shared for writing on every open: a process the child left behind still holds both files.
+    $open = { param($path) New-Object IO.StreamReader((New-Object IO.FileStream($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite))) }
+    $reader = & $open $log
+    try {
+        do {
+            $exited = $child.WaitForExit(500)
+            while ($null -ne ($line = $reader.ReadLine())) { Write-Host $line }
+        } until ($exited)
+    }
+    finally { $reader.Dispose() }
+    $reader = & $open $errors
+    try { $said = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    # After the output rather than among it. Left in its own file beside the log: appending to a
+    # log that a leftover process is still writing would land in the middle of its lines.
+    if ($said.Trim()) { Write-Host $said.TrimEnd() }
+    return $child.ExitCode
 }
 
 function Invoke-Remote([string]$Script) {
@@ -174,8 +194,11 @@ $stageBody['client'] = {
     $env:SPLAT_SIGNING_METADATA = $SigningMetadata
     $code = Invoke-Child (Join-Path $PSScriptRoot 'build-client-dist.ps1') @('-OutputDir', (Join-Path $RunDirectory 'client'))
     Check 'build-client-dist.ps1 exited 0 (suite green, signed, self-test passed)' ($code -eq 0) "exit $code"
-    $exe = Join-Path $RunDirectory 'client\Client\MissionController.UI.exe'
-    if (Test-Path -LiteralPath $exe) { Check 'console signed Valid' ((Get-AuthenticodeSignature -LiteralPath $exe).Status -eq 'Valid') }
+    # The application is one level down, in App. Named one level up, with the check skipped when the
+    # file was absent, this stage passed on 2026-11-20 without ever reading a signature.
+    $exe = Join-Path $RunDirectory 'client\Client\App\MissionController.UI.exe'
+    $signed = (Test-Path -LiteralPath $exe -PathType Leaf) -and (Get-AuthenticodeSignature -LiteralPath $exe).Status -eq 'Valid'
+    Check 'console present and signed Valid' $signed $exe
 }
 
 $stageBody['mcp'] = {
@@ -199,7 +222,9 @@ $stageBody['installer'] = {
     # build-community-installer.ps1 refuses an existing output directory; a failed attempt leaves one.
     Remove-Item -LiteralPath $out -Recurse -Force -ErrorAction SilentlyContinue
     $code = Invoke-Child (Join-Path $PSScriptRoot 'build-community-installer.ps1') @(
-        '-WindowsPayload', (Join-Path $RunDirectory 'client\Client'),
+        # The application directory itself, as dist\App is: the installer refuses a payload whose
+        # root does not hold the console.
+        '-WindowsPayload', (Join-Path $RunDirectory 'client\Client\App'),
         '-McpBinary', (Join-Path $mcp 'splat-mcp.exe'), '-DaemonBinary', (Join-Path $mcp 'splat-agent'),
         '-McpBuildManifest', (Join-Path $mcp 'MCP-BUILD-MANIFEST.json'),
         '-CompilerPath', $CompilerPath, '-OutputDir', $out, '-GuestBuildDirectory', $GuestBuildDirectory)
@@ -349,6 +374,14 @@ $stageBody['report'] = {
     }
 }
 
+# One idle session held in this PC's default distribution for the length of the run. WSL stops a
+# guest a few seconds after its last command, which is the moment stage 2 ends; the test suite in
+# stage 3 then cold-boots it with every core busy. On 2026-11-20 that boot overran WSL's ten-second
+# wait for init, and every later session into the guest hung: the suite's own, and stage 4's build.
+# Bounded, so a run that dies without reaching Stop-KeepAwake does not hold the guest up for good.
+$keepAwake = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\wsl.exe') -ArgumentList '-e sleep 14400' -WindowStyle Hidden -PassThru
+function Stop-KeepAwake { if ($keepAwake -and -not $keepAwake.HasExited) { try { $keepAwake.Kill() } catch { } } }
+
 foreach ($name in $stageNames) {
     if ($Stage -and $name -ne $Stage) { continue }
     $existing = Read-Json (Get-StagePath $name)
@@ -367,6 +400,7 @@ foreach ($name in $stageNames) {
     if ($verdict -eq 'FAIL') {
         Write-Host "STOPPED at $name. Fix what failed and run the same command; passed stages are kept." -ForegroundColor Yellow
         Write-Host "   records: $RunDirectory"
+        Stop-KeepAwake
         exit 1
     }
 }
@@ -374,4 +408,5 @@ Write-Host ''
 Write-Host "V1 PROOF RUN: PASS on $($commit.Substring(0, 12))" -ForegroundColor Green
 Write-Host "   records : $RunDirectory"
 Write-Host '   evidence: native\splat-agent\evidence\daemon-probe.json, last-hop-probe.json, and the guest record beside them'
+Stop-KeepAwake
 exit 0
