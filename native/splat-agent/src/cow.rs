@@ -43,9 +43,10 @@ pub struct OverlayWorkspace {
 }
 
 impl OverlayWorkspace {
-    /// `lower_source` is what the child's mount names as the lowerdir: the caller's open descriptor
-    /// for `lower_dir`, so the overlay sits on the directory that was checked and not on whatever
-    /// its path names by the time the child mounts.
+    /// `lower_source` is what the child's mount names as the lowerdir: the `/proc/self/fd/N` of the
+    /// jail's descriptor for `lower_dir`, which the child re-opens and checks before it mounts
+    /// (`jail::repin_working_directory`). The overlay then sits on the directory that was approved,
+    /// not on whatever its path names by the time the child mounts.
     pub fn setup(lower_dir: &Path, lower_source: &Path, scratch_dir: &Path) -> Result<Self> {
         let lower = fs::canonicalize(lower_dir).context("resolve overlay lowerdir")?;
         let scratch = scratch_dir.to_path_buf();

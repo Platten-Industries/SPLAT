@@ -78,9 +78,20 @@ pub struct JailPlan {
     identity_binds: Vec<Bind>,
     /// The working directory, mounted after the fresh /tmp it may live inside.
     workdir_bind: Option<Bind>,
-    /// The working directory as it was opened in the parent. The child's bind and overlay name this
-    /// descriptor, so it lives as long as the plan; exec closes it before the workload runs.
-    _workdir_pin: OwnedFd,
+    /// The working directory as the parent opened it, and the name it opened it by.
+    ///
+    /// The child cannot mount from this descriptor. It names a mount in the DAEMON's namespace, and
+    /// once the child has unshared, the kernel refuses a bind, or an overlay layer, taken from a
+    /// mount in another namespace: EINVAL. The first root run of this code, on 2026-11-20, failed
+    /// every lease whose working directory was not /tmp that way; the hand test before it had
+    /// opened its descriptor on the far side of the unshare, and so measured something else.
+    ///
+    /// So `enter` opens the name again on its own side, refuses unless that is this same
+    /// directory, and puts the new descriptor in this one's place. The `/proc/self/fd/N` the
+    /// mounts were prepared with then names a directory in the child's own namespace. Exec closes
+    /// it before the workload runs.
+    workdir_pin: OwnedFd,
+    workdir_name: CString,
     tmpfs_tmp: Option<CString>,
     tmp_mkdirs: Vec<CString>,
     dev_binds: Vec<(CString, CString)>,
@@ -107,9 +118,10 @@ impl JailPlan {
             bail!("working directory {} is not an absolute path without '..'", workdir.display());
         }
         let host_workdir = host.join(workdir.strip_prefix("/").unwrap_or(workdir));
-        // Opened once, here, and the child mounts this descriptor instead of looking the path up
-        // again. The ceiling approved a name; a component of it swapped for a symlink before the
-        // mount would have bound somewhere else under that approval. For the same reason the name
+        // Opened here, and held: this descriptor is the directory the ceiling approved. The child
+        // looks the name up again, because it has to (see `workdir_pin`), and mounts what it finds
+        // only if that is this directory. A component of the name swapped for a symlink in between
+        // would otherwise bind somewhere else under the same approval. For the same reason the name
         // must already be the directory's own: one that reaches it through a symlink is refused.
         let pin = fs::OpenOptions::new()
             .read(true)
@@ -132,7 +144,8 @@ impl JailPlan {
         fs::create_dir_all(base).with_context(|| format!("create {}", base.display()))?;
         let root = base.join(format!("mission_{mission_id}"));
         let mut plan = Self {
-            _workdir_pin: pin.into(),
+            workdir_pin: pin.into(),
+            workdir_name: c_path(&host_workdir),
             new_root: c_path(&root),
             overlay_bind: None,
             overlay_workspace: None,
@@ -399,6 +412,7 @@ pub unsafe fn enter(plan: &JailPlan) -> io::Result<()> {
     check(libc::unshare(libc::CLONE_NEWNS))?;
     // Nothing mounted below propagates back to the host's namespace.
     check(libc::mount(none, c"/".as_ptr(), none, libc::MS_REC | libc::MS_PRIVATE, null_data))?;
+    repin_working_directory(plan)?;
     // pivot_root wants a mount point; the root directory bound onto itself is one.
     check(libc::mount(plan.new_root.as_ptr(), plan.new_root.as_ptr(), none, libc::MS_BIND, null_data))?;
 
@@ -473,6 +487,46 @@ pub unsafe fn enter(plan: &JailPlan) -> io::Result<()> {
     check(libc::chdir(plan.chdir.as_ptr()))
 }
 
+/// What a spawn fails with when the working directory's name no longer leads to the directory the
+/// lease was approved for. An errno nothing else in `enter` returns, so the refusal can say so.
+pub const WORKDIR_CHANGED: i32 = libc::ESTALE;
+
+/// Opens the working directory again, in the child's own mount namespace, and puts that descriptor
+/// where the parent's was - or refuses, when the name now leads anywhere but the directory the
+/// parent opened. Same device and same inode is the same directory, and the parent's descriptor
+/// keeps that inode from being freed and its number reused while the two are compared.
+unsafe fn repin_working_directory(plan: &JailPlan) -> io::Result<()> {
+    let pin = plan.workdir_pin.as_raw_fd();
+    let here = libc::open(
+        plan.workdir_name.as_ptr(),
+        libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+    );
+    if here < 0 {
+        let error = io::Error::last_os_error();
+        // Gone, a symlink now, or no longer a directory: the name has changed under the approval.
+        return Err(match error.raw_os_error() {
+            Some(libc::ENOENT | libc::ENOTDIR | libc::ELOOP) => io::Error::from_raw_os_error(WORKDIR_CHANGED),
+            _ => error,
+        });
+    }
+    let mut named = std::mem::MaybeUninit::<libc::stat>::uninit();
+    let mut approved = std::mem::MaybeUninit::<libc::stat>::uninit();
+    let same = libc::fstat(here, named.as_mut_ptr()) == 0
+        && libc::fstat(pin, approved.as_mut_ptr()) == 0
+        && named.assume_init().st_dev == approved.assume_init().st_dev
+        && named.assume_init().st_ino == approved.assume_init().st_ino;
+    let placed = if !same {
+        Err(io::Error::from_raw_os_error(WORKDIR_CHANGED))
+    } else if libc::dup3(here, pin, libc::O_CLOEXEC) != pin {
+        // dup3 closes the parent's descriptor in this process and leaves the new one under its number.
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(())
+    };
+    libc::close(here);
+    placed
+}
+
 /// A bind, then the remount that sets its flags: a bind mount takes none on the first call.
 /// nosuid on every one, because the workload must retain its unprivileged identity.
 unsafe fn bind_mount(bind: &Bind) -> io::Result<()> {
@@ -520,6 +574,210 @@ mod tests {
 
     fn base_for(host: &Path) -> PathBuf {
         host.join("roots")
+    }
+
+    // ---- The real `enter`, run without root -------------------------------------------------
+    //
+    // Everything above checks what `prepare` plans. None of it mounts anything, and the one defect
+    // this file shipped with was in the mounting: a descriptor the parent opened cannot be mounted
+    // from once the child has unshared. A hand test missed it by opening the descriptor on the
+    // child's side. These tests keep the two sides where the daemon has them - the plan is made in
+    // this process and entered in a forked child - and run every call `enter` makes.
+
+    /// A user namespace in which the child is root, which gives it CAP_SYS_ADMIN over a mount
+    /// namespace of its own; that is all `enter` needs. The maps are written out before the fork.
+    struct Sandbox {
+        uid_map: Vec<u8>,
+        gid_map: Vec<u8>,
+    }
+
+    impl Sandbox {
+        fn new() -> Self {
+            let (uid, gid) = unsafe { (libc::geteuid(), libc::getegid()) };
+            Self { uid_map: format!("0 {uid} 1").into_bytes(), gid_map: format!("0 {gid} 1").into_bytes() }
+        }
+
+        /// In the forked child, raw calls only. A pid namespace too, because only a process inside
+        /// one may mount its /proc: so one more fork, and the process in between does nothing but
+        /// pass the exit status on.
+        unsafe fn enter(&self) -> io::Result<()> {
+            check(libc::unshare(libc::CLONE_NEWUSER | libc::CLONE_NEWNS | libc::CLONE_NEWPID))?;
+            write_all(c"/proc/self/setgroups", b"deny")?;
+            write_all(c"/proc/self/uid_map", &self.uid_map)?;
+            write_all(c"/proc/self/gid_map", &self.gid_map)?;
+            let inner = libc::fork();
+            check(inner)?;
+            if inner > 0 {
+                let mut status = 0;
+                while libc::waitpid(inner, &mut status, 0) < 0 {
+                    if io::Error::last_os_error().raw_os_error() != Some(libc::EINTR) {
+                        libc::_exit(125);
+                    }
+                }
+                libc::_exit(if libc::WIFEXITED(status) { libc::WEXITSTATUS(status) } else { 126 });
+            }
+            Ok(())
+        }
+    }
+
+    unsafe fn write_all(path: &std::ffi::CStr, bytes: &[u8]) -> io::Result<()> {
+        let fd = libc::open(path.as_ptr(), libc::O_WRONLY);
+        check(fd)?;
+        let written = libc::write(fd, bytes.as_ptr().cast(), bytes.len());
+        let error = io::Error::last_os_error();
+        libc::close(fd);
+        if written == bytes.len() as isize { Ok(()) } else { Err(error) }
+    }
+
+    /// What the child looks at once it is inside the jail, and the exit code that says what it found.
+    struct Inside {
+        cwd: CString,
+        marker: Vec<u8>,
+        /// A path that exists on the host and must not exist in the jail.
+        host_only: CString,
+        writable: bool,
+    }
+
+    impl Inside {
+        /// Raw calls only: this runs between `enter` and the child's exit.
+        unsafe fn verdict(&self) -> i32 {
+            let mut buf = [0u8; 512];
+            if libc::getcwd(buf.as_mut_ptr().cast(), buf.len()).is_null() {
+                return 10;
+            }
+            if std::ffi::CStr::from_ptr(buf.as_ptr().cast()) != self.cwd.as_c_str() {
+                return 11; // not in the working directory
+            }
+            let fd = libc::open(c"marker".as_ptr(), libc::O_RDONLY);
+            if fd < 0 {
+                return 12; // the working directory is not the one the host holds
+            }
+            let read = libc::read(fd, buf.as_mut_ptr().cast(), buf.len());
+            libc::close(fd);
+            if read < 0 || buf[..read as usize] != self.marker[..] {
+                return 13;
+            }
+            if libc::access(self.host_only.as_ptr(), libc::F_OK) == 0 {
+                return 14; // the host's tree is still reachable
+            }
+            let fd = libc::open(c"written-in-the-jail".as_ptr(), libc::O_WRONLY | libc::O_CREAT, 0o600 as libc::c_uint);
+            if fd >= 0 {
+                libc::close(fd);
+            }
+            if (fd >= 0) != self.writable {
+                return 15;
+            }
+            0
+        }
+    }
+
+    /// Enters `plan` for real in a forked, sandboxed child. Ok is what the child found inside
+    /// (0 when everything held); Err is `enter` refusing, with its errno.
+    fn enter_for_real(plan: JailPlan, inside: Inside) -> io::Result<i32> {
+        use std::os::unix::process::CommandExt;
+        let sandbox = Sandbox::new();
+        let mut child = std::process::Command::new("/bin/true"); // never reached: the child exits first
+        unsafe {
+            child.pre_exec(move || {
+                sandbox.enter()?;
+                enter(&plan)?;
+                libc::_exit(inside.verdict())
+            });
+        }
+        child.status().map(|status| status.code().unwrap_or(-1))
+    }
+
+    /// The control for every test below: the sandbox itself works here. Without unprivileged user
+    /// namespaces these tests cannot run, and they say so instead of passing.
+    fn sandbox_or_panic() {
+        use std::os::unix::process::CommandExt;
+        let sandbox = Sandbox::new();
+        let mut child = std::process::Command::new("/bin/true");
+        unsafe {
+            child.pre_exec(move || {
+                sandbox.enter()?;
+                libc::_exit(0)
+            });
+        }
+        let outcome = child.status().map(|status| status.code());
+        assert!(matches!(outcome, Ok(Some(0))),
+                "these tests need unprivileged user namespaces to run the jail without root: {outcome:?}");
+    }
+
+    /// A fake host with a marker in the working directory, and what the child should find.
+    fn host_with_marker(workdir: &str, writable: bool) -> (PathBuf, Inside) {
+        let host = fake_host();
+        let on_host = host.join(&workdir[1..]);
+        fs::create_dir_all(&on_host).unwrap();
+        let marker = format!("marker of {}", host.display()).into_bytes();
+        fs::write(on_host.join("marker"), &marker).unwrap();
+        fs::write(host.join("host-only"), "").unwrap();
+        let inside = Inside { cwd: c_path(Path::new(workdir)), marker, host_only: c_path(&host.join("host-only")), writable };
+        (host, inside)
+    }
+
+    /// The defect of 2026-11-20, and its fix. The plan is made here and entered in a child that has
+    /// unshared, as the daemon does it, for each shape of working directory: outside /tmp, inside
+    /// the fresh /tmp, read-only, and under a copy-on-write overlay. In each the child must end up
+    /// in the directory this process made, see its marker, and no longer see the host.
+    #[test]
+    fn a_plan_made_in_the_parent_is_entered_in_a_child_that_has_unshared() {
+        sandbox_or_panic();
+        for (name, workdir, read_only, cow) in [
+            ("bind", "/srv/space", false, false),
+            ("under-tmp", "/tmp/work", false, false),
+            ("read-only", "/srv/space", true, false),
+            ("overlay", "/srv/space", false, true),
+        ] {
+            let (host, inside) = host_with_marker(workdir, !read_only);
+            let plan = JailPlan::prepare(&base_for(&host), name, Path::new(workdir), read_only, cow, &host).expect("prepare");
+            assert_eq!(enter_for_real(plan, inside).map_err(|e| e.to_string()), Ok(0), "{name}");
+
+            // What the child wrote says which directory it was given. A plain bind is the host's
+            // own, so the file is there; an overlay keeps it in the scratch layer, and a read-only
+            // working directory takes no write at all.
+            let written = host.join(&workdir[1..]).join("written-in-the-jail").exists();
+            assert_eq!(written, !read_only && !cow, "{name}");
+            assert!(!base_for(&host).join(format!("mission_{name}")).exists(), "{name}: the skeleton goes with the plan");
+            discard(&host);
+        }
+    }
+
+    /// Removes a fake host, overlay scratch included. overlayfs leaves a `work/work` directory of
+    /// mode 000 in its workdir; root removes it as it is, and this process has to open it up first.
+    fn discard(host: &Path) {
+        use std::os::unix::fs::PermissionsExt;
+        for mission in fs::read_dir(host.join("run/splat/cow")).into_iter().flatten().flatten() {
+            let _ = fs::set_permissions(mission.path().join("work/work"), fs::Permissions::from_mode(0o700));
+        }
+        fs::remove_dir_all(host).unwrap();
+    }
+
+    /// The other half of K4, where the mount is: the directory the child mounts is the one the
+    /// parent approved, or nothing is mounted. Between `prepare` and `enter` the name is given to
+    /// another directory, and then to a symlink. The control is the test above, where the name
+    /// still leads to the same directory and the child is let in.
+    #[test]
+    fn a_name_that_leads_elsewhere_by_the_time_the_child_mounts_is_refused() {
+        sandbox_or_panic();
+        for swap_in_a_symlink in [false, true] {
+            let (host, inside) = host_with_marker("/srv/space", true);
+            let plan = JailPlan::prepare(&base_for(&host), "swapped", Path::new("/srv/space"), false, false, &host).expect("prepare");
+
+            let (approved, decoy) = (host.join("srv/space"), host.join("srv/decoy"));
+            fs::create_dir(&decoy).unwrap();
+            fs::write(decoy.join("marker"), "the decoy's").unwrap();
+            fs::rename(&approved, host.join("srv/moved")).unwrap();
+            if swap_in_a_symlink {
+                symlink(&decoy, &approved).unwrap();
+            } else {
+                fs::rename(&decoy, &approved).unwrap();
+            }
+
+            let refused = enter_for_real(plan, inside).expect_err("a swapped working directory must not be entered");
+            assert_eq!(refused.raw_os_error(), Some(WORKDIR_CHANGED), "symlink: {swap_in_a_symlink}: {refused}");
+            fs::remove_dir_all(&host).unwrap();
+        }
     }
 
     #[test]

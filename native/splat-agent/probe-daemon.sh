@@ -2816,8 +2816,10 @@ def probe_passive_sockets():
             return json.loads(done.stdout.strip().splitlines()[-1]) if done.stdout.strip() else {"error": done.stderr.strip()[-300:]}
         obs["accept_in_the_lease_cgroup"] = refused = accept_from(cg)
         obs["accept_unleased"] = accepted = accept_from(None)
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
-            sender.sendto(b"inbound", ("127.0.0.1", int(said.get("udp_port", 9))))
+        # Port 0 is a lease whose own bind was refused: nothing to send to, and the checks say so.
+        if said.get("udp_port"):
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
+                sender.sendto(b"inbound", ("127.0.0.1", int(said["udp_port"])))
         time.sleep(0.4)
         (ws / "done").write_text("")
         worker.join(timeout=35)

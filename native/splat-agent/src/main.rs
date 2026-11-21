@@ -1952,7 +1952,8 @@ async fn handle_client(
                     };
                     out.send(&serde_json::json!({
                         "type": "STDERR",
-                        "data": format!("SPLAT refused to execute: the mission's workspace could not be recorded for recovery ({e}).\n")
+                        // The whole chain: the cause is the last link, and a full disk is one.
+                        "data": format!("SPLAT refused to execute: the mission's workspace could not be recorded for recovery ({e:#}).\n")
                     })).await?;
                     out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1, "workspaceRemoved": workspace_removed })).await?;
                     line.clear();
@@ -2472,6 +2473,9 @@ async fn handle_client(
                         let reason = if e.raw_os_error() == Some(NOT_IN_LEASE_CGROUP) {
                             error!("Mission {mission_id}: the workload was not in its lease's cgroup after joining it, and was not started");
                             "SPLAT refused to execute: the workload could not be confirmed inside its lease's cgroup, so it was never started.\n".to_string()
+                        } else if jail_plan.is_some() && e.raw_os_error() == Some(jail::WORKDIR_CHANGED) {
+                            error!("Mission {mission_id}: {work_dir} no longer names the directory this lease was approved for; nothing was started");
+                            format!("SPLAT refused to execute: {work_dir} no longer names the directory this lease was approved for, so nothing was started.\n")
                         } else {
                             format!("Failed to spawn process '{command}': {e}\n")
                         };
