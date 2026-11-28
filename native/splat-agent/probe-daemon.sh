@@ -2092,6 +2092,8 @@ def probe_local_ipc():
             "leaseDurationSeconds": 24,
         }, "ipc-" + tag, settle=20.0) or []))
     workers = [lease("a", a_ws), lease("b", b_ws)]
+    # When each lease said what it had tried, in seconds from the start of both.
+    published = {}
     try:
         # Bound before either lease starts, so a name the lease is refused is never a name absent.
         host_listener.bind(prefix + "host")
@@ -2101,8 +2103,17 @@ def probe_local_ipc():
         host_receiver.setblocking(False)
         for w in workers:
             w.start()
-        if not wait_for(lambda: (a_ws / "attempts.json").is_file() and (b_ws / "attempts.json").is_file(), seconds=20):
-            raise RuntimeError("the two leases never published what they attempted")
+        began = time.monotonic()
+        def both_published():
+            for tag, ws in (("a", a_ws), ("b", b_ws)):
+                if tag not in published and (ws / "attempts.json").is_file():
+                    published[tag] = round(time.monotonic() - began, 2)
+            return len(published) == 2
+        both = wait_for(both_published, seconds=20)
+        obs["seconds_to_publish"] = dict(published)
+        if not both:
+            raise RuntimeError("nothing published in 20 s by lease %s; local_ipc.not_published has what each session carried"
+                               % " and ".join(tag for tag in ("a", "b") if tag not in published))
         obs["lease_a"] = a = read_json(a_ws / "attempts.json")
         obs["lease_a_own_child"] = own = read_json(a_ws / "own.json")
         obs["lease_b"] = b = read_json(b_ws / "attempts.json")
@@ -2152,6 +2163,16 @@ def probe_local_ipc():
         for w in workers:
             if w.is_alive():
                 w.join(timeout=30)
+        if len(published) < 2:
+            # Only for a run that stopped at the wait above. On 2026-11-20 that wait ran out under
+            # root and the record held nothing: not which lease, and not what the daemon had told
+            # it. A refusal or a traceback arrives on the lease's own session, so that is kept.
+            obs["not_published"] = {
+                tag: {"session": "never started" if w.ident is None else "still open" if w.is_alive() else "ended",
+                      "frames": [{k: (v[-400:] if isinstance(v, str) else v) for k, v in m.items()
+                                  if k in ("type", "data", "exitCode", "enforcing")}
+                                 for m in frames[tag]][-12:]}
+                for tag, w in zip(("a", "b"), workers) if tag not in published}
         host_listener.close()
         host_receiver.close()
         for ws in (a_ws, b_ws):
