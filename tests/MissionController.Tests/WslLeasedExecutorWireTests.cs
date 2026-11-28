@@ -935,6 +935,72 @@ public class WslLeasedExecutorWireTests
         Assert.Null(result.Lease!.OutcomeSignature);
     }
 
+    /// <summary>
+    /// A lease that reaches its deadline. The daemon ends it on its own clock, which starts after
+    /// this host's and ticks once a second, so its EXIT - the signed outcome, the kernel's count, the
+    /// word on the workspace - is written a moment after the host's deadline. The bridge hung up at
+    /// the deadline exactly, so an expired lease never kept any of it. The first daemon here answers
+    /// one second late and is heard; the result is still a timeout. The second is the control: it
+    /// never answers, and the bridge gives up when its grace is spent instead of waiting on.
+    /// </summary>
+    [Fact]
+    public async Task ALeaseThatReachesItsDeadline_KeepsTheDaemonsExit_AndStillReadsAsATimeout()
+    {
+        const string canonical = "splat-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=137";
+        const string leaseFrame = "{\"type\":\"LEASE\",\"cgroupId\":4021,\"enforcing\":true,\"workloadUid\":65534," +
+            "\"workspace\":\"/var/lib/splat/missions/m-1\",\"workspaceCreated\":true}";
+        const string exitFrame = "{\"type\":\"EXIT\",\"exitCode\":137,\"workspaceRemoved\":true,\"violationsDropped\":0," +
+            "\"violationsCounted\":3,\"violationsReported\":3,\"violationsComplete\":true," +
+            "\"outcomeCanonical\":\"" + canonical + "\",\"outcomeSignature\":\"c2lnbmF0dXJl\",\"outcomeKeyId\":\"abc123\",\"outcomePublicKey\":\"cHVibGlj\"}";
+        // Five seconds is the shortest deadline the bridge keeps, whatever the lease asks for.
+        var lease = SampleLease() with { LeaseDurationSeconds = 5 };
+        var silence = new TaskCompletionSource();
+
+        async Task<(ProcessExecutionResult Result, TimeSpan Took)> RunAsync(TimeSpan grace, Func<Task> beforeExit)
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            var daemon = Task.Run(async () =>
+            {
+                using var client = await listener.AcceptTcpClientAsync();
+                using var stream = client.GetStream();
+                await StandInAgent.ServeAsync(stream, TestToken, new[] { leaseFrame, exitFrame },
+                    beforeReply: reply => reply == 1 ? beforeExit() : Task.CompletedTask);
+            });
+
+            var executor = new WslLeasedExecutor("127.0.0.1", port, authToken: TestToken, holdGuestAwake: NoGuest) { ExitGrace = grace };
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var result = await executor.ExecuteLeasedAsync(lease, "/bin/sleep", new[] { "60" });
+            clock.Stop();
+            listener.Stop();
+            _ = daemon;
+            return (result, clock.Elapsed);
+        }
+
+        var late = RunAsync(TimeSpan.FromSeconds(4), () => Task.Delay(TimeSpan.FromSeconds(6)));
+        var never = RunAsync(TimeSpan.FromSeconds(1), () => silence.Task);
+        var (heard, _) = await late;
+        var (unheard, took) = await never;
+        silence.SetResult();
+
+        Assert.True(heard.TimedOut);
+        Assert.Equal(-2, heard.ExitCode);
+        Assert.Equal("LocalDeadlineExpired", heard.TerminalReason);
+        Assert.Contains("[EXECUTION_TIMEOUT]", heard.StandardError);
+        Assert.Equal(canonical, heard.Lease!.SignedOutcome);
+        Assert.Equal("c2lnbmF0dXJl", heard.Lease!.OutcomeSignature);
+        Assert.Equal(3UL, heard.Lease!.ViolationsCounted);
+        Assert.True(heard.Lease!.WorkspaceRemoved);
+
+        Assert.True(unheard.TimedOut);
+        Assert.Equal(-2, unheard.ExitCode);
+        Assert.Equal("LocalDeadlineExpired", unheard.TerminalReason);
+        Assert.Null(unheard.Lease!.SignedOutcome);
+        Assert.Null(unheard.Lease!.WorkspaceRemoved);
+        Assert.InRange(took, TimeSpan.FromSeconds(5.5), TimeSpan.FromSeconds(11));
+    }
+
     /// <summary>Counts what a streaming consumer received, on whatever thread it arrived.</summary>
     private sealed class CountingProgress : IProgress<string>
     {

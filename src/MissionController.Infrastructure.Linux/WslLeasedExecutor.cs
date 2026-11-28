@@ -58,6 +58,14 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     /// <summary>For the handshake, which a live daemon answers at once; see <see cref="OpenSessionAsync"/>.</summary>
     private static readonly TimeSpan HandshakeBudget = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long past a lease's own deadline this side keeps reading for the daemon's EXIT. The daemon
+    /// kills an expired lease within a reaper tick and then reports; twelve seconds is what the bound
+    /// path has always allowed after its CANCEL. A daemon that says nothing in that time costs the
+    /// caller this much longer to be told so. Settable so a test need not wait it out.
+    /// </summary>
+    public TimeSpan ExitGrace { get; init; } = TimeSpan.FromSeconds(12);
+
     /// <param name="authTokenPath">
     /// Where the daemon keeps its shared secret inside the guest.
     /// </param>
@@ -235,14 +243,22 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
             string jsonPayload = JsonSerializer.Serialize(payload);
 
-            // The lease's clock starts with the request it times.
+            // The lease's clock starts with the request it times, and the read is given a grace past it.
+            // The daemon's clock starts at admission, a moment after this one, and its reaper ticks
+            // once a second, so the EXIT of a lease that reaches its deadline is always written after
+            // this host's deadline. An unbound lease used to hang up exactly at the deadline, so it
+            // never kept the signed outcome, the kernel's counts or the word on its workspace for a
+            // lease that expired - and that is every catalog mission and every run_command. A bound
+            // lease already read on, having asked the daemon to stop. An unbound one has nothing to
+            // ask: the daemon ends it on its own clock, and this side only has to still be listening.
+            TimeSpan duration = TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds));
             using var cts = executionContext is null ? CancellationTokenSource.CreateLinkedTokenSource(ct) : new CancellationTokenSource();
-            cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds) + (executionContext is null ? 0 : 15)));
+            cts.CancelAfter(duration + (executionContext is null ? ExitGrace : TimeSpan.FromSeconds(15)));
             await session.SendAsync(jsonPayload, cts.Token);
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            stop.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds)));
+            stop.CancelAfter(duration);
             Task stopped = Task.Delay(Timeout.Infinite, stop.Token);
-            bool cancellationSent = false;
+            bool deadlineSeen = false;
 
             // 2. Stream Inbound Output Chunks
             while (!cts.Token.IsCancellationRequested)
@@ -250,14 +266,17 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 // Do not interrupt a partially read authenticated frame. Send cancellation on the
                 // write half, then continue reading through the daemon's bounded drain receipt.
                 Task<string?> pending = session.ReadLineAsync(cts.Token).AsTask();
-                if (executionContext is not null && !cancellationSent && await Task.WhenAny(pending, stopped) == stopped)
+                if (!deadlineSeen && await Task.WhenAny(pending, stopped) == stopped)
                 {
-                    cancellationSent = true;
+                    deadlineSeen = true;
                     timedOut = !ct.IsCancellationRequested;
                     terminalReason = timedOut ? "LocalDeadlineExpired" : "CallerCancelled";
-                    using var cancelBudget = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                    await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.MissionId.ToString() }), cancelBudget.Token);
-                    cts.CancelAfter(TimeSpan.FromSeconds(12));
+                    if (executionContext is not null)
+                    {
+                        using var cancelBudget = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                        await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.MissionId.ToString() }), cancelBudget.Token);
+                        cts.CancelAfter(TimeSpan.FromSeconds(12));
+                    }
                 }
                 string? line = await pending;
                 if (line == null) break;
@@ -477,6 +496,15 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                             }
                             if (executionContext is not null && outcome is { Installed: true })
                                 outcome = BoundLeaseReceipt.Verify(lease, outcome, exitCode, root, executionContext);
+                            if (timedOut && executionContext is null)
+                            {
+                                // The deadline passed and the daemon's account of the lease arrived inside
+                                // the grace. The result is still a timeout, in the code and the words a
+                                // timeout has always had here; what is new is everything carried beside it.
+                                exitCode = -2;
+                                stderrBuilder.Note("[EXECUTION_TIMEOUT] The lease reached its deadline; the daemon ended it and reported its outcome.");
+                            }
+
                             stopwatch.Stop();
                             return new ProcessExecutionResult(
                                 ExitCode: exitCode,
