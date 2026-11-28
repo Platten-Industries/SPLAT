@@ -60,8 +60,8 @@ public sealed class RunRecordLedgerVerifier
     /// <param name="hostSigner">
     /// This host's own run record key, when it has one. A bundle carries the public key its signature
     /// verifies under, so the signature alone says only that one holder of one key produced these
-    /// files - it cannot say whose. Comparing the key id with the host's is what turns that into a
-    /// statement about this host.
+    /// files - it cannot say whose. Comparing that key with the host's own is what turns it into a
+    /// statement about this host: the key the signature verified under, not the id the bundle gives.
     /// </param>
     public RunRecordLedgerVerifier(IAuditLedger ledger, IMerkleProofEngine merkle, IRunRecordSigner? hostSigner = null)
     {
@@ -332,6 +332,7 @@ public sealed class RunRecordLedgerVerifier
         }
 
         bool valid;
+        string signedBy;
         try
         {
             using var rsa = RSA.Create();
@@ -341,6 +342,11 @@ public sealed class RunRecordLedgerVerifier
                 Convert.FromBase64String(signature.Signature),
                 HashAlgorithmName.SHA256,
                 RSASignaturePadding.Pkcs1);
+
+            // The id of the key that verified, from that key as imported and never from the bundle's
+            // own word for it. signature.json is the forger's to write: a bundle signed with any key
+            // used to be called this host's own by writing the host's published id in that field.
+            signedBy = RsaRunRecordSigner.KeyIdOf(rsa.ExportRSAPublicKey());
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
@@ -352,17 +358,24 @@ public sealed class RunRecordLedgerVerifier
             return new("bundle-signature", false, "The signature does not verify over the statement.");
         }
 
+        if (!string.Equals(signature.KeyId, signedBy, StringComparison.OrdinalIgnoreCase))
+        {
+            return new("bundle-signature", false,
+                $"signature.json gives its key id as {signature.KeyId}, but the key it carries, the one the signature verifies under, is {signedBy}. An exporter derives the id from the key; this one was written by hand.");
+        }
+
         if (_hostSigner is null)
         {
             return new("bundle-signature", true,
-                $"Signed by key {signature.KeyId}, and the files are unchanged. This host holds no run record key, so nothing here says that key is its own - compare the fingerprint with the one the operator published.");
+                $"Signed by key {signedBy}, and the files are unchanged. This host holds no run record key, so nothing here says that key is its own - compare the fingerprint with the one the operator published.");
         }
 
-        bool sameKey = string.Equals(signature.KeyId, _hostSigner.KeyId, StringComparison.OrdinalIgnoreCase);
+        string hostKey = RsaRunRecordSigner.KeyIdOf(_hostSigner.PublicKeyDer);
+        bool sameKey = string.Equals(signedBy, hostKey, StringComparison.Ordinal);
         return new("bundle-signature", sameKey,
             sameKey
-                ? $"Signed by this host's own run record key {signature.KeyId}, and the files are unchanged."
-                : $"The signature verifies, but under key {signature.KeyId}; this host signs with {_hostSigner.KeyId}. The bundle was not produced by this host's current key.");
+                ? $"Signed by this host's own run record key {signedBy}, and the files are unchanged."
+                : $"The signature verifies, but under key {signedBy}; this host signs with {hostKey}. The bundle was not produced by this host's current key.");
     }
 
     private LedgerAgreementCheck CheckMerkleRoot(MissionRunRecord record, IReadOnlyList<AuditLogEntry> entries)
