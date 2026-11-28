@@ -293,6 +293,52 @@ public class RunRecordLedgerAgreementTests : IDisposable
         Assert.Contains("run_record_summary.md", Check(result, "bundle-signature").Detail);
     }
 
+    /// <summary>
+    /// A bundle signed with somebody else's key, whose signature.json gives this host's key id as its
+    /// own. Built through the real exporter with a signer that lies about its id, which is all a
+    /// forger has to do. The signature verifies under the key the bundle carries, and the check used
+    /// to compare the id the bundle declared with the host's, so it called this the host's own.
+    /// The control is the good bundle in the first test, which must still be the host's own.
+    /// </summary>
+    [Fact]
+    public async Task ABundleSignedByAnotherKey_IsNotThisHosts_WhateverKeyIdItDeclares()
+    {
+        var (ledger, missionId) = await LedgerWithMissionAsync();
+        using var host = NewSigner(_dir);
+        using var forger = NewSigner(_dir);
+
+        string bundle = await AssemblerFor(ledger, new DeclaresAnotherKeyId(forger, host.KeyId))
+            .AssembleAndExportBundleAsync(missionId, _dir);
+
+        var check = Check(await VerifierFor(ledger, host).VerifyAsync(bundle), "bundle-signature");
+        Assert.False(check.Passed, check.Detail);
+        Assert.DoesNotContain("this host's own", check.Detail);
+        // It names the key that did sign, so the reader can see whose the bundle is.
+        Assert.Contains(forger.KeyId, check.Detail);
+
+        // A host with no key of its own cannot say whose a signature is. It can still see that the
+        // id written in the bundle is not the id of the key written beside it.
+        var keyless = Check(await VerifierFor(ledger).VerifyAsync(bundle), "bundle-signature");
+        Assert.False(keyless.Passed, keyless.Detail);
+        Assert.Contains(forger.KeyId, keyless.Detail);
+
+        // The same key signing under its own id is an honest bundle from somewhere else: it is
+        // refused as this host's too, and for that reason and no other.
+        string elsewhere = await AssemblerFor(ledger, forger).AssembleAndExportBundleAsync(missionId, _dir);
+        var honest = Check(await VerifierFor(ledger, host).VerifyAsync(elsewhere), "bundle-signature");
+        Assert.False(honest.Passed, honest.Detail);
+        Assert.Contains("not produced by this host's current key", honest.Detail);
+        Assert.True(Check(await VerifierFor(ledger).VerifyAsync(elsewhere), "bundle-signature").Passed);
+    }
+
+    private sealed class DeclaresAnotherKeyId(IRunRecordSigner real, string declared) : IRunRecordSigner
+    {
+        public string KeyId => declared;
+        public string Algorithm => real.Algorithm;
+        public byte[] PublicKeyDer => real.PublicKeyDer;
+        public byte[] Sign(byte[] data) => real.Sign(data);
+    }
+
     [Fact]
     public async Task AnUnsignedBundle_IsNotTreatedAsSigned()
     {

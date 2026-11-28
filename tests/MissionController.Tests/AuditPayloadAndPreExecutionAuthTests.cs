@@ -126,11 +126,15 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
     {
         public int Invocations;
 
+        /// <summary>Called as the lease starts, so a test can look at what existed before the effect.</summary>
+        public Action? OnRun;
+
         public Task<ProcessExecutionResult> ExecuteLeasedAsync(
             LeaseSpec lease, string command, IReadOnlyList<string> argv,
             IProgress<string>? stdout = null, IProgress<string>? stderr = null,
             IProgress<LeaseViolationEvent>? violations = null, CancellationToken ct = default)
         {
+            OnRun?.Invoke();
             Interlocked.Increment(ref Invocations);
             return Task.FromResult(new ProcessExecutionResult(0, "ok", "", false, JobResourceMetrics.Unavailable));
         }
@@ -226,5 +230,121 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
 
         Assert.Null(response.Error);
         Assert.Equal(1, executor.Invocations);
+    }
+
+    // ---------------------------------------------------------------- the ledger before effects
+
+    /// <summary>Takes a set number of rows and then refuses, as a disk that fills in the middle of a session does.</summary>
+    private sealed class LedgerThatFails(int after) : IAuditLedger
+    {
+        public List<string> Actions { get; } = new();
+
+        public Task AppendLogAsync(Guid missionId, string templateId, string action, string details,
+            string operatorIdentity, CancellationToken cancellationToken = default)
+        {
+            if (Actions.Count >= after)
+            {
+                throw new IOException(@"There is not enough space on the disk. : 'C:\a-private-folder\ledger.db'");
+            }
+
+            Actions.Add(action);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<AuditLogEntry>> GetAuditLogsAsync(Guid? missionId = null, int limit = 100,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AuditLogEntry>>(Array.Empty<AuditLogEntry>());
+
+        public Task<bool> VerifyLedgerIntegrityAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+    }
+
+    /// <summary>
+    /// The stdio tools wrote their first row after acting: run_command and run_code once the lease
+    /// had returned, fs_write once the file was emptied and rewritten. With a ledger that takes
+    /// nothing, each ran or wrote anyway and left no row. Now none of them acts, an existing file
+    /// keeps its bytes, and the answer says why without repeating the ledger's own message.
+    /// The control is the next test, where the same calls do act.
+    /// </summary>
+    [Fact]
+    public async Task ALedgerThatCannotRecordACall_MeansNothingRuns_AndNothingIsWritten()
+    {
+        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workspace);
+        try
+        {
+            string kept = Path.Combine(workspace, "kept.txt");
+            string made = Path.Combine(workspace, "made.txt");
+            File.WriteAllText(kept, "as it was");
+            var executor = new CountingLeasedExecutor();
+            var handler = new McpServerHandler(
+                executor, new TemplatePolicyCompiler(), new LedgerThatFails(after: 0), workspaceRoot: workspace);
+
+            foreach (var call in new[]
+            {
+                ToolCall("run_command", new { command = "/bin/true" }),
+                ToolCall("run_code", new { language = "python", code = "print(1)" }),
+                ToolCall("fs_write", new { path = kept, content = "overwritten" }),
+                ToolCall("fs_write", new { path = made, content = "made" }),
+            })
+            {
+                var response = await handler.ProcessMessageAsync(call);
+                Assert.Null(response.Error);
+                string said = response.Result!.Value.GetRawText();
+                Assert.Contains("did nothing", said);
+                Assert.DoesNotContain("a-private-folder", said);
+            }
+
+            Assert.Equal(0, executor.Invocations);
+            Assert.Equal("as it was", File.ReadAllText(kept));
+            Assert.False(File.Exists(made), "fs_write made a file for a call the ledger never recorded");
+        }
+        finally
+        {
+            try { Directory.Delete(workspace, recursive: true); } catch { }
+        }
+    }
+
+    [Fact]
+    public async Task ACallIsOnTheLedger_BeforeItActs_AndAWriteTheLedgerLost_IsNotCalledAFailure()
+    {
+        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workspace);
+        try
+        {
+            // The control for the test above: with a ledger that takes rows, the command runs, and
+            // the one row that exists as it starts is the request.
+            var ledger = new LedgerThatFails(after: int.MaxValue);
+            var onLedgerAtTheStart = new List<string>();
+            var executor = new CountingLeasedExecutor();
+            executor.OnRun = () => onLedgerAtTheStart.AddRange(ledger.Actions);
+            var handler = new McpServerHandler(executor, new TemplatePolicyCompiler(), ledger, workspaceRoot: workspace);
+
+            await handler.ProcessMessageAsync(ToolCall("run_command", new { command = "/bin/true" }));
+
+            Assert.Equal(1, executor.Invocations);
+            Assert.Equal(new[] { McpServerHandler.AdmissionAction }, onLedgerAtTheStart);
+            Assert.Contains("EXECUTED_LEASABLE_COMMAND", ledger.Actions);
+
+            // A ledger that takes the request and then fails: the file is written, and the answer
+            // says so. It used to say "Error writing file" for a write that had happened.
+            var failsAfterOne = new LedgerThatFails(after: 1);
+            var writer = new McpServerHandler(
+                new CountingLeasedExecutor(), new TemplatePolicyCompiler(), failsAfterOne, workspaceRoot: workspace);
+            string target = Path.Combine(workspace, "written.txt");
+
+            var response = await writer.ProcessMessageAsync(ToolCall("fs_write", new { path = target, content = "payload" }));
+
+            string said = response.Result!.Value.GetRawText();
+            Assert.Equal("payload", File.ReadAllText(target));
+            Assert.Contains("WERE written", said);
+            Assert.DoesNotContain("Error writing file", said);
+            Assert.DoesNotContain("a-private-folder", said);
+            Assert.Equal(new[] { McpServerHandler.AdmissionAction }, failsAfterOne.Actions);
+        }
+        finally
+        {
+            try { Directory.Delete(workspace, recursive: true); } catch { }
+        }
     }
 }

@@ -60,8 +60,8 @@ public sealed class RunRecordLedgerVerifier
     /// <param name="hostSigner">
     /// This host's own run record key, when it has one. A bundle carries the public key its signature
     /// verifies under, so the signature alone says only that one holder of one key produced these
-    /// files - it cannot say whose. Comparing the key id with the host's is what turns that into a
-    /// statement about this host.
+    /// files - it cannot say whose. Comparing that key with the host's own is what turns it into a
+    /// statement about this host: the key the signature verified under, not the id the bundle gives.
     /// </param>
     public RunRecordLedgerVerifier(IAuditLedger ledger, IMerkleProofEngine merkle, IRunRecordSigner? hostSigner = null)
     {
@@ -72,18 +72,42 @@ public sealed class RunRecordLedgerVerifier
 
     public async Task<LedgerAgreementResult> VerifyAsync(string bundlePath, CancellationToken ct = default)
     {
-        var checks = new List<LedgerAgreementCheck>();
-
         if (!File.Exists(bundlePath))
         {
-            checks.Add(new("bundle-readable", false, $"There is no file at '{bundlePath}'."));
-            return Result(bundlePath, null, checks);
+            return Result(bundlePath, null, [new("bundle-readable", false, $"There is no file at '{bundlePath}'.")]);
         }
+
+        FileStream bundle;
+        try
+        {
+            bundle = File.OpenRead(bundlePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Result(bundlePath, null, [new("bundle-readable", false, $"'{bundlePath}' does not open as a bundle: {ex.Message}")]);
+        }
+
+        await using (bundle)
+        {
+            return await VerifyAsync(bundle, bundlePath, ct);
+        }
+    }
+
+    /// <summary>
+    /// The same check over a bundle the caller has already opened. A host that confines where bundles
+    /// may be read from opens the file under its own guard and passes that handle's stream: opening
+    /// the path a second time here would be a different question asked of the filesystem.
+    /// </summary>
+    /// <param name="bundlePath">The name the result and its messages give the bundle; never opened.</param>
+    public async Task<LedgerAgreementResult> VerifyAsync(Stream bundle, string bundlePath, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(bundle);
+        var checks = new List<LedgerAgreementCheck>();
 
         Dictionary<string, byte[]> files;
         try
         {
-            files = ReadBundle(bundlePath);
+            files = ReadBundle(bundle);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -332,6 +356,7 @@ public sealed class RunRecordLedgerVerifier
         }
 
         bool valid;
+        string signedBy;
         try
         {
             using var rsa = RSA.Create();
@@ -341,6 +366,11 @@ public sealed class RunRecordLedgerVerifier
                 Convert.FromBase64String(signature.Signature),
                 HashAlgorithmName.SHA256,
                 RSASignaturePadding.Pkcs1);
+
+            // The id of the key that verified, from that key as imported and never from the bundle's
+            // own word for it. signature.json is the forger's to write: a bundle signed with any key
+            // used to be called this host's own by writing the host's published id in that field.
+            signedBy = RsaRunRecordSigner.KeyIdOf(rsa.ExportRSAPublicKey());
         }
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
@@ -352,17 +382,24 @@ public sealed class RunRecordLedgerVerifier
             return new("bundle-signature", false, "The signature does not verify over the statement.");
         }
 
+        if (!string.Equals(signature.KeyId, signedBy, StringComparison.OrdinalIgnoreCase))
+        {
+            return new("bundle-signature", false,
+                $"signature.json gives its key id as {signature.KeyId}, but the key it carries, the one the signature verifies under, is {signedBy}. An exporter derives the id from the key; this one was written by hand.");
+        }
+
         if (_hostSigner is null)
         {
             return new("bundle-signature", true,
-                $"Signed by key {signature.KeyId}, and the files are unchanged. This host holds no run record key, so nothing here says that key is its own - compare the fingerprint with the one the operator published.");
+                $"Signed by key {signedBy}, and the files are unchanged. This host holds no run record key, so nothing here says that key is its own - compare the fingerprint with the one the operator published.");
         }
 
-        bool sameKey = string.Equals(signature.KeyId, _hostSigner.KeyId, StringComparison.OrdinalIgnoreCase);
+        string hostKey = RsaRunRecordSigner.KeyIdOf(_hostSigner.PublicKeyDer);
+        bool sameKey = string.Equals(signedBy, hostKey, StringComparison.Ordinal);
         return new("bundle-signature", sameKey,
             sameKey
-                ? $"Signed by this host's own run record key {signature.KeyId}, and the files are unchanged."
-                : $"The signature verifies, but under key {signature.KeyId}; this host signs with {_hostSigner.KeyId}. The bundle was not produced by this host's current key.");
+                ? $"Signed by this host's own run record key {signedBy}, and the files are unchanged."
+                : $"The signature verifies, but under key {signedBy}; this host signs with {hostKey}. The bundle was not produced by this host's current key.");
     }
 
     private LedgerAgreementCheck CheckMerkleRoot(MissionRunRecord record, IReadOnlyList<AuditLogEntry> entries)
@@ -380,10 +417,10 @@ public sealed class RunRecordLedgerVerifier
                 : $"The entries rebuild {Short(rebuilt)}; the record names {Short(claimed)}.");
     }
 
-    private static Dictionary<string, byte[]> ReadBundle(string bundlePath)
+    private static Dictionary<string, byte[]> ReadBundle(Stream bundle)
     {
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        using var archive = ZipFile.OpenRead(bundlePath);
+        using var archive = new ZipArchive(bundle, ZipArchiveMode.Read, leaveOpen: true);
         foreach (var entry in archive.Entries)
         {
             using var stream = entry.Open();

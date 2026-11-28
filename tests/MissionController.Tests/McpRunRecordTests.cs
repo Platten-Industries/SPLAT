@@ -180,7 +180,9 @@ public class McpRunRecordTests : IDisposable
         }
 
         var entries = await ledger.GetAuditLogsAsync(missionId, 100);
-        Assert.Equal(2, entries.Count);
+        // A call that runs writes its request before it does, so it has one row more than a refusal:
+        // and that row carries the same command line, which is why it is in the scan below.
+        Assert.Equal(requestShape == "refused" ? 2 : 3, entries.Count);
         Assert.All(entries, entry =>
         {
             Assert.DoesNotContain(apiKey, entry.Details);
@@ -375,8 +377,8 @@ public class McpRunRecordTests : IDisposable
 
         Assert.Equal("removed", record.Cleanup.WorkspaceDisposition);
 
-        // The flight-recorder row and the facts row, both under this mission, both in one chain.
-        Assert.Equal(2, record.Integrity.TotalAuditEntries);
+        // The request row, the flight-recorder row and the facts row, all under this mission, in one chain.
+        Assert.Equal(3, record.Integrity.TotalAuditEntries);
         Assert.Equal("Unkeyed", record.Integrity.ChainKind);
         Assert.NotNull(record.Integrity.MerkleRootHash);
     }

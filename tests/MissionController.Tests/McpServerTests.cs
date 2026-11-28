@@ -276,11 +276,13 @@ public class McpServerTests
         Assert.Equal(new uint[] { 443 }, executor.LastLease.AllowedEgressPorts);
         Assert.Equal(45u, executor.LastLease.LeaseDurationSeconds);
 
-        // Two rows: the flight-recorder line, then the facts the run record is assembled from.
-        Assert.Equal(2, ledger.Logs.Count);
+        // Three rows: the request, written before anything ran; the flight-recorder line; then the
+        // facts the run record is assembled from.
+        Assert.Equal(3, ledger.Logs.Count);
         Assert.Equal("mcp-tool-run_command", ledger.Logs[0].templateId);
-        Assert.Equal("EXECUTED_LEASABLE_COMMAND", ledger.Logs[0].action);
-        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Logs[1].action);
+        Assert.Equal(McpServerHandler.AdmissionAction, ledger.Logs[0].action);
+        Assert.Equal("EXECUTED_LEASABLE_COMMAND", ledger.Logs[1].action);
+        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Logs[2].action);
     }
 
     [Fact]
@@ -441,7 +443,10 @@ public class McpServerTests
             "sandbox holds",
             readDoc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
 
-        Assert.Equal(new[] { "AUDITED_FILE_WRITE", "AUDITED_FILE_READ" }, ledger.Logs.Select(l => l.action));
+        // The write's request comes first: opening the file empties it, so the row is there before that.
+        Assert.Equal(
+            new[] { McpServerHandler.AdmissionAction, "AUDITED_FILE_WRITE", "AUDITED_FILE_READ" },
+            ledger.Logs.Select(l => l.action));
     }
 
     [Fact]
