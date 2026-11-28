@@ -943,6 +943,17 @@ public partial class McpServerHandler
             };
         }
 
+        // No row, no run. This tool's first row used to be written after the lease had returned, so a
+        // ledger that failed in between - a full disk, a lock, a file replaced under the server - left
+        // a command that had run and nothing that said so. A lease that arrives approved was admitted
+        // by whoever approved it, before it came here (AGENT_TOOL_AUTHORIZED, the managed pipe, A2A).
+        if (approvedLease is null
+            && await AdmitAsync(missionId, ledgerTool, toolName,
+                $"Command='{command}' Args='{argumentsForLog}' WorkingDirectory='{workDir}' TimeoutSeconds={timeoutSec}", ct) is { } notAdmitted)
+        {
+            return notAdmitted;
+        }
+
         var lease = approvedLease ?? new LeaseSpec(
             MissionId: missionId,
             WorkingDirectory: workDir,
@@ -1422,15 +1433,15 @@ public partial class McpServerHandler
             };
         }
 
-        // The guard creates the parent, verifies IT really lands inside, refuses an existing leaf
-        // that is itself a link, and hands back a handle whose final path it has checked. Creating
-        // directories from a merely-lexical path was the previous version's own escape hatch: a
-        // junction anywhere along the way and Directory.CreateDirectory happily follows it.
-        using var handle = _workspace.OpenForWrite(path, out string? resolvedPath);
-        if (handle is null)
+        // No row, no write: opening the file is already the effect, because the guard empties it. The
+        // one row this tool wrote came after the bytes, so a ledger that failed left a changed file
+        // with no row at all - and an answer of "Error writing file" for a write that had happened.
+        // One id for the call's rows, so the request, a refusal and the completion can be read together.
+        var call = Guid.NewGuid();
+        async Task<McpToolCallResult> RefusedAsync()
         {
             await AppendScrubbedLogAsync(
-                Guid.NewGuid(),
+                call,
                 "mcp-tool-fs_write",
                 "REFUSED_FILE_WRITE_OUT_OF_WORKSPACE",
                 $"Refused write on out-of-workspace path '{path}'",
@@ -1440,9 +1451,32 @@ public partial class McpServerHandler
             return OutOfWorkspace("fs_write", path);
         }
 
+        // Outside by its name: refused as it always was, in its one row. Nothing is opened to decide
+        // that, so there is no effect for a request row to come before.
+        if (!_workspace.NamesAPathInside(path))
+        {
+            return await RefusedAsync();
+        }
+
+        if (await AdmitAsync(call, "mcp-tool-fs_write", "fs_write", $"Path='{path}' Characters={content.Length}", ct) is { } notAdmitted)
+        {
+            return notAdmitted;
+        }
+
+        // The guard creates the parent, verifies IT really lands inside, refuses an existing leaf
+        // that is itself a link, and hands back a handle whose final path it has checked. Creating
+        // directories from a merely-lexical path was the previous version's own escape hatch: a
+        // junction anywhere along the way and Directory.CreateDirectory happily follows it.
+        using var handle = _workspace.OpenForWrite(path, out string? resolvedPath);
+        if (handle is null)
+        {
+            // Inside by name and elsewhere in fact: a link under the workspace.
+            return await RefusedAsync();
+        }
+
+        long bytesWritten;
         try
         {
-            long bytesWritten;
             await using (var stream = new FileStream(handle, FileAccess.Write))
             using (var writer = new StreamWriter(stream))
             {
@@ -1453,19 +1487,6 @@ public partial class McpServerHandler
                 await writer.FlushAsync(ct);
                 bytesWritten = stream.Position - start;
             }
-            await AppendScrubbedLogAsync(
-                Guid.NewGuid(),
-                "mcp-tool-fs_write",
-                "AUDITED_FILE_WRITE",
-                $"Wrote {bytesWritten} bytes to '{resolvedPath}'",
-                await ResolveActorAsync(ct),
-                ct);
-
-            return new McpToolCallResult
-            {
-                IsError = false,
-                Content = new List<McpContentItem> { new() { Type = "text", Text = $"Successfully wrote {bytesWritten} bytes to {resolvedPath}" } }
-            };
         }
         catch (Exception ex)
         {
@@ -1475,6 +1496,31 @@ public partial class McpServerHandler
                 Content = new List<McpContentItem> { new() { Type = "text", Text = $"Error writing file: {ex.Message}" } }
             };
         }
+
+        try
+        {
+            await AppendScrubbedLogAsync(
+                call,
+                "mcp-tool-fs_write",
+                "AUDITED_FILE_WRITE",
+                $"Wrote {bytesWritten} bytes to '{resolvedPath}'",
+                await ResolveActorAsync(ct),
+                ct);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not McpAuthenticationException)
+        {
+            // The bytes are on disk, and the answer says so: an agent told "error" writes it again or
+            // gives up on a file that is there. The request's own row is what the ledger holds.
+            return Refusal(
+                $"{bytesWritten} bytes WERE written to {resolvedPath}, but the audit ledger could not record that the write " +
+                $"completed ({RecordInternalError(ex)}). The ledger holds the request and no completion.");
+        }
+
+        return new McpToolCallResult
+        {
+            IsError = false,
+            Content = new List<McpContentItem> { new() { Type = "text", Text = $"Successfully wrote {bytesWritten} bytes to {resolvedPath}" } }
+        };
     }
 
     private async Task<McpToolCallResult> ExecuteGetSubstrateHealthAsync(CancellationToken ct)
@@ -1868,6 +1914,31 @@ public partial class McpServerHandler
         IsError = true,
         Content = new List<McpContentItem> { new() { Type = "text", Text = message } }
     };
+
+    /// <summary>The row a stdio tool writes before it acts. The managed pipe's is MANAGED_CALL_ADMITTED.</summary>
+    internal const string AdmissionAction = "TOOL_CALL_ADMITTED";
+
+    /// <summary>
+    /// Writes the row that says a tool is about to act and returns null, or returns the refusal when
+    /// the ledger would not take the row. Either way nothing has happened yet, which is the point:
+    /// the tool acts only on null. The reply gives the failure's reference and never its message,
+    /// which can name a private path; the server's own log keeps the rest.
+    /// </summary>
+    private async Task<McpToolCallResult?> AdmitAsync(Guid call, string ledgerTool, string tool, string details, CancellationToken ct)
+    {
+        string actor = await ResolveActorAsync(ct);
+        try
+        {
+            await AppendScrubbedLogAsync(call, ledgerTool, AdmissionAction, details, actor, ct);
+            return null;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            return Refusal(
+                $"[SPLAT POLICY] {tool} did nothing: the audit ledger could not record the request ({RecordInternalError(ex)}), " +
+                "and this server does not act on a call it cannot record. This is a check in the MCP host, not a kernel denial.");
+        }
+    }
 
     /// <summary>A name under a directory the caller gave, joined without Path.Combine's own exceptions: the guard judges it.</summary>
     private static string Beneath(string directory, string name) =>

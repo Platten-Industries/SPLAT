@@ -269,10 +269,10 @@ public class OperatorAttributionTests
 
         await handler.ProcessMessageAsync(request);
 
-        // The flight-recorder row and the sealed run facts. Both, not one of them: the facts row is
-        // what a bundle attributes the call to, so an unattributed second row would put the
+        // The request row, the flight-recorder row and the sealed run facts. All of them, not one: the
+        // facts row is what a bundle attributes the call to, so an unattributed row would put the
         // transport's name on the evidence that leaves the host.
-        Assert.Equal(2, ledger.Actors.Count);
+        Assert.Equal(3, ledger.Actors.Count);
         Assert.All(ledger.Actors, actor =>
         {
             Assert.Equal(@"windows:CONTOSO\sean [S-1-5-21-42] via mcp-stdio", actor);
