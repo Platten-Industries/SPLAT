@@ -95,12 +95,14 @@ public sealed class RunRecordHostTests : IDisposable
         Assert.Contains("UNSIGNED", unsigned);
     }
 
-    [Fact]
-    public async Task AnMcpClient_CanExportOneMissionsRunRecord()
+    private string Workspace => Path.Combine(_dir, "workspace");
+    private string Records => Path.Combine(_dir, "records");
+
+    /// <summary>A server with one ended mission in its ledger, a workspace and a run record folder, all under this test's directory.</summary>
+    private async Task<(McpServerHandler Handler, SqliteChainedAuditLedger Ledger, string MissionId)> ServerWithOneMissionAsync()
     {
-        string dbPath = Path.Combine(_dir, "ledger.db");
         var missionId = Guid.NewGuid();
-        var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(dbPath));
+        var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(Path.Combine(_dir, "ledger.db")));
         var facts = new MissionRunFacts
         {
             MissionId = missionId,
@@ -119,7 +121,36 @@ public sealed class RunRecordHostTests : IDisposable
             new StubLeasedExecutor(),
             new TemplatePolicyCompiler(),
             ledger,
-            runRecords: new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle)));
+            workspaceRoot: Workspace,
+            runRecords: new MissionRunRecordAssembler(ledger, merkle, new ComplianceArchiveExporter(merkle)),
+            recordVerifier: new RunRecordLedgerVerifier(ledger, merkle),
+            runRecordRoot: Records);
+        return (handler, ledger, missionId.ToString("D"));
+    }
+
+    private static async Task<string> CallAsync(McpServerHandler handler, string tool, object arguments)
+    {
+        var response = await handler.ProcessMessageAsync(new McpJsonRpcMessage
+        {
+            JsonRpc = "2.0",
+            Id = JsonSerializer.SerializeToElement(1),
+            Method = "tools/call",
+            Params = JsonSerializer.SerializeToElement(new { name = tool, arguments })
+        });
+        return response.Result!.Value.GetRawText();
+    }
+
+    /// <summary>What the tool itself said, without the ledger anchor every response carries beside it.</summary>
+    private static string TextOf(string result)
+    {
+        using var parsed = JsonDocument.Parse(result);
+        return parsed.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
+    }
+
+    [Fact]
+    public async Task AnMcpClient_CanExportOneMissionsRunRecord()
+    {
+        var (handler, _, missionId) = await ServerWithOneMissionAsync();
 
         var listed = await handler.ProcessMessageAsync(new McpJsonRpcMessage
         {
@@ -129,36 +160,64 @@ public sealed class RunRecordHostTests : IDisposable
         });
         Assert.Contains("export_run_record", listed.Result!.Value.GetRawText());
 
-        var response = await handler.ProcessMessageAsync(new McpJsonRpcMessage
-        {
-            JsonRpc = "2.0",
-            Id = JsonSerializer.SerializeToElement(2),
-            Method = "tools/call",
-            Params = JsonSerializer.SerializeToElement(new
-            {
-                name = "export_run_record",
-                arguments = new { missionId = missionId.ToString("D"), outputDirectory = _dir }
-            })
-        });
-
-        string text = response.Result!.Value.GetRawText();
+        // Into the host's own folder when the caller names none, and a copy into the workspace when
+        // it names a folder there. This test used to name a folder outside both, which worked.
+        string text = await CallAsync(handler, "export_run_record", new { missionId });
         Assert.Contains("RUN-RECORD-", text);
-        Assert.Contains(missionId.ToString("D"), text);
-        Assert.Single(Directory.GetFiles(_dir, "RUN-RECORD-*.zip"));
+        Assert.Contains(missionId, text);
+        Assert.Single(Directory.GetFiles(Records, "RUN-RECORD-*.zip"));
+
+        await CallAsync(handler, "export_run_record", new { missionId, outputDirectory = "exports" });
+        Assert.Single(Directory.GetFiles(Path.Combine(Workspace, "exports"), "RUN-RECORD-*.zip"));
 
         // A mission the ledger knows nothing about is refused, not described.
-        var refused = await handler.ProcessMessageAsync(new McpJsonRpcMessage
+        Assert.Contains(MissionRunFacts.LedgerAction, await CallAsync(handler, "export_run_record", new { missionId = Guid.NewGuid().ToString("D") }));
+    }
+
+    /// <summary>
+    /// The two tools that take a path took it as it came. export_run_record created any directory this
+    /// account could write and put the bundle there - a UNC path sent a mission's ledger rows to
+    /// another machine - and verify_run_record opened any file named. Each elsewhere below is refused
+    /// before anything is assembled, created or opened, and the refusal is recorded. The controls are
+    /// the two places that do work, in both directions.
+    /// </summary>
+    [Fact]
+    public async Task TheRunRecordTools_WriteAndReadOnlyInTheRecordFolderAndTheWorkspace()
+    {
+        var (handler, ledger, missionId) = await ServerWithOneMissionAsync();
+        string outside = Path.Combine(_dir, "outside");
+
+        foreach (string elsewhere in new[] { outside, @"..\outside", @"\\127.0.0.1\splat-no-such-share\out", @"\\?\" + outside })
         {
-            JsonRpc = "2.0",
-            Id = JsonSerializer.SerializeToElement(3),
-            Method = "tools/call",
-            Params = JsonSerializer.SerializeToElement(new
-            {
-                name = "export_run_record",
-                arguments = new { missionId = Guid.NewGuid().ToString("D") }
-            })
-        });
-        Assert.Contains(MissionRunFacts.LedgerAction, refused.Result!.Value.GetRawText());
+            Assert.Contains("[SPLAT POLICY]", await CallAsync(handler, "export_run_record", new { missionId, outputDirectory = elsewhere }));
+        }
+
+        Assert.False(Directory.Exists(outside), "a refused export created the directory it was refused");
+        Assert.False(Directory.Exists(Records), "a refused export still assembled a bundle");
+
+        // Controls: the copy in the workspace is the bundle the host kept, byte for byte.
+        using var exported = JsonDocument.Parse(
+            TextOf(await CallAsync(handler, "export_run_record", new { missionId, outputDirectory = "exports" })));
+        string copy = exported.RootElement.GetProperty("bundle").GetString()!;
+        string kept = exported.RootElement.GetProperty("recordFolderCopy").GetString()!;
+        Assert.StartsWith(Path.Combine(Workspace, "exports"), copy, StringComparison.OrdinalIgnoreCase);
+        Assert.StartsWith(Records, kept, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(File.ReadAllBytes(kept), File.ReadAllBytes(copy));
+
+        // Both are read back. "bundle-holds-every-row" is a check that only runs on an opened bundle.
+        Assert.Contains("bundle-holds-every-row", await CallAsync(handler, "verify_run_record", new { bundlePath = copy }));
+        Assert.Contains("bundle-holds-every-row", await CallAsync(handler, "verify_run_record", new { bundlePath = kept }));
+
+        // Elsewhere is not read, and the refusal is the same whether or not a file is there.
+        Directory.CreateDirectory(outside);
+        File.Copy(copy, Path.Combine(outside, "there.zip"));
+        string there = TextOf(await CallAsync(handler, "verify_run_record", new { bundlePath = Path.Combine(outside, "there.zip") }));
+        string absent = TextOf(await CallAsync(handler, "verify_run_record", new { bundlePath = Path.Combine(outside, "absent.zip") }));
+        Assert.StartsWith("[SPLAT POLICY]", there);
+        Assert.Equal(there.Replace("there.zip", "absent.zip"), absent);
+
+        var refusals = (await ledger.GetAuditLogsAsync(null, 100)).Where(e => e.Action == "REFUSED_RUN_RECORD_PATH_OUT_OF_BOUNDS").ToList();
+        Assert.Equal(6, refusals.Count);
     }
 
     /// <summary>

@@ -72,18 +72,42 @@ public sealed class RunRecordLedgerVerifier
 
     public async Task<LedgerAgreementResult> VerifyAsync(string bundlePath, CancellationToken ct = default)
     {
-        var checks = new List<LedgerAgreementCheck>();
-
         if (!File.Exists(bundlePath))
         {
-            checks.Add(new("bundle-readable", false, $"There is no file at '{bundlePath}'."));
-            return Result(bundlePath, null, checks);
+            return Result(bundlePath, null, [new("bundle-readable", false, $"There is no file at '{bundlePath}'.")]);
         }
+
+        FileStream bundle;
+        try
+        {
+            bundle = File.OpenRead(bundlePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return Result(bundlePath, null, [new("bundle-readable", false, $"'{bundlePath}' does not open as a bundle: {ex.Message}")]);
+        }
+
+        await using (bundle)
+        {
+            return await VerifyAsync(bundle, bundlePath, ct);
+        }
+    }
+
+    /// <summary>
+    /// The same check over a bundle the caller has already opened. A host that confines where bundles
+    /// may be read from opens the file under its own guard and passes that handle's stream: opening
+    /// the path a second time here would be a different question asked of the filesystem.
+    /// </summary>
+    /// <param name="bundlePath">The name the result and its messages give the bundle; never opened.</param>
+    public async Task<LedgerAgreementResult> VerifyAsync(Stream bundle, string bundlePath, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(bundle);
+        var checks = new List<LedgerAgreementCheck>();
 
         Dictionary<string, byte[]> files;
         try
         {
-            files = ReadBundle(bundlePath);
+            files = ReadBundle(bundle);
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -393,10 +417,10 @@ public sealed class RunRecordLedgerVerifier
                 : $"The entries rebuild {Short(rebuilt)}; the record names {Short(claimed)}.");
     }
 
-    private static Dictionary<string, byte[]> ReadBundle(string bundlePath)
+    private static Dictionary<string, byte[]> ReadBundle(Stream bundle)
     {
         var files = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        using var archive = ZipFile.OpenRead(bundlePath);
+        using var archive = new ZipArchive(bundle, ZipArchiveMode.Read, leaveOpen: true);
         foreach (var entry in archive.Entries)
         {
             using var stream = entry.Open();

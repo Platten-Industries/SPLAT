@@ -105,6 +105,18 @@ public partial class McpServerHandler
     /// </summary>
     private readonly WorkspaceGuard _workspace;
 
+    /// <summary>
+    /// Where this host keeps the bundles it exports. With the workspace it is the only place
+    /// export_run_record writes and verify_run_record reads. Both took the caller's path as it came:
+    /// any directory this account could write was created and written, and a UNC path sent a
+    /// mission's ledger rows, and this account's NTLM handshake with them, to a machine of the
+    /// caller's choosing.
+    /// </summary>
+    private readonly string _runRecordRoot;
+
+    /// <summary>Made on first use: constructing a guard creates its root, and most servers never read a bundle.</summary>
+    private WorkspaceGuard? _runRecordFolder;
+
     /// <summary>The endpoints a run_command lease may name. See <see cref="McpEgressPolicy"/>.</summary>
     private readonly McpEgressPolicy _egressPolicy;
     private readonly AgentManifestApproval? _agent;
@@ -138,9 +150,11 @@ public partial class McpServerHandler
         ICredentialSanitizer? credentialSanitizer = null,
         IDataLossPreventionSanitizer? dlpSanitizer = null,
         AgentManifestApproval? agent = null,
-        string? internalErrorLog = null)
+        string? internalErrorLog = null,
+        string? runRecordRoot = null)
     {
         _internalErrorLog = internalErrorLog;
+        _runRecordRoot = Path.GetFullPath(runRecordRoot ?? SplatDataRoot.Layout.MissionRunRecords);
         _runRecords = runRecords;
         _recordVerifier = recordVerifier;
         _leasedExecutor = leasedExecutor ?? throw new ArgumentNullException(nameof(leasedExecutor));
@@ -471,7 +485,7 @@ public partial class McpServerHandler
                     ""type"": ""object"",
                     ""properties"": {
                         ""missionId"": { ""type"": ""string"", ""description"": ""The mission's id, as returned by the tool that ran it."" },
-                        ""outputDirectory"": { ""type"": ""string"", ""description"": ""Where to write the bundle. Defaults to %LOCALAPPDATA%\\MissionController\\MissionRunRecords."" }
+                        ""outputDirectory"": { ""type"": ""string"", ""description"": ""Optional: a folder inside the workspace to receive a copy of the bundle. The bundle itself is always written to the host's run record folder, %LOCALAPPDATA%\\MissionController\\MissionRunRecords by default. A folder outside the workspace is refused."" }
                     },
                     ""required"": [""missionId""]
                 }")
@@ -484,7 +498,7 @@ public partial class McpServerHandler
                 {
                     ""type"": ""object"",
                     ""properties"": {
-                        ""bundlePath"": { ""type"": ""string"", ""description"": ""Path to the RUN-RECORD-*.zip to check, as returned by export_run_record."" }
+                        ""bundlePath"": { ""type"": ""string"", ""description"": ""Path to the RUN-RECORD-*.zip to check, as returned by export_run_record. Only a bundle in the host's run record folder or inside the workspace is read."" }
                     },
                     ""required"": [""bundlePath""]
                 }")
@@ -1704,14 +1718,41 @@ public partial class McpServerHandler
             return Refusal($"'{missionText}' is not a mission id.");
         }
 
-        string outputDirectory = args.TryGetProperty("outputDirectory", out var dirProp) ? dirProp.GetString() ?? string.Empty : string.Empty;
+        // The bundle is always written to the host's own folder. A caller may ask for a copy, and only
+        // inside the workspace; the copy goes through the guard's handle, as fs_write's bytes do.
+        string requested = args.TryGetProperty("outputDirectory", out var dirProp) ? dirProp.GetString() ?? string.Empty : string.Empty;
+        bool copyWanted = !string.IsNullOrWhiteSpace(requested) && !IsTheRunRecordFolder(requested);
+        if (copyWanted && !_workspace.NamesAPathInside(Beneath(requested, "RUN-RECORD.zip")))
+        {
+            // Refused before anything is assembled, so a refused call leaves no bundle anywhere.
+            return await RefusedRunRecordPathAsync("export_run_record", missionId, requested, ct);
+        }
 
         string bundlePath;
+        string? recordFolderCopy = null;
         MissionRunRecord record;
         try
         {
-            bundlePath = await _runRecords.AssembleAndExportBundleAsync(missionId, outputDirectory, ct);
+            bundlePath = await _runRecords.AssembleAndExportBundleAsync(missionId, _runRecordRoot, ct);
             record = await _runRecords.AssembleRunRecordAsync(missionId, ct);
+            if (copyWanted)
+            {
+                using var handle = _workspace.OpenForWrite(Beneath(requested, Path.GetFileName(bundlePath)), out string? landed);
+                if (handle is null)
+                {
+                    // Inside by name and somewhere else in fact: a link under the workspace.
+                    return await RefusedRunRecordPathAsync("export_run_record", missionId, requested, ct);
+                }
+
+                await using (var copy = new FileStream(handle, FileAccess.Write))
+                await using (var source = File.OpenRead(bundlePath))
+                {
+                    await source.CopyToAsync(copy, ct);
+                }
+
+                recordFolderCopy = bundlePath;
+                bundlePath = landed!;
+            }
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -1721,6 +1762,7 @@ public partial class McpServerHandler
         var summary = new
         {
             bundle = bundlePath,
+            recordFolderCopy,
             missionId = record.MissionId,
             state = record.Outcome.ExecutionState,
             admission = record.EnforcementState.AdmissionVerdict,
@@ -1762,10 +1804,25 @@ public partial class McpServerHandler
             return Refusal("'bundlePath' is required: the path to the RUN-RECORD-*.zip to check.");
         }
 
+        // Opened under a guard, and the bundle is read from that handle and never from the path again.
+        WorkspaceGuard? records = Directory.Exists(_runRecordRoot) ? _runRecordFolder ??= new WorkspaceGuard(_runRecordRoot) : null;
+        string? resolved = null;
+        using var handle = _workspace.OpenForRead(bundlePath, out resolved) ?? records?.OpenForRead(bundlePath, out resolved);
+        if (handle is null)
+        {
+            // A path in bounds that does not open is a mistake worth naming. A path out of bounds is
+            // refused in the same words whether or not a file is there, so the refusal tells a
+            // caller nothing about what exists on this machine.
+            return _workspace.NamesAPathInside(bundlePath) || (records?.NamesAPathInside(bundlePath) ?? false)
+                ? Refusal($"'{bundlePath}' could not be read: there is no ordinary file there that this server can open.")
+                : await RefusedRunRecordPathAsync("verify_run_record", Guid.NewGuid(), bundlePath, ct);
+        }
+
         LedgerAgreementResult result;
         try
         {
-            result = await _recordVerifier.VerifyAsync(bundlePath, ct);
+            await using var bundle = new FileStream(handle, FileAccess.Read);
+            result = await _recordVerifier.VerifyAsync(bundle, resolved!, ct);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1811,6 +1868,46 @@ public partial class McpServerHandler
         IsError = true,
         Content = new List<McpContentItem> { new() { Type = "text", Text = message } }
     };
+
+    /// <summary>A name under a directory the caller gave, joined without Path.Combine's own exceptions: the guard judges it.</summary>
+    private static string Beneath(string directory, string name) =>
+        directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar + name;
+
+    /// <summary>Whether the caller spelled out the default: the run record folder itself, by its full name.</summary>
+    private bool IsTheRunRecordFolder(string path)
+    {
+        try
+        {
+            return Path.IsPathFullyQualified(path) && string.Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)),
+                Path.TrimEndingDirectorySeparator(_runRecordRoot),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The refusal for a bundle path that is in neither place bundles live, recorded like the
+    /// out-of-workspace refusals of fs_read and fs_write. Nothing was opened or created to decide it.
+    /// </summary>
+    private async Task<McpToolCallResult> RefusedRunRecordPathAsync(string tool, Guid missionId, string path, CancellationToken ct)
+    {
+        await AppendScrubbedLogAsync(
+            missionId,
+            "mcp-tool-" + tool,
+            "REFUSED_RUN_RECORD_PATH_OUT_OF_BOUNDS",
+            $"Refused path '{path}'",
+            await ResolveActorAsync(ct),
+            ct);
+
+        return Refusal(
+            $"[SPLAT POLICY] {tool} did not use '{path}'. Run record bundles are written and read only in this host's " +
+            $"run record folder '{_runRecordRoot}' and inside the governed workspace '{_workspaceRoot}'; a path anywhere " +
+            "else is refused without being opened. This is a user-space policy check in the MCP host, not a kernel denial.");
+    }
 
     private async Task<McpToolCallResult> ExecuteSearchIncidentMemoryAsync(JsonElement args, CancellationToken ct)
     {

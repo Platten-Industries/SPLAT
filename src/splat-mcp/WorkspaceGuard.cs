@@ -198,6 +198,13 @@ public sealed partial class WorkspaceGuard
     }
 
     /// <summary>
+    /// Whether a path is inside by its name alone, asked without touching the disk. It is not the
+    /// containment check - only a handle decides that - but it lets a caller refuse a path that is
+    /// plainly elsewhere before doing the work whose result that path was going to receive.
+    /// </summary>
+    public bool NamesAPathInside(string requestedPath) => LexicallyInside(requestedPath) is not null;
+
+    /// <summary>
     /// Opens a file for reading, or returns null if it is not really inside the workspace.
     ///
     /// The returned handle IS the verified object. Callers must read from it rather than re-opening
