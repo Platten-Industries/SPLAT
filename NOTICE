@@ -1,0 +1,38 @@
+SPLAT
+Copyright 2026 Platten Industries LLC
+
+Licensed under either of
+
+  * the Apache License, Version 2.0 (LICENSE-APACHE), or
+  * the MIT License (LICENSE-MIT),
+
+at your option.
+
+Exceptions
+
+  * The eBPF programs, the files whose names end in .bpf.c, are also
+    available under the GNU General Public License, version 2 or any later
+    version (LICENSE-GPL-2.0). The kernel loads an LSM program only when it
+    declares a GPL-compatible license, and each of these declares "GPL".
+  * Each vmlinux.h beside an eBPF program is generated from the Linux
+    kernel's BTF type information and is under the kernel's license,
+    GPL-2.0-only (LICENSE-GPL-2.0).
+
+Earlier versions of this repository were published under the GNU Affero
+General Public License, version 3. Anyone who received one of them keeps the
+rights that license gave for that version. The terms above apply from the
+commit that added this file.
+
+Contributions: unless you explicitly state otherwise, any contribution
+intentionally submitted for inclusion in the work by you, as defined in the
+Apache-2.0 license, shall be dual licensed as above, without any additional
+terms or conditions.
+
+Third-party components keep their own licenses, among them the .NET runtime,
+the Windows App SDK, Win2D, Microsoft.Data.Sqlite, SQLite, CommunityToolkit
+and the Rust crates named in native/*/Cargo.lock. The guest daemon includes
+libbpf (LGPL-2.1 OR BSD-2-Clause) and, in its portable build, links libelf
+from elfutils (GPL-2.0-or-later OR LGPL-3.0-or-later) and zlib statically.
+
+"SPLAT" and "Platten Industries", and their logos, are marks of Platten
+Industries LLC. Neither license grants permission to use them.

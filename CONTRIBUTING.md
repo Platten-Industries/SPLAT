@@ -21,23 +21,16 @@ to be established before either is touched.
 
 ## Before you can contribute code
 
-SPLAT is published under the [AGPL-3.0](LICENSE) and also offered under a separate commercial
-licence ([COMMERCIAL.md](COMMERCIAL.md)). That dual offer only works if the project holds the
-necessary rights in every line it ships, so:
+SPLAT is licensed under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE),
+at your option. Unless you explicitly state otherwise, any contribution intentionally submitted for
+inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above,
+without any additional terms or conditions. There is no separate contributor agreement.
 
-- **Code and documentation contributions require a signed Contributor Licence Agreement**
-  ([CLA.md](CLA.md)). It is short. It does not take your copyright away; it grants Platten
-  Industries the right to license your contribution under other terms alongside the AGPL. Without
-  it, your patch cannot be merged, however good it is.
 - **Every commit needs a `Signed-off-by` line**, certifying the Developer Certificate of Origin —
   that you wrote it, or have the right to submit it. `git commit -s` adds the line.
 
-Email **plattenindustries@gmail.com** to sign the CLA before opening a pull request for code. For
-typo fixes, a `Signed-off-by` line alone is enough.
-
-> The CLA is a draft pending review by counsel. If you would rather not sign one, bug reports,
-> reproductions, measurements and security findings are all welcome without any agreement at all,
-> and are frequently worth more than a patch.
+Bug reports, reproductions, measurements and security findings are all welcome too, and are
+frequently worth more than a patch.
 
 ## Security findings do not go through a pull request
 

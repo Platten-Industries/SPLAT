@@ -7,7 +7,7 @@
 [![WinUI 3](https://img.shields.io/badge/UI-WinUI%203%20%2F%20Windows%20App%20SDK-0078D6?logo=windows&logoColor=white)](src/MissionController.UI/)
 [![Tests](https://img.shields.io/badge/Tests-live%20corpus%20recorded-blue)](tests/MissionController.Tests/Fixtures/Missions/README.md)
 [![Build](https://img.shields.io/badge/Build-0%20errors-success)](src/)
-[![License](https://img.shields.io/badge/License-AGPL--3.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/License-MIT%20OR%20Apache--2.0-blue)](NOTICE)
 
 **New here, or allergic to jargon?** Start with **[The SPLAT Field Guide](docs/TUTORIAL.md)** — the whole system explained in plain English.
 
@@ -289,25 +289,24 @@ plans. In order:
 
 ## License
 
-**[GNU AGPL-3.0](LICENSE)** — © 2026 Platten Industries LLC.
+Licensed under either of the **[Apache License 2.0](LICENSE-APACHE)** or the **[MIT License](LICENSE-MIT)**,
+at your option — © 2026 Platten Industries LLC. Commercial use, closed products and redistribution need
+no further agreement. The eBPF programs are also offered under the GPL, because the kernel loads only
+GPL-compatible LSM programs; [NOTICE](NOTICE) has that exception and the third-party components.
 
-Commercial use is permitted. When conveying covered binaries, modified or unmodified, provide
-Corresponding Source through a method allowed by section 6 and preserve the required notices.
-Modified network-interactive versions must prominently offer their Corresponding Source to their
-remote users under section 13. Ordinary execution alone does not require disclosure or a commercial
-license. The license does not automatically cover independent workloads or their outputs.
+Earlier versions were published under the GNU AGPL-3.0, and anyone who received one keeps the rights
+it gave. [COMMERCIAL.md](COMMERCIAL.md) describes what Platten Industries offers under separate
+agreement: support and the Corporate edition.
 
-The full [LICENSE](LICENSE) controls. [COMMERCIAL.md](COMMERCIAL.md) explains the distinction between
-distribution, modified network use and ordinary execution. Alternative permissions for code Platten
-Industries can relicense require a separate commercial agreement; third-party obligations remain.
-The Community notices and privacy information do not add restrictions to the AGPL grant.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the
+work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any
+additional terms or conditions.
 
 Third-party components (.NET Runtime, Windows App SDK, Win2D, Microsoft.Data.Sqlite,
 CommunityToolkit, SQLite, the libbpf ecosystem) remain under their own licences.
 
-"SPLAT" and "Platten Industries", and their logos, are marks of Platten Industries LLC. The AGPL grants
-copyright and patent permissions, not trademark permissions, and none are granted here. Say your
-build is derived from SPLAT; do not call it SPLAT.
+"SPLAT" and "Platten Industries", and their logos, are marks of Platten Industries LLC. Neither license
+grants trademark permission. Say your build is derived from SPLAT; do not call it SPLAT.
 
 ## Found a problem, or want to send a patch
 
@@ -318,8 +317,8 @@ build is derived from SPLAT; do not call it SPLAT.
   and it has [its own issue form](.github/ISSUE_TEMPLATE/false_claim.yml). A measurement that
   contradicts a document gets merged over the document.
 - **A patch** — [CONTRIBUTING.md](CONTRIBUTING.md) for the build commands, the rules the suite
-  enforces, and what is worth working on. Code needs a signed [CLA](CLA.md), because the same work
-  is offered commercially and both offers have to cover all of it.
+  enforces, and what is worth working on. Contributions come in under the
+  same two licenses, with a `Signed-off-by` line.
 - **Conduct** — [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ---
