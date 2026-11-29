@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Measures packaging inputs and staging only; never installs, imports, or boots a guest.
 #requires -Version 5.1
 [CmdletBinding()]

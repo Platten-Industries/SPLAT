@@ -131,9 +131,9 @@ Write-Host "[2/6] publishing splat-mcp ($Configuration, $Runtime, self-contained
     -p:PublishSingleFile=true `
     -p:DebugType=none `
     '-p:Company=Platten Industries LLC' `
-    '-p:Product=SPLAT (AGPL-3.0 / Platten Industries commercial licensing)' `
-    '-p:Copyright=Copyright (C) 2026 Platten Industries LLC. AGPL-3.0 / separate commercial licensing.' `
-    '-p:PackageLicenseExpression=AGPL-3.0-only' `
+    '-p:Product=SPLAT' `
+    '-p:Copyright=Copyright (C) 2026 Platten Industries LLC. MIT OR Apache-2.0.' `
+    '-p:PackageLicenseExpression=MIT OR Apache-2.0' `
     "-p:SplatAgentBinary=$daemonStage" `
     --nologo
 if ($LASTEXITCODE -ne 0) { Write-Error "publish failed with exit code $LASTEXITCODE"; exit 1 }
@@ -178,7 +178,7 @@ $daemonArtifact = Join-Path $OutputDir 'splat-agent'
 Copy-Item -LiteralPath $daemonStage -Destination $daemonArtifact -Force
 $manifest = [ordered]@{
     schema = 1; buildStartedUtc = $buildStartedUtc; builtUtc = [DateTimeOffset]::UtcNow.ToString('o')
-    license = 'AGPL-3.0-only'; publisher = 'Platten Industries LLC'
+    license = 'MIT OR Apache-2.0'; publisher = 'Platten Industries LLC'
     commercialLicense = 'Separate agreement; see COMMERCIAL.md.'
     artifact = 'splat-mcp.exe'; sha256 = $hash.ToLowerInvariant()
     signature = if ($signer) { "$($signer.Subject) ($($signer.Thumbprint))" } else { 'UNSIGNED' }

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Runs native_witness_run.py as root in a WSL guest: the committed witness against real pidfds and
 # cgroup v2 on the guest kernel. Root is needed only to create, kill and remove the disposable
 # mission cgroups; the fixture inside them runs as uid 65534. Writes one evidence directory under

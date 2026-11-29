@@ -73,7 +73,7 @@ public partial class WelcomeOnboardingViewModel : ObservableObject
         {
             SelectedLegalKey = "all";
             ActiveLegalTitle = "PLATTEN INDUSTRIES LLC — Complete Legal Agreement Bundle";
-            ActiveLegalSummary = "Community AGPL license, warranty notice, operating guidance and privacy policy. No additional EULA acceptance is required.";
+            ActiveLegalSummary = "License (MIT OR Apache-2.0), warranty notice, operating guidance and privacy policy. No EULA acceptance is required.";
             ActiveLegalText = SplatLegalTerms.FormatAll();
             IsLegalViewerExpanded = true;
             return;
@@ -205,7 +205,7 @@ public partial class WelcomeOnboardingViewModel : ObservableObject
     [RelayCommand]
     public void NextStep()
     {
-        // AGPL section 9: no additional EULA acceptance is required to run Community.
+        // Neither license asks anyone to accept anything before running the software.
         if (CurrentStep < 3)
         {
             CurrentStep++;

@@ -283,7 +283,7 @@ $fileCount = (Get-ChildItem $appDir -Recurse -File).Count
 $sizeMb = [math]::Round(((Get-ChildItem $appDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), 1)
 [System.IO.File]::WriteAllText((Join-Path $stage 'VERSION.txt'), @"
 SPLAT client package
-license       : AGPL-3.0-only; separate commercial licensing available from Platten Industries (COMMERCIAL.md)
+license       : MIT OR Apache-2.0 (NOTICE); support and the Corporate edition from Platten Industries (COMMERCIAL.md)
 commit        : $commit$(if ($dirty) { ' (built from a tree with uncommitted src changes)' })
 built         : $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')) UTC
 configuration : $Configuration / $Runtime, self-contained, unpackaged (WindowsPackageType=None)

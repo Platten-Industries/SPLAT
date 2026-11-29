@@ -95,7 +95,7 @@ public partial class SettingsViewModel : ObservableObject
         {
             SelectedLegalKey = "all";
             SelectedLegalTitle = "PLATTEN INDUSTRIES LLC — Complete Legal Agreement Bundle";
-            SelectedLegalSummary = "Community AGPL license, warranty notice, operating guidance and privacy policy. No additional EULA acceptance is required.";
+            SelectedLegalSummary = "License (MIT OR Apache-2.0), warranty notice, operating guidance and privacy policy. No EULA acceptance is required.";
             SelectedLegalText = SplatLegalTerms.FormatAll();
             return;
         }

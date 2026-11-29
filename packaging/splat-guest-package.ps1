@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing: COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 
 function Get-SplatGuestBuild {

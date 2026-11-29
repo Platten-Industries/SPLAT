@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Option B in one command: the end-to-end cancellation proof on the real kernel, driven by a labelled
 # synthetic control event (docs/FALCON-CANCELLATION-PILOT.md, "One-command run"). The operator runs it
 # at a milestone, because three steps need what an agent session must not do:

@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing is available; see COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 [CmdletBinding()]
 param(
@@ -138,7 +138,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not record the source-reference revision
 $manifest = [ordered]@{
     schema = 1; product = 'SPLAT Community Test Candidate'; version = $Version
     builtUtc = [DateTimeOffset]::UtcNow.ToString('o'); publisher = 'Platten Industries LLC'
-    license = 'AGPL-3.0-only'; commercialLicense = 'Separate agreement with Platten Industries; see COMMERCIAL.md.'
+    license = 'MIT OR Apache-2.0'; commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
     thirdPartyLicenseScope = 'Third-party components retain their own licenses.'
     sourceReferenceCommit = $commit; compiledPayloadRebuilt = $false
     customDllSourceCompleteness = if ($dependencies.unresolvedDlls -eq 0) { 'PROJECT_SOURCES_LOCATED; PRESERVED_BINARIES_NOT_REBUILT' } else { 'UNRESOLVED_DLLS; SEE DEPENDENCIES.json' }
@@ -172,7 +172,7 @@ $installer = Join-Path $output "SPLAT-Community-$Version-Setup.exe"
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Compiler reported success without producing the installer.' }
 $installerSigner = if ($signing) { Assert-SplatSigned -Path $installer } else { $null }
 $description = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer).FileDescription
-if ($description -notmatch 'AGPL-3.0' -or $description -notmatch 'Platten Industries') { throw 'The installer lost its license metadata.' }
+if ($description -notmatch 'MIT OR Apache-2.0' -or $description -notmatch 'Platten Industries') { throw 'The installer lost its license metadata.' }
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $([IO.Path]::GetFileName($installer))`n", $utf8)
 [pscustomobject]@{ installer = $installer; sha256 = $hash; windowsFiles = $inventory.Count; distributionReady = $false

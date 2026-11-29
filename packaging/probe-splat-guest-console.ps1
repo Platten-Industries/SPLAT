@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Rebuilds and measures the console/managed guest stand-ins. Does not import or boot a real guest.
 #requires -Version 5.1
 [CmdletBinding()]

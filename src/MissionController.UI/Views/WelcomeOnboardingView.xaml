@@ -127,7 +127,7 @@
 
                                 <!-- Selector Tabs for License, Warranty, Guidance, Privacy Policy -->
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Button Content="1. AGPL License" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="eula" />
+                                    <Button Content="1. License" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="eula" />
                                     <Button Content="2. Warranty Notice" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="liability" />
                                     <Button Content="3. Operating Guidance" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="terms" />
                                     <Button Content="4. Privacy Policy (Zero Telemetry)" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="privacy" />
@@ -146,7 +146,7 @@
                                 </Border>
 
                                 <!-- Community notice; no additional contract acceptance gate. -->
-                                <TextBlock FontSize="11" TextWrapping="Wrap" Text="Community is provided under AGPL-3.0-only. No additional EULA acceptance is required to continue." />
+                                <TextBlock FontSize="11" TextWrapping="Wrap" Text="SPLAT is licensed under MIT OR Apache-2.0. No EULA acceptance is required to continue." />
                             </StackPanel>
                         </Border>
                     </StackPanel>
