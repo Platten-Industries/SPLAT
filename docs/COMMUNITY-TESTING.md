@@ -26,8 +26,8 @@ Installation does not create a Windows account, change certificate trust, select
 distro, stop existing workloads, or remove WSL data on uninstall.
 
 Sharing the package needs no agreement: keep the copyright and license notices and the NOTICE
-file. Third-party components inside it keep their own licenses; the statically linked libraries in
-the guest daemon are named in NOTICE, and theirs travel with the package. The authoritative terms
+file. Third-party components inside it keep their own licenses; NOTICE names the libraries the
+guest daemon links statically. The authoritative terms
 are in LICENSE-MIT, LICENSE-APACHE and NOTICE; COMMERCIAL.md describes support and the Corporate
 edition.
 

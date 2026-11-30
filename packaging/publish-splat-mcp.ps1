@@ -179,7 +179,7 @@ Copy-Item -LiteralPath $daemonStage -Destination $daemonArtifact -Force
 $manifest = [ordered]@{
     schema = 1; buildStartedUtc = $buildStartedUtc; builtUtc = [DateTimeOffset]::UtcNow.ToString('o')
     license = 'MIT OR Apache-2.0'; publisher = 'Platten Industries LLC'
-    commercialLicense = 'Separate agreement; see COMMERCIAL.md.'
+    commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
     artifact = 'splat-mcp.exe'; sha256 = $hash.ToLowerInvariant()
     signature = if ($signer) { "$($signer.Subject) ($($signer.Thumbprint))" } else { 'UNSIGNED' }
     daemonSha256 = (Get-FileHash -LiteralPath $daemonArtifact -Algorithm SHA256).Hash.ToLowerInvariant()

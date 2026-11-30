@@ -12,8 +12,9 @@ the copyright and license notices; under Apache-2.0, also keep the NOTICE file a
 you changed. The daemon in `native/splat-agent` is the whole enforcement engine, not a reduced
 edition of it.
 
-Earlier versions were published under the GNU AGPL-3.0. Anyone who received one keeps the rights
-that license gave for it.
+Earlier versions were published under the licenses they stated: the GNU AGPL-3.0 from 2026-09-27,
+all rights reserved before ([NOTICE](NOTICE) has the detail). Anyone who received one keeps the
+rights it gave.
 
 Run records, ledgers, evidence bundles and mission outputs carry no license claim from SPLAT merely
 because SPLAT produced them. Third-party components keep their own licenses.
