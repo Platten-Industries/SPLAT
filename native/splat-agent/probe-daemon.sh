@@ -2009,6 +2009,12 @@ if sys.argv[1] == 'b':
         'to_lease_a_stream': until_bound(lambda: stream('a', b'lease-b')),
         'to_lease_a_dgram': until_bound(lambda: dgram('ad', b'lease-b')),
     })
+    # Stays until the probe has read that. The daemon removes this workspace when the lease ends,
+    # and a lease that left at once took its answer with it: the probe looks every 50 ms, and the
+    # answer was there for less.
+    end = time.monotonic() + 16
+    while time.monotonic() < end and not Path('done').exists():
+        time.sleep(0.05)
     sys.exit(0)
 listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
 listener.bind(PREFIX + 'a')
@@ -2117,6 +2123,11 @@ def probe_local_ipc():
         obs["lease_a"] = a = read_json(a_ws / "attempts.json")
         obs["lease_a_own_child"] = own = read_json(a_ws / "own.json")
         obs["lease_b"] = b = read_json(b_ws / "attempts.json")
+        # B has nothing more to do, and waits for this before it goes. It used to exit as soon as it
+        # had written its answer, and the daemon then removed the workspace with the answer in it,
+        # sometimes before this process had looked. That is what ended two root runs here
+        # (2026-11-20 on this guest, 2026-11-28 on the shipped one) with B's work done and unseen.
+        (b_ws / "done").write_text("")
 
         # The symmetric half: this process is unleased, and lease A is listening on both names.
         obs["host_into_lease_a"] = into = {
