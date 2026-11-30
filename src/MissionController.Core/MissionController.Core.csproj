@@ -7,7 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="../../LICENSE" LogicalName="Splat.Licenses.AGPL-3.0-only.txt" />
+    <EmbeddedResource Include="../../LICENSE-MIT" LogicalName="Splat.Licenses.MIT.txt" />
+    <EmbeddedResource Include="../../LICENSE-APACHE" LogicalName="Splat.Licenses.Apache-2.0.txt" />
   </ItemGroup>
 
 </Project>

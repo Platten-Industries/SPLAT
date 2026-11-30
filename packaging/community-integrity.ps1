@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing: COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 
 function Get-SplatSourceInventory {
@@ -7,7 +7,7 @@ function Get-SplatSourceInventory {
     param([Parameter(Mandatory)][string]$Root, [switch]$BuildInputsOnly)
     $Root = [IO.Path]::GetFullPath($Root).TrimEnd('\')
     $paths = @('src', 'native', 'packaging', 'Directory.Build.props', 'Directory.Build.targets', 'global.json', 'NuGet.Config')
-    if (-not $BuildInputsOnly) { $paths += @('tests', 'brand', 'LICENSE', 'COMMERCIAL.md', 'MissionController.sln', 'README.md', '.gitignore') }
+    if (-not $BuildInputsOnly) { $paths += @('tests', 'brand', 'LICENSE-MIT', 'LICENSE-APACHE', 'LICENSE-GPL-2.0', 'NOTICE', 'COMMERCIAL.md', 'MissionController.sln', 'README.md', '.gitignore') }
     # Include new implementation files before their first commit, while retaining Git's ignore
     # rules for build trees and private material. A tracked-only snapshot can omit shipped code.
     $files = @(& git -C $Root -c core.quotepath=false ls-files --cached --others --exclude-standard -- @paths)

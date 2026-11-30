@@ -1,5 +1,5 @@
-; SPDX-License-Identifier: AGPL-3.0-only
-; Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing is available; see COMMERCIAL.md.
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Copyright (C) 2026 Platten Industries LLC.
 #ifndef StageDir
   #error StageDir must be the verified community staging directory.
 #endif
@@ -9,7 +9,7 @@
 #ifndef AppVersion
   #error AppVersion must be supplied by build-community-installer.ps1.
 #endif
-#define LicensePreamble "AGPL-3.0; separate commercial licensing available from Platten Industries. See COMMERCIAL.md."
+#define LicensePreamble "MIT OR Apache-2.0, at your option. See NOTICE."
 
 [Setup]
 AppId={{FE65C0A1-120A-4DFD-B251-CF9533C0BEE0}
@@ -19,11 +19,11 @@ AppPublisher=Platten Industries LLC
 AppPublisherURL=https://github.com/Spplatten/SPLAT
 AppContact=Platten Industries LLC, 27 Pledger Pkwy, LaFayette, GA
 AppSupportPhone=706-239-7969
-AppCopyright=Copyright (C) 2026 Platten Industries LLC. AGPL-3.0 / separate commercial licensing.
+AppCopyright=Copyright (C) 2026 Platten Industries LLC. MIT OR Apache-2.0.
 AppComments=Experimental test candidate. {#LicensePreamble}
 VersionInfoCompany=Platten Industries LLC
 ; Keep both grants inside the bootstrap loader's limited version-resource field.
-VersionInfoDescription=SPLAT: AGPL-3.0 / Platten Industries commercial license
+VersionInfoDescription=SPLAT: MIT OR Apache-2.0 / Platten Industries
 VersionInfoVersion={#AppVersion}
 VersionInfoProductTextVersion={#AppVersion} experimental
 DefaultDirName={autopf}\Platten Industries\SPLAT Community
@@ -67,10 +67,10 @@ Source: "{#StageDir}\Linux\rootfs.tar.xz"; DestDir: "{app}\Linux"; Flags: ignore
 ; The welcome and completion panels carry the licensor's identity, so the person who accepted the
 ; grant on the license page has already seen who is granting it and how to reach them.
 WelcomeLabel1=Welcome to SPLAT
-WelcomeLabel2=This installs [name/ver] on your computer.%n%nSPLAT is published by Platten Industries LLC under the GNU Affero General Public License v3.0, with separate commercial licensing available.%n%nLicensor: Sean Patrick Platten, Platten Industries%n27 Pledger Pkwy, LaFayette, GA%n706-239-7969, plattenindustries@gmail.com%n%nThe next pages show the full license and the community testing limits. Read both before continuing.
+WelcomeLabel2=This installs [name/ver] on your computer.%n%nSPLAT is published by Platten Industries LLC under the MIT License or the Apache License 2.0, at your option.%n%nLicensor: Platten Industries LLC%n27 Pledger Pkwy, LaFayette, GA%n706-239-7969, plattenindustries@gmail.com%n%nThe next pages show the full license and the community testing limits. Read both before continuing.
 FinishedHeadingLabel=SPLAT is installed
-FinishedLabel=Setup has finished installing the SPLAT Community Test Candidate.%n%nThis is an experimental test candidate licensed under AGPL-3.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
-FinishedLabelNoIcons=Setup has finished installing the SPLAT Community Test Candidate.%n%nThis is an experimental test candidate licensed under AGPL-3.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
+FinishedLabel=Setup has finished installing the SPLAT Community Test Candidate.%n%nThis is an experimental test candidate licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
+FinishedLabelNoIcons=Setup has finished installing the SPLAT Community Test Candidate.%n%nThis is an experimental test candidate licensed under MIT OR Apache-2.0 by Platten Industries LLC. It makes no warranty of security, and installation does not establish the caller-identity boundary described in the testing notes.%n%nQuestions, defects and licensing: Sean Patrick Platten, Platten Industries, 27 Pledger Pkwy, LaFayette, GA, 706-239-7969, plattenindustries@gmail.com.
 
 [Icons]
 Name: "{group}\SPLAT Community Test"; Filename: "{app}\App\MissionController.UI.exe"; WorkingDir: "{app}\App"
