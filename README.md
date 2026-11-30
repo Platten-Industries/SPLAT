@@ -292,9 +292,10 @@ plans. In order:
 Licensed under either of the **[Apache License 2.0](LICENSE-APACHE)** or the **[MIT License](LICENSE-MIT)**,
 at your option — © 2026 Platten Industries LLC. Commercial use, closed products and redistribution need
 no further agreement. The eBPF programs are also offered under the GPL, because the kernel loads only
-GPL-compatible LSM programs; [NOTICE](NOTICE) has that exception and the third-party components.
+GPL-compatible LSM programs; [NOTICE](NOTICE) has the exceptions and the third-party components.
 
-Earlier versions were published under the GNU AGPL-3.0, and anyone who received one keeps the rights
+Earlier versions were published under the licenses they stated (the GNU AGPL-3.0 from 2026-09-27, all
+rights reserved before; [NOTICE](NOTICE) has the detail), and anyone who received one keeps the rights
 it gave. [COMMERCIAL.md](COMMERCIAL.md) describes what Platten Industries offers under separate
 agreement: support and the Corporate edition.
 

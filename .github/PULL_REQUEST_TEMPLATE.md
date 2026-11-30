@@ -1,6 +1,6 @@
 <!--
 Security problems do not go here. See SECURITY.md.
-Code contributions need a signed CLA and a Signed-off-by line on every commit. See CONTRIBUTING.md.
+Code contributions need a Signed-off-by line on every commit (the Developer Certificate of Origin). See CONTRIBUTING.md.
 -->
 
 ## What this changes
@@ -26,7 +26,6 @@ If this change needs no measurement (a typo, a comment), say so.
 - [ ] Every relative link I added resolves
 - [ ] No document now claims more than the code does
 - [ ] `Signed-off-by` on every commit (`git commit -s`)
-- [ ] CLA signed, or this is a typo fix
 
 ## If a test failed and you changed a number to make it pass
 

@@ -41,8 +41,9 @@ public static class SplatLegalTerms
         License, version 2 or later, because the kernel loads only GPL-compatible LSM programs. The
         NOTICE file names that exception and the third-party components, which keep their own licenses.
 
-        Earlier versions were published under the GNU AGPL-3.0; anyone who received one keeps the
-        rights that license gave for it. Support and the Corporate edition are offered by Platten
+        Earlier versions were published under the licenses they stated (the GNU AGPL-3.0 from
+        2026-09-27, all rights reserved before; NOTICE has the detail); anyone who received one keeps
+        the rights it gave. Support and the Corporate edition are offered by Platten
         Industries only through a separately executed agreement. This notice does not amend any
         existing signed agreement.
 
@@ -131,7 +132,7 @@ public static class SplatLegalTerms
         You may delete your local SQLite databases, DPAPI vault secrets, or logs at any time. In addition, `SqliteChainedAuditLedger` commits each chain hash to a salted digest of the payload rather than raw plaintext, enabling you (`splat-mcp retain --apply`) to purge historical payload plaintext while preserving hash-chain and Merkle-root verifiability.
 
         6. Direct Contact
-        If you email PLATTEN INDUSTRIES LLC at plattenindustries@gmail.com (for commercial licensing, CLA submission, or security reporting), we use your contact details solely to reply and maintain project records, and never sell or rent them to third parties.
+        If you email PLATTEN INDUSTRIES LLC at plattenindustries@gmail.com (for support, the Corporate edition, or security reporting), we use your contact details solely to reply and maintain project records, and never sell or rent them to third parties.
         """;
 
     public static IReadOnlyList<LegalDocumentSection> AllDocuments { get; } = new[]

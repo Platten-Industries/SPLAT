@@ -18,10 +18,12 @@ Exceptions
     kernel's BTF type information and is under the kernel's license,
     GPL-2.0-only (LICENSE-GPL-2.0).
 
-Earlier versions of this repository were published under the GNU Affero
-General Public License, version 3. Anyone who received one of them keeps the
-rights that license gave for that version. The terms above apply from the
-commit that added this file.
+Earlier versions of this repository were published under the licenses they
+stated: from commit 08f25e5 (2026-09-27), the GNU Affero General Public
+License, version 3; before it, all rights reserved. A component that declared
+its own license (splat-canary GPL-2.0-only, splat-langgraph MIT) was also
+offered under that license. Anyone who received an earlier version keeps the
+rights it gave. The terms above apply from the commit that added this file.
 
 Contributions: unless you explicitly state otherwise, any contribution
 intentionally submitted for inclusion in the work by you, as defined in the
@@ -32,7 +34,10 @@ Third-party components keep their own licenses, among them the .NET runtime,
 the Windows App SDK, Win2D, Microsoft.Data.Sqlite, SQLite, CommunityToolkit
 and the Rust crates named in native/*/Cargo.lock. The guest daemon includes
 libbpf (LGPL-2.1 OR BSD-2-Clause) and, in its portable build, links libelf
-from elfutils (GPL-2.0-or-later OR LGPL-3.0-or-later) and zlib statically.
+from elfutils (GPL-2.0-or-later OR LGPL-3.0-or-later), zlib (Zlib) and zstd
+(BSD-3-Clause OR GPL-2.0-only) statically.
 
 "SPLAT" and "Platten Industries", and their logos, are marks of Platten
-Industries LLC. Neither license grants permission to use them.
+Industries LLC. Neither license grants permission to use them beyond
+describing the origin of the work and reproducing this NOTICE (Apache-2.0,
+section 6).
