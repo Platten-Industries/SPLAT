@@ -282,8 +282,8 @@ the offer answer infers billing variants without displayed terms and omits requi
 Each fixture's note preserves these limitations. This recording pass does not establish live
 prompt-injection resistance or approve the analyses for RARE publication.
 
-Windows DNS cache observation still needs elevation, and the generated Field Guide must actually
-be republished before its publication record can change. The earlier failed runs remain historical
+Windows DNS cache observation has needed no elevation since 2026-11-05, and the Field Guide was
+republished as version 69 on 2026-10-22. The earlier failed runs remain historical
 evidence; the three-recording permission does not authorize other templates or host telemetry.
 
 ## Historical verification recorded 2026-10-14

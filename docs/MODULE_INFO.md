@@ -259,7 +259,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 - **Owns:** [`Program.cs`](../src/splat-mcp/Program.cs) — composition and the stdio loop;
   [`McpServerCommand.cs`](../src/splat-mcp/McpServerCommand.cs) — the command line, decided before
   anything is built;
-  [`McpServerHandler.cs`](../src/splat-mcp/McpServerHandler.cs) — dispatch and the thirteen tools, with
+  [`McpServerHandler.cs`](../src/splat-mcp/McpServerHandler.cs) — dispatch and the fourteen tools, with
   [`McpServerHandler.ManagedLease.cs`](../src/splat-mcp/McpServerHandler.ManagedLease.cs) serving the
   console's managed leases;
   [`ManagedBridgeHost.cs`](../src/splat-mcp/ManagedBridgeHost.cs) and
