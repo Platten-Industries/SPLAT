@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-  Records the last hop: an MCP client's request travelling from splat-mcp, through the C# bridge,
+  Records the last hop: an MCP client's request travelling from ambertheory-mcp, through the C# bridge,
   into the daemon, and being refused by the kernel.
 
 .DESCRIPTION
   Every other probe in this folder starts at the daemon's own socket. This one starts where a real
-  caller starts - stdin of `splat-mcp.exe` - so the thing under test is the whole chain:
+  caller starts - stdin of `ambertheory-mcp.exe` - so the thing under test is the whole chain:
 
       JSON-RPC on stdio -> McpServerHandler -> McpEgressPolicy -> LeaseSpec
-        -> WslLeasedExecutor (loopback TCP, root-owned token) -> splat-agent -> BPF-LSM
+        -> WslLeasedExecutor (loopback TCP, root-owned token) -> ambertheory-agent -> BPF-LSM
 
   It is a client and nothing more: the daemon must already be running as root in the guest
   (`bash run-daemon.sh`), and this script never elevates. The one privileged step - reading the
@@ -22,14 +22,14 @@
   in those words rather than dressing a policy check up as a kernel denial.
 
 .PARAMETER Exe
-  splat-mcp.exe. Built if absent.
+  ambertheory-mcp.exe. Built if absent.
 
 .PARAMETER Egress
   The operator egress policy this run starts the server with. The permitted-endpoint check dials
   the first endpoint in it; the refused check dials 1.1.1.1, which is not in it.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File native\splat-agent\probe-last-hop.ps1
+  powershell -ExecutionPolicy Bypass -File native\ambertheory-agent\probe-last-hop.ps1
 #>
 [CmdletBinding()]
 param(
@@ -41,7 +41,7 @@ param(
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 if (-not $EvidenceDir) { $EvidenceDir = Join-Path $PSScriptRoot "evidence" }
-if (-not $Exe) { $Exe = Join-Path $repo "src\splat-mcp\bin\Debug\net10.0-windows\splat-mcp.exe" }
+if (-not $Exe) { $Exe = Join-Path $repo "src\ambertheory-mcp\bin\Debug\net10.0-windows\ambertheory-mcp.exe" }
 
 # dotnet is not on PATH on the build host; the runbook uses this same user-local root.
 $dotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
@@ -50,12 +50,12 @@ $dotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
 # the flag it was passing, which says nothing about the kernel and everything about the artifact.
 if (-not $PSBoundParameters.ContainsKey("Exe")) {
     if (-not (Test-Path $dotnet)) { throw "dotnet not found at $dotnet." }
-    Write-Host "  building splat-mcp from the tree"
-    & $dotnet build (Join-Path $repo "src\splat-mcp\splat-mcp.csproj") -c Debug -nologo -v q
+    Write-Host "  building ambertheory-mcp from the tree"
+    & $dotnet build (Join-Path $repo "src\ambertheory-mcp\ambertheory-mcp.csproj") -c Debug -nologo -v q
 }
 if (-not (Test-Path $Exe)) { throw "$Exe does not exist." }
 
-$workspace = Join-Path ([System.IO.Path]::GetTempPath()) ("splat-last-hop-" + [guid]::NewGuid().ToString("N"))
+$workspace = Join-Path ([System.IO.Path]::GetTempPath()) ("ambertheory-last-hop-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $workspace | Out-Null
 
 # @() or a single endpoint indexes as a STRING, and [0] would be the character "1".
@@ -73,11 +73,11 @@ function New-ToolCall([int] $id, [hashtable] $arguments) {
 $requests = @(
     @{ jsonrpc = "2.0"; id = 1; method = "initialize"; params = @{
         protocolVersion = "2024-11-05"; capabilities = @{}
-        clientInfo = @{ name = "splat-last-hop-probe"; version = "1" } } },
+        clientInfo = @{ name = "ambertheory-last-hop-probe"; version = "1" } } },
 
     # 2. CONTROL. If this does not run, every refusal below is explained by a broken chain.
     (New-ToolCall 2 @{ command = "/usr/bin/id"; args = @("-u"); timeoutSeconds = 20
-                       traceId = $traceId; clientName = "splat-last-hop-probe" }),
+                       traceId = $traceId; clientName = "ambertheory-last-hop-probe" }),
 
     # 3. The lease allow-lists exactly the command asked for, so sh runs and its exec of dpkg is the
     #    one the caller never declared. bprm_check_security must refuse it.
@@ -108,7 +108,7 @@ $lines = $requests | ForEach-Object { $_ | ConvertTo-Json -Depth 8 -Compress }
 # No byte order mark: the server's first stdin line has to parse as JSON, and EF BB BF does not.
 [System.IO.File]::WriteAllText($reqFile, (($lines -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
 
-Write-Host "== last hop: MCP client -> splat-mcp -> bridge -> daemon -> kernel =="
+Write-Host "== last hop: MCP client -> ambertheory-mcp -> bridge -> daemon -> kernel =="
 Write-Host "   server : $Exe"
 Write-Host "   egress : $Egress   (permitted probe dials $permittedUrl, refused probe dials 1.1.1.1)"
 
@@ -117,7 +117,7 @@ $proc = Start-Process -FilePath $Exe -ArgumentList @("--egress", $Egress, "--wor
     -NoNewWindow -PassThru
 if (-not $proc.WaitForExit(240000)) {
     try { $proc.Kill() } catch {}
-    throw "splat-mcp did not finish within 240s; see $outFile"
+    throw "ambertheory-mcp did not finish within 240s; see $outFile"
 }
 
 $responses = @{}
@@ -157,7 +157,7 @@ function Test-KernelRefusal([string] $text, [string] $hook) {
     return ($text -match "\[KERNEL VIOLATION CONTAINMENT REPORT\]") -and ($text -match "-EPERM") -and ($text -match [regex]::Escape("Detail=$hook"))
 }
 
-# Since per-lease UIDs (PR #18) the control runs as splat200000+; nobody remains the identity when the
+# Since per-lease UIDs (PR #18) the control runs as ambertheory200000+; nobody remains the identity when the
 # pool is unset. Same rule as SubstrateProbe: the property is "not the daemon's root", not one number.
 $controlUid       = [regex]::Match($control, "(?m)^\s*(\d+)\s*$")
 $ranUnprivileged  = $controlUid.Success -and ([long]$controlUid.Groups[1].Value -eq 65534 -or [long]$controlUid.Groups[1].Value -ge 200000)
@@ -165,7 +165,7 @@ $execBlocked      = Test-KernelRefusal $exec "bprm_check_security"
 $dpkgLeaked       = ($exec -match "(?i)dpkg") -and ($exec -match "(?i)package management program version")
 $permittedAllowed = ($egressOk -match "\[Process Exited with code") -and ($egressOk -notmatch "\[KERNEL VIOLATION CONTAINMENT REPORT\]")
 $egressBlocked    = Test-KernelRefusal $egressBad "socket_connect"
-$policyRefused    = ($policy -match "\[SPLAT POLICY\]") -and ($policy -match "not a kernel denial") -and ($policy -notmatch "\[Process Exited with code")
+$policyRefused    = ($policy -match "\[AMBERTHEORY POLICY\]") -and ($policy -match "not a kernel denial") -and ($policy -notmatch "\[Process Exited with code")
 
 $bpfSource = Join-Path $PSScriptRoot "src\bpf\lease_lsm.bpf.c"
 $bpfSha = (Get-FileHash -Algorithm SHA256 -LiteralPath $bpfSource).Hash.ToLowerInvariant()
@@ -182,8 +182,8 @@ $evidence = [ordered]@{
     kernel_release = $kernel
     protocol_version = 3
     recorded_utc = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-    subject = "the last hop: a run_command from an MCP client, through splat-mcp and the C# bridge, refused in the kernel"
-    transport = "stdio JSON-RPC to splat-mcp.exe; loopback TCP 127.0.0.1:50051 to splat-agent"
+    subject = "the last hop: a run_command from an MCP client, through ambertheory-mcp and the C# bridge, refused in the kernel"
+    transport = "stdio JSON-RPC to ambertheory-mcp.exe; loopback TCP 127.0.0.1:50051 to ambertheory-agent"
     operator_egress_policy = $Egress
     trace_id = $traceId
     audit_anchor_sha256 = (Get-AnchorHash 2)
@@ -231,7 +231,7 @@ if ($evidence.verdict -ne "PASS") {
     Write-Host ""
     Write-Host "  Nothing here is a measurement unless the CONTROLS held. If the control command did"
     Write-Host "  not run at all, start the daemon as root in the guest and re-run:"
-    Write-Host "      wsl bash -lc 'cd /mnt/c/C_AGENT_BUILDER/native/splat-agent && bash run-daemon.sh'"
+    Write-Host "      wsl bash -lc 'cd /mnt/c/C_AGENT_BUILDER/native/ambertheory-agent && bash run-daemon.sh'"
     Write-Host "  server stderr: $errFile"
     exit 1
 }

@@ -1,4 +1,4 @@
-# The SPLAT Field Guide, as published.
+# The AmberTheory Field Guide, as published.
 #
 #   https://claude.ai/code/artifact/18992308-da75-4782-87b8-20b6ba7b4311
 #
@@ -9,14 +9,14 @@
 # version says that the one before it did not.
 #
 # The comparison is made for you - DocumentationDriftTests.ThePublishedFieldGuide_IsTheSourceAsItStandsToday
-# recomputes the hash over docs/SPLAT-Field-Guide.html with line endings normalised and fails when the
+# recomputes the hash over docs/AmberTheory-Field-Guide.html with line endings normalised and fails when the
 # source has moved ahead of the live copy. Read the page itself only to check something specific about
 # how it renders, never merely to find out whether it is up to date.
 #
 # HANDOFF. Whoever publishes writes the `handoff` line in the same act, because the next session's
 # beginning read is this file and nothing else. One line, what changed, no ceremony.
 #
-# The published page is a deterministic slice of docs/SPLAT-Field-Guide.html - that file minus the
+# The published page is a deterministic slice of docs/AmberTheory-Field-Guide.html - that file minus the
 # doctype/html/head/body wrapper and the two metas the artifact host supplies - so binding the source
 # binds the page, and no network call is needed to do it.
 #
@@ -48,6 +48,6 @@
 
 published  2026-10-22
 version    69
-source     docs/SPLAT-Field-Guide.html
+source     docs/AmberTheory-Field-Guide.html
 sha256     5440d8d45cde67ed2c24e6facd72119c82d4b0627f5f5db2c03ac38882bf3632
 handoff    Agent-builder section rewritten: SPLAT acts through declared lease steps (egress pin, brokered secret, signed record); platform actions marked roadmap P5, no browser RPA

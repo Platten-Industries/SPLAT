@@ -1,7 +1,7 @@
-"""Async client for the SPLAT MCP substrate (the splat-mcp stdio server).
+"""Async client for the AmberTheory MCP substrate (the ambertheory-mcp stdio server).
 
 The point of this module is inheritance, not transport: every tool call made
-through :class:`SplatSubstrate` executes behind SPLAT's enforcement seam, so a
+through :class:`AmberTheorySubstrate` executes behind AmberTheory's enforcement seam, so a
 Python agent gets the Win32 job-object clamps, the WSL2 eBPF-LSM capability
 leases, the DLP pass, and the SHA-256 chained audit ledger without any of that
 being reimplemented (or trusted) on the Python side.
@@ -20,12 +20,12 @@ from mcp.client.stdio import stdio_client
 
 @dataclass(frozen=True)
 class AuditAnchor:
-    """The ledger chain-head commitment returned with every SPLAT tool result.
+    """The ledger chain-head commitment returned with every AmberTheory tool result.
 
     Each ledger entry's hash covers its predecessor, so this single hash
     commits - transitively - to every ledger entry the call produced. Embed it
     in your checkpoint (LangGraph checkpointer state, LangSmith run metadata)
-    and the checkpoint becomes cryptographically inseparable from SPLAT's
+    and the checkpoint becomes cryptographically inseparable from AmberTheory's
     kernel-side record of what actually executed: an auditor can later resolve
     ``anchor_hash`` to a ledger row and verify the whole chain beneath it.
     """
@@ -41,7 +41,7 @@ class AuditAnchor:
 
 
 @dataclass(frozen=True)
-class SplatToolResult:
+class AmberTheoryToolResult:
     """Primary text payload plus the parsed audit anchor, if the server sent one."""
 
     text: str
@@ -76,13 +76,13 @@ def parse_anchor(item_text: str | None) -> AuditAnchor | None:
     )
 
 
-class SplatSubstrate:
-    """One stdio session to a splat-mcp server, usable as an async context manager.
+class AmberTheorySubstrate:
+    """One stdio session to a ambertheory-mcp server, usable as an async context manager.
 
     Example::
 
-        substrate = SplatSubstrate(
-            command="C:/C_AGENT_BUILDER/dist/App/splat-mcp.exe")
+        substrate = AmberTheorySubstrate(
+            command="C:/C_AGENT_BUILDER/dist/App/ambertheory-mcp.exe")
         async with substrate:
             result = await substrate.call_tool(
                 "run_command", {"command": "/bin/ls"}, trace_id=run_id)
@@ -106,11 +106,11 @@ class SplatSubstrate:
         self._session: ClientSession | None = None
 
     @classmethod
-    def from_dotnet_project(cls, project_dir: str, **kwargs: Any) -> "SplatSubstrate":
-        """Development-mode launcher: ``dotnet run --project <splat-mcp dir>``."""
+    def from_dotnet_project(cls, project_dir: str, **kwargs: Any) -> "AmberTheorySubstrate":
+        """Development-mode launcher: ``dotnet run --project <ambertheory-mcp dir>``."""
         return cls(command="dotnet", args=["run", "--project", project_dir], **kwargs)
 
-    async def __aenter__(self) -> "SplatSubstrate":
+    async def __aenter__(self) -> "AmberTheorySubstrate":
         self._stack = AsyncExitStack()
         read, write = await self._stack.enter_async_context(stdio_client(self._params))
         self._session = await self._stack.enter_async_context(ClientSession(read, write))
@@ -128,14 +128,14 @@ class SplatSubstrate:
         name: str,
         arguments: Mapping[str, Any],
         trace_id: str | None = None,
-    ) -> SplatToolResult:
-        """Call one SPLAT tool, correlating ``trace_id`` into the audit ledger.
+    ) -> AmberTheoryToolResult:
+        """Call one AmberTheory tool, correlating ``trace_id`` into the audit ledger.
 
         The trace id lands in a ledger row (action ``EXTERNAL_TRACE_CORRELATED``)
         written after the tool ran, and the returned anchor commits to that row.
         """
         if self._session is None:
-            raise RuntimeError("SplatSubstrate is not connected; use 'async with substrate:'.")
+            raise RuntimeError("AmberTheorySubstrate is not connected; use 'async with substrate:'.")
 
         args: dict[str, Any] = dict(arguments)
         if trace_id:
@@ -148,7 +148,7 @@ class SplatSubstrate:
         anchor = parse_anchor(texts[-1]) if texts else None
         payload_texts = texts[:-1] if anchor is not None else texts
 
-        return SplatToolResult(
+        return AmberTheoryToolResult(
             text="\n".join(t for t in payload_texts if t),
             anchor=anchor,
             is_error=bool(result.isError),

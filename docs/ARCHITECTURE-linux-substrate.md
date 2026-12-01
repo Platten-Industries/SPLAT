@@ -1,4 +1,4 @@
-<!-- Companion to ARCHITECTURE.md. Covers native/splat-agent (the daemon and its BPF program),
+<!-- Companion to ARCHITECTURE.md. Covers native/ambertheory-agent (the daemon and its BPF program),
      native/splat-canary (the standalone proof) and MissionController.Infrastructure.Linux (the
      Windows-side bridge). Read out of the tree at 0027e57 on 2026-09-10; the daemon section
      re-read at 965366b on 2026-09-20, when SCHEMA.md and RUNBOOK.md were added. What a lease enforces,
@@ -10,15 +10,15 @@
 A **lease** is a per-cgroup grant: these executables, not these files, these IPv4 endpoints, this
 much CPU, memory and PIDs, for this many seconds. The kernel enforces the first three through
 BPF-LSM hooks; the daemon enforces the rest.
-[`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md) is the authoritative list of
+[`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md) is the authoritative list of
 what is enforced, what is refused and what is not policed — read it before relying on anything
 below. [SCHEMA.md](SCHEMA.md) has the frames and the byte layouts; [RUNBOOK.md](RUNBOOK.md) has
 what a kernel and a guest need, and how the daemon is installed.
 
 **Status.** The program is proven in operation on a stock WSL2 kernel — standalone, and through the
 daemon under root — with evidence bound to the source it ran. The last hop, an agent's request
-travelling from `splat-mcp` through the C# bridge into the daemon, is recorded, most recently on 2026-09-15 under protocol 3, in
-[`last-hop-probe.json`](../native/splat-agent/evidence/last-hop-probe.json). **On 2026-09-20 the
+travelling from `ambertheory-mcp` through the C# bridge into the daemon, is recorded, most recently on 2026-09-15 under protocol 3, in
+[`last-hop-probe.json`](../native/ambertheory-agent/evidence/last-hop-probe.json). **On 2026-09-20 the
 daemon's copy of the program changed** — each denial record gained the kernel's clock, a sequence
 number and a drop counter, and the connect hook refuses an address too short to hold one — so the
 daemon and last-hop evidence no longer name the program that ships, and the root probes are pending;
@@ -32,12 +32,12 @@ paragraph disagree, trust the README.
 ```mermaid
 flowchart LR
     subgraph WIN["Windows host"]
-        MCP["splat-mcp<br/>run_command · run_code"] --> EXE["WslLeasedExecutor"]
+        MCP["ambertheory-mcp<br/>run_command · run_code"] --> EXE["WslLeasedExecutor"]
         HC["WslSubstrateHealthChecker"]
     end
     subgraph GUEST["WSL2 guest - stock kernel"]
-        D["splat-agent<br/>root · tokio · libbpf-rs"]
-        CG["cgroup v2<br/>splat_leases/mission_id"]
+        D["ambertheory-agent<br/>root · tokio · libbpf-rs"]
+        CG["cgroup v2<br/>ambertheory_leases/mission_id"]
         MAPS["BPF maps<br/>keyed by cgroup id"]
         W["leased tool<br/>uid 65534"]
         HOOKS["BPF-LSM hooks<br/>exec · open · connect"]
@@ -55,8 +55,8 @@ flowchart LR
 
 ## The kernel program
 
-[`lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c) — CO-RE against a `vmlinux.h`
-generated from the live kernel's BTF, compiled by [`build.rs`](../native/splat-agent/build.rs) into
+[`lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c) — CO-RE against a `vmlinux.h`
+generated from the live kernel's BTF, compiled by [`build.rs`](../native/ambertheory-agent/build.rs) into
 a libbpf-rs skeleton.
 
 | Map | Key | Meaning |
@@ -83,7 +83,7 @@ Three properties are load-bearing:
   is the device number: `stat()` in userspace reports glibc's `st_dev`, while the kernel keys on
   `inode->i_sb->s_dev`, packed as `(major << 20) | minor`. A mismatch fails asymmetrically —
   *closed* for exec, which is loud, and *open* for protected files, which is silent.
-  [`lease.rs`](../native/splat-agent/src/lease.rs) converts (`kernel_dev_from_st_dev`) and asserts
+  [`lease.rs`](../native/ambertheory-agent/src/lease.rs) converts (`kernel_dev_from_st_dev`) and asserts
   at compile time that the Rust key layouts match the C structs.
 - **An earlier LSM's denial is never turned into an allow.** Each hook returns an existing
   non-zero verdict unchanged.
@@ -99,14 +99,14 @@ time; the daemon's copy is the one that ships.
 
 ## The daemon
 
-[`main.rs`](../native/splat-agent/src/main.rs) — tokio and libbpf-rs, reading one JSON request per
+[`main.rs`](../native/ambertheory-agent/src/main.rs) — tokio and libbpf-rs, reading one JSON request per
 line from a TCP socket.
 
 **Startup, in order.** Load and attach the skeleton, start the ring-buffer drain, and duplicate the
 four map descriptors. If any of that failed and `--mock-bpf` was not passed, the daemon **exits**
 rather than serve work it cannot contain. Then it loads or creates the auth token — root-owned,
 0600, and refuses to start without one — refuses a workload uid or gid of 0, and ends any
-`splat_leases/mission_*` cgroup a previous daemon left behind: those workloads have run unpoliced
+`ambertheory_leases/mission_*` cgroup a previous daemon left behind: those workloads have run unpoliced
 since that daemon's maps died with it, nothing can re-police them, and a tree that will not drain
 is a reason to exit rather than serve beside it. It installs a SIGTERM handler that does the same
 for every live lease before exiting, starts the expiry reaper, and binds, loopback by default.
@@ -144,7 +144,7 @@ reproduced against `WslLeasedExecutor`; `WslAgentSessionTests` now refuses the p
    path component is refused here too.
 3. Resolve the clamps. A request may lower the daemon-wide ceilings (`MAX_MEMORY_BYTES_CEILING`,
    `MAX_CPU_PERCENT_CEILING`, `MAX_PIDS_CEILING`), never raise them.
-4. Create `splat_leases/mission_<id>`, delegate the controllers to it, write `memory.max`,
+4. Create `ambertheory_leases/mission_<id>`, delegate the controllers to it, write `memory.max`,
    `cpu.max` and `pids.max`, and **read them back**. A clamp that did not take refuses the request.
 5. Build the lease. Egress addresses and ports come from the request, and an explicit empty list
    means nothing is permitted. Protected paths are the daemon's own defaults **unioned** with the
@@ -156,8 +156,8 @@ reproduced against `WslLeasedExecutor`; `WslAgentSessionTests` now refuses the p
 6. Refuse a lease that does not permit its own command.
 7. Register the lease: resolve each path to an inode, write every map entry, and roll back the
    partial writes on failure.
-8. Prepare the jail's root under `/run/splat/roots/mission_<id>`
-   ([`jail.rs`](../native/splat-agent/src/jail.rs)): the skeleton of empty directories and the
+8. Prepare the jail's root under `/run/ambertheory/roots/mission_<id>`
+   ([`jail.rs`](../native/ambertheory-agent/src/jail.rs)): the skeleton of empty directories and the
    `CString` paths the child will need, built here in the parent where allocating is allowed. A
    root that cannot be prepared refuses the request.
 9. Spawn. In `pre_exec` — async-signal-safe code in the forked child of a multithreaded process —
@@ -187,25 +187,25 @@ it returns `bpfLsmActive`, `cgroupV2Active`, `overlayFsSupported`, `kernelVersio
 daemon would run work it cannot contain. `enforcing` is the field to gate on: reachable is not
 enforcing.
 
-Supporting modules: [`auth.rs`](../native/splat-agent/src/auth.rs) — the token's lifecycle, and a
+Supporting modules: [`auth.rs`](../native/ambertheory-agent/src/auth.rs) — the token's lifecycle, and a
 precise account of what a shared secret does and does not stop;
-[`cgroup.rs`](../native/splat-agent/src/cgroup.rs) — provisioning, read-back and `kill_tree`;
-[`violation.rs`](../native/splat-agent/src/violation.rs) — decoding ring-buffer events;
-[`cow.rs`](../native/splat-agent/src/cow.rs) — overlay mount code, parked until the workload has its
+[`cgroup.rs`](../native/ambertheory-agent/src/cgroup.rs) — provisioning, read-back and `kill_tree`;
+[`violation.rs`](../native/ambertheory-agent/src/violation.rs) — decoding ring-buffer events;
+[`cow.rs`](../native/ambertheory-agent/src/cow.rs) — overlay mount code, parked until the workload has its
 own mount namespace.
 
 ## The bridge, on Windows
 
 [`MissionController.Infrastructure.Linux`](../src/MissionController.Infrastructure.Linux) is
-referenced by `splat-mcp` and the tests. The console does not reference it.
+referenced by `ambertheory-mcp` and the tests. The console does not reference it.
 
 - **[`WslLeasedExecutor`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs)**
   (`ILeasedExecutor`). Connects to the port, and only when the connection is refused runs
-  `systemctl start splat-agent` as root through `wsl.exe` — the unit `splat-mcp provision` installs —
+  `systemctl start ambertheory-agent` as root through `wsl.exe` — the unit `ambertheory-mcp provision` installs —
   then waits up to 30 seconds for it to listen; a service that is not installed is refused by name,
-  pointing at `splat-mcp provision --apply`. It never launches a daemon binary itself. Takes the token
-  from an explicit argument, then `SPLAT_AGENT_TOKEN`, then
-  `wsl.exe -u root -e /bin/cat /etc/splat/agent.token`, under a 15-second budget of its own, and
+  pointing at `ambertheory-mcp provision --apply`. It never launches a daemon binary itself. Takes the token
+  from an explicit argument, then `AMBERTHEORY_AGENT_TOKEN`, then
+  `wsl.exe -u root -e /bin/cat /etc/ambertheory/agent.token`, under a 15-second budget of its own, and
   caches it; the lease's clock starts only when the request is sent.
   Opens a protocol 3 session through
   [`WslAgentSession`](../src/MissionController.Infrastructure.Linux/WslAgentSession.cs): whatever
@@ -224,13 +224,13 @@ referenced by `splat-mcp` and the tests. The console does not reference it.
   below; for such a template the allow-list is the one guest path the tool names, no shell added.
   `run_command` still authors its own lease inline.
 - **[`LinuxLeaseSubstrate`](../src/MissionController.Infrastructure.Linux/LinuxLeaseSubstrate.cs)**
-  (`IMissionSubstrateSelector`). The route by which SPLAT's own specialists reach the lease. The
+  (`IMissionSubstrateSelector`). The route by which AmberTheory's own specialists reach the lease. The
   mission engine asks it for every template; one whose tool names `ToolSubstrate.LinuxLease` gets a
   jail, a job and a launcher that are one lease: the workspace the daemon makes for the mission, the
   cgroup it clamps, and one `EXECUTE_TOOL` compiled from the template. What the daemon reports in its
   `LEASE` and `EXIT` frames - the cgroup and the clamps its controllers took, whether it is enforcing,
   the jail, the workspace and its removal, the workload's uid - becomes the mission's applied controls
-  and kernel-held limits, read back rather than requested. Composed by the console and `splat-mcp`
+  and kernel-held limits, read back rather than requested. Composed by the console and `ambertheory-mcp`
   alike, so the same engine runs a mission on either substrate.
 - **[`WslSubstrateHealthChecker`](../src/MissionController.Infrastructure.Linux/WslSubstrateHealthChecker.cs)**.
   A `.wslconfig` heuristic plus `HEALTH_CHECK`, asked inside a protocol 3 session, so an answer is believed only from something that proved it holds the token. Its `Enforcing` field is the one to trust.
@@ -245,24 +245,24 @@ clamps lowered to what the engine configured, the duration from the tool's timeo
 the daemon makes under its missions root and removes at the end. Nothing in that lease comes from a
 caller; the template is catalog code, and the ceiling in the guest still bounds all of it.
 
-The other route is `splat-mcp`'s `run_command`, and `run_code`, which wraps it. The handler builds
+The other route is `ambertheory-mcp`'s `run_command`, and `run_code`, which wraps it. The handler builds
 the `LeaseSpec` inline, in `McpServerHandler.ExecuteRunCommandAsync`
-([source](../src/splat-mcp/McpServerHandler.cs)):
+([source](../src/ambertheory-mcp/McpServerHandler.cs)):
 
 | Lease field | Comes from |
 | --- | --- |
 | Exec allow-list | **The server** — pinned to the requested command and nothing else, so a request cannot authorize a second binary |
 | Protected files | Fixed — `/etc/shadow`, `/etc/sudoers` — and unioned with the daemon's defaults |
-| Network on or off, allowed IPv4 addresses | **The operator** — the endpoints given to `splat-mcp --egress`. The caller may request a subset with `allowNetwork` and `allowedEgressIps`; asking outside the policy, asking with no policy, or naming addresses without `allowNetwork` is refused before any lease is requested |
+| Network on or off, allowed IPv4 addresses | **The operator** — the endpoints given to `ambertheory-mcp --egress`. The caller may request a subset with `allowNetwork` and `allowedEgressIps`; asking outside the policy, asking with no policy, or naming addresses without `allowNetwork` is refused before any lease is requested |
 | Ports | **The operator** — only the ports the policy approves for every granted address, because the kernel installs addresses × ports |
 | Duration | The caller's `timeoutSeconds`, clamped to 5–300 |
 | Clamps | Fixed in the handler; the daemon can only lower them |
-| The ceiling on all of the above | **The operator, in the guest** — `/etc/splat/policy.json`, written by `splat-mcp provision --apply [--egress ...]` and read by the daemon at startup. Whatever the request and the MCP host agreed, the daemon refuses anything outside it, so a token that leaked buys at most what the file allows |
+| The ceiling on all of the above | **The operator, in the guest** — `/etc/ambertheory/policy.json`, written by `ambertheory-mcp provision --apply [--egress ...]` and read by the daemon at startup. Whatever the request and the MCP host agreed, the daemon refuses anything outside it, so a token that leaked buys at most what the file allows |
 
 The network half used to be written by the agent that asked for it: its addresses as sent, loopback
 when it named none, 80 and 443 for all of them. [`McpEgressPolicy`](../src/MissionController.Host/McpEgressPolicy.cs)
-is the check that replaced that. It runs in the MCP host, so a refusal from it is SPLAT's policy and
-is labelled `[SPLAT POLICY]`, never reported as a kernel denial, and ledgered as
+is the check that replaced that. It runs in the MCP host, so a refusal from it is AmberTheory's policy and
+is labelled `[AMBERTHEORY POLICY]`, never reported as a kernel denial, and ledgered as
 `EGRESS_REQUEST_REFUSED`.
 
 ## The transport's trust boundary
@@ -280,7 +280,7 @@ cannot produce the proof the caller checks before sending anything more. That do
 **Windows** process running as the same user, which can read the token exactly as the bridge does. No
 transport tells the daemon which Windows process is asking, and a process running as you can already
 do everything you can; so since 2026-09-21 the answer is to bound what the token buys: a root-owned
-ceiling in the guest ([`ceiling.rs`](../native/splat-agent/src/ceiling.rs)) that every request is
+ceiling in the guest ([`ceiling.rs`](../native/ambertheory-agent/src/ceiling.rs)) that every request is
 intersected with, written by `provision` where nothing on the Windows side can reach around it.
 
 ## Evidence, and how it is re-run
@@ -288,19 +288,19 @@ intersected with, written by `provision` where nothing on the Windows side can r
 | File | Proves | Held to its source by the suite |
 | --- | --- | --- |
 | [`canary-6.18.33.2-microsoft-standard-WSL2.json`](../native/splat-canary/evidence/canary-6.18.33.2-microsoft-standard-WSL2.json) | Standalone: a permitted connect succeeds while exec, open and connect outside the lease return `-EPERM` | Yes — the canary's BPF source |
-| [`daemon-probe.json`](../native/splat-agent/evidence/daemon-probe.json) | Through the daemon, under root: every row of SUPPORTED_POLICY's two enforced tables | Yes — the daemon's BPF source, plus two result fields re-checked |
-| [`last-hop-probe.json`](../native/splat-agent/evidence/last-hop-probe.json) | The whole road: a `run_command` from an MCP client, through `splat-mcp` and the bridge, refused in the kernel — with the permitted command and the permitted endpoint as controls | Yes — the daemon's BPF source, plus four result fields re-checked |
-| [`fail-closed-probe.json`](../native/splat-agent/evidence/fail-closed-probe.json) | The daemon refuses to run without live enforcement | No |
-| [`peer-auth-probe.json`](../native/splat-agent/evidence/peer-auth-probe.json) | An unauthenticated caller cannot execute | No |
-| [`wire-contract-probe.json`](../native/splat-agent/evidence/wire-contract-probe.json) | Arguments survive the wire byte for byte | No |
+| [`daemon-probe.json`](../native/ambertheory-agent/evidence/daemon-probe.json) | Through the daemon, under root: every row of SUPPORTED_POLICY's two enforced tables | Yes — the daemon's BPF source, plus two result fields re-checked |
+| [`last-hop-probe.json`](../native/ambertheory-agent/evidence/last-hop-probe.json) | The whole road: a `run_command` from an MCP client, through `ambertheory-mcp` and the bridge, refused in the kernel — with the permitted command and the permitted endpoint as controls | Yes — the daemon's BPF source, plus four result fields re-checked |
+| [`fail-closed-probe.json`](../native/ambertheory-agent/evidence/fail-closed-probe.json) | The daemon refuses to run without live enforcement | No |
+| [`peer-auth-probe.json`](../native/ambertheory-agent/evidence/peer-auth-probe.json) | An unauthenticated caller cannot execute | No |
+| [`wire-contract-probe.json`](../native/ambertheory-agent/evidence/wire-contract-probe.json) | Arguments survive the wire byte for byte | No |
 
 `DocumentationDriftTests` holds the README to the first two in both directions, and stops accepting
 either when the BPF source it names changes. So **editing either copy of `lease_lsm.bpf.c` fails
 the build until the matching run is recorded again.** Re-running needs root, and `sudo` prompts, so
 it is a human step: the canary with [`run-canary.sh`](../native/splat-canary/run-canary.sh) after
 [`preflight.sh`](../native/splat-canary/preflight.sh); the daemon with
-[`run-daemon.sh`](../native/splat-agent/run-daemon.sh) in one terminal and
-[`probe-daemon.sh`](../native/splat-agent/probe-daemon.sh) in another.
+[`run-daemon.sh`](../native/ambertheory-agent/run-daemon.sh) in one terminal and
+[`probe-daemon.sh`](../native/ambertheory-agent/probe-daemon.sh) in another.
 [RUNBOOK-human-steps.md](RUNBOOK-human-steps.md) has the procedure and what a correct run looks
 like.
 

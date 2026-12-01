@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // Separate the HTTP boundary from process startup so the real handler can be exercised without
 // opening a listening socket. This is the exact handler registered with Kestrel, not a test shim.

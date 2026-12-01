@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public static class McpProtocolVersion
 {
@@ -87,13 +87,13 @@ public class McpInitializeResult
     [JsonPropertyName("serverInfo")]
     public McpImplementation ServerInfo { get; set; } = new()
     {
-        Name = "splat-mcp",
+        Name = "ambertheory-mcp",
         Version = "1.0.0"
     };
 
     [JsonPropertyName("instructions")]
     public string? Instructions { get; set; } =
-        "SPLAT: Kernel-Sandboxed Execution & Audit Trust Layer. " +
+        "AmberTheory: Kernel-Sandboxed Execution & Audit Trust Layer. " +
         "All commands, scripts, and file access execute under ephemeral capability leases enforced by BPF-LSM and cgroups.";
 }
 

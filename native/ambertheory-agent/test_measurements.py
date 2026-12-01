@@ -74,7 +74,7 @@ class ForwarderLag(unittest.TestCase):
         self.assertIn(stress.LAG_SOURCE, source, "main.rs no longer logs forwarder lag in these words")
         # Rendered as tracing writes it to a file: a timestamp, a coloured level, the target.
         rendered = stress.LAG_SOURCE.replace("{target_cgid}", "41872").replace("{missed}", "1903")
-        line = "2026-11-19T17:24:35.123456Z \x1b[33m WARN\x1b[0m splat_agent: " + rendered + "\n"
+        line = "2026-11-19T17:24:35.123456Z \x1b[33m WARN\x1b[0m ambertheory_agent: " + rendered + "\n"
         self.assertEqual(stress.lag_by_lease(line), {41872: 1903})
 
     def test_a_lease_that_lagged_twice_is_summed_and_others_are_kept_apart(self):
@@ -203,7 +203,7 @@ class Bookkeeping(unittest.TestCase):
                     "samples": [{"attempts": attempts, "denied": attempts, "other": 0, "elapsedSeconds": 2.0}]}
         # A storm: 100,000 refusals, 60,000 with no room in the ring, 25,000 skipped by its forwarder,
         # 10,000 delivered, and so 5,000 that had not arrived when its exit stopped waiting.
-        self.assertIn("splat_open_storm", program)
+        self.assertIn("ambertheory_open_storm", program)
         with self.lock:
             self.counted += 100_000
             self.dropped += 60_000
@@ -261,7 +261,7 @@ class Bookkeeping(unittest.TestCase):
         json.dumps(self.proof.observations)  # what the evidence file would hold
 
 
-@unittest.skipUnless(os.environ.get("SPLAT_TEST_DAEMON"), "set SPLAT_TEST_DAEMON to a built splat-agent to drive leases under --mock-bpf")
+@unittest.skipUnless(os.environ.get("AMBERTHEORY_TEST_DAEMON"), "set AMBERTHEORY_TEST_DAEMON to a built ambertheory-agent to drive leases under --mock-bpf")
 class AgainstAMockDaemon(unittest.TestCase):
     """The fault probe's lease driver against a real daemon that enforces nothing: unprivileged,
     --mock-bpf, under the installed ceiling. What a lease's frames look like, and what a caller is
@@ -282,9 +282,9 @@ class AgainstAMockDaemon(unittest.TestCase):
         self.log = open(root / "daemon.log", "w+b")
         self.addCleanup(self.log.close)
         self.daemon = subprocess.Popen(
-            [os.environ["SPLAT_TEST_DAEMON"], "--mock-bpf", "--listen", f"127.0.0.1:{port}", "--auth-token-file", str(root / "token"),
+            [os.environ["AMBERTHEORY_TEST_DAEMON"], "--mock-bpf", "--listen", f"127.0.0.1:{port}", "--auth-token-file", str(root / "token"),
              "--outcome-key-file", str(root / "outcome.key"), "--receipt-root", str(root / "receipts"),
-             "--policy-file", "/etc/splat/policy.json", "--missions-root", str(root / "missions")],
+             "--policy-file", "/etc/ambertheory/policy.json", "--missions-root", str(root / "missions")],
             stdout=self.log, stderr=subprocess.STDOUT)
         self.addCleanup(lambda: (self.daemon.kill(), self.daemon.wait()))
         for _ in range(100):
@@ -327,14 +327,14 @@ class DaemonSource(unittest.TestCase):
     """Where the probes take something from the daemon's source rather than repeat it."""
 
     def test_the_runner_expects_the_links_pinning_rs_pins(self):
-        pinned = set(re.findall(r'\("(splat_\w+)", &mut skel\.links\.', (HERE / "src" / "pinning.rs").read_text()))
+        pinned = set(re.findall(r'\("(ambertheory_\w+)", &mut skel\.links\.', (HERE / "src" / "pinning.rs").read_text()))
         self.assertTrue(pinned, "pinning.rs no longer names its links the way this test reads them")
         self.assertEqual(runner.tree_links(), {"link_" + name for name in pinned})
 
     def test_the_runner_writes_a_ceiling_the_daemon_can_read(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            proof = runner.Proof(types.SimpleNamespace(daemon=Path("/nonexistent/splat-agent")), root)
+            proof = runner.Proof(types.SimpleNamespace(daemon=Path("/nonexistent/ambertheory-agent")), root)
             proof.log.close()
             written = json.loads(proof.policy.read_text())
             self.assertEqual(proof.command[proof.command.index("--policy-file") + 1], str(proof.policy))

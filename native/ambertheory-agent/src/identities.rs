@@ -159,7 +159,7 @@ mod tests {
 
     #[test]
     fn a_range_inside_a_subordinate_block_is_refused() {
-        let file = std::env::temp_dir().join(format!("splat_subuid_{}", std::process::id()));
+        let file = std::env::temp_dir().join(format!("ambertheory_subuid_{}", std::process::id()));
         std::fs::write(&file, "alice:100000:65536\nbob:165536:65536\n").unwrap();
         let files = [file.as_path(), Path::new("/nonexistent/subgid")];
         assert!(overlaps_subordinate_ids(200_000, 256, &files).unwrap(), "the old default sat in bob's block");

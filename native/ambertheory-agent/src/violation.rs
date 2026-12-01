@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn the_hook_words_the_daemon_asks_for_are_the_ones_the_program_reports() {
         let source = include_str!("bpf/lease_lsm.bpf.c");
-        let body = source.split("enum splat_hook {").nth(1).and_then(|rest| rest.split('}').next()).expect("enum splat_hook");
+        let body = source.split("enum ambertheory_hook {").nth(1).and_then(|rest| rest.split('}').next()).expect("enum ambertheory_hook");
         let value_of = |name: &str| -> u32 {
             let rest = body.split(&format!("{name} =")).nth(1).unwrap_or_else(|| panic!("{name} is not in the enum"));
             rest.trim_start().split(',').next().unwrap().trim().parse().unwrap()

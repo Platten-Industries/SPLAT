@@ -1,10 +1,10 @@
 # workbench_builder/css.py
-# Full responsive cyber-range CSS for SPLAT Learning Workbench
+# Full responsive cyber-range CSS for AmberTheory Learning Workbench
 
 def get_css():
     return """
 /* ==========================================================================
-   SPLAT KERNEL WORKBENCH & ADVANCED SYSTEMS LAB SUITE
+   AMBERTHEORY KERNEL WORKBENCH & ADVANCED SYSTEMS LAB SUITE
    CYBER-RANGE DARK TERMINAL DESIGN SYSTEM
    ========================================================================== */
 :root {

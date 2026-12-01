@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // The guest protocol is byte-defined, not Environment.NewLine-defined. In particular, a
 // Windows StreamWriter.WriteLine used to send CRLF, which the Linux command parser rejected.

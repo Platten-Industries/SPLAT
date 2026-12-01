@@ -26,7 +26,7 @@
 #include <unistd.h>
 
 // Mirrored field for field by `Batch` and `Target` in probe-overhead.py.
-struct splat_batch {
+struct ambertheory_batch {
     uint64_t iterations; // completed
     uint64_t wall_ns;
     uint64_t cpu_ns;
@@ -35,7 +35,7 @@ struct splat_batch {
     int32_t last_errno;  // of the last unexpected call; 0 when it succeeded where a refusal was due
 };
 
-struct splat_target {
+struct ambertheory_target {
     const char *path;     // stat, pread, open, exec
     uint32_t ipv4;        // network byte order
     uint16_t port;        // network byte order
@@ -43,10 +43,10 @@ struct splat_target {
     int32_t expect_errno; // 0: every call must succeed. Otherwise every call must fail with this.
 };
 
-enum splat_op {
+enum ambertheory_op {
     OP_NULL = 0,        // getppid: enters and leaves the kernel, crosses no LSM hook
-    OP_STAT,            // a path walk with no SPLAT hook on it
-    OP_PREAD,           // one byte from an open file: no SPLAT hook
+    OP_STAT,            // a path walk with no AmberTheory hook on it
+    OP_PREAD,           // one byte from an open file: no AmberTheory hook
     OP_OPEN,            // open + close: file_open
     OP_SOCKET_UDP,      // socket + close: socket_create
     OP_SOCKETPAIR_UNIX, // socketpair + two closes: socket_create, twice
@@ -62,7 +62,7 @@ enum splat_op {
 };
 
 struct context {
-    const struct splat_target *target;
+    const struct ambertheory_target *target;
     struct sockaddr_in address;
     int fd, peer;
     pid_t self;
@@ -233,7 +233,7 @@ static int prepare(int op, struct context *c) {
 
 // Runs `iterations` calls of `op` and fills `result`. Returns 0, or -1 for an operation or a target
 // that does not exist; a set-up that fails is reported in result->setup_errno.
-int splat_measure(int op, const struct splat_target *target, uint64_t iterations, struct splat_batch *result) {
+int ambertheory_measure(int op, const struct ambertheory_target *target, uint64_t iterations, struct ambertheory_batch *result) {
     memset(result, 0, sizeof(*result));
     if (op < 0 || op >= OP_COUNT || target == NULL) return -1;
     struct context c = {.target = target};
@@ -266,7 +266,7 @@ int splat_measure(int op, const struct splat_target *target, uint64_t iterations
 //
 // Each padding instruction loads an argument word. A filter that reads only the call number is one
 // the kernel proves constant and then never runs (the action cache), and would cost nothing.
-int splat_add_allow_filters(unsigned filters, unsigned padding) {
+int ambertheory_add_allow_filters(unsigned filters, unsigned padding) {
     if (padding > 4000) return EINVAL;
     struct sock_filter program[4001];
     for (unsigned i = 0; i < padding; i++)
@@ -279,4 +279,4 @@ int splat_add_allow_filters(unsigned filters, unsigned padding) {
     return 0;
 }
 
-int splat_operation_count(void) { return OP_COUNT; }
+int ambertheory_operation_count(void) { return OP_COUNT; }

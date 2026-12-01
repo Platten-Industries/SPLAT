@@ -1,17 +1,17 @@
 # Agent app profiles
 
-SPLAT contains the work an agent sends through it: `run_command`, `run_code` and the templates. It
+AmberTheory contains the work an agent sends through it: `run_command`, `run_code` and the templates. It
 contains nothing the agent app does with its **own** tools. An agent app that still has a built-in
-shell or web fetch can run a command or reach a site without SPLAT seeing it, and no lease, proxy
+shell or web fetch can run a command or reach a site without AmberTheory seeing it, and no lease, proxy
 or receipt covers that.
 
 A profile here is a settings file for one agent app that turns those built-in tools off, so the
-SPLAT MCP tools are the only way left to run something or fetch something.
+AmberTheory MCP tools are the only way left to run something or fetch something.
 
 **A profile is configuration of someone else's program. It is not enforcement.**
-- SPLAT cannot tell whether it is installed, and no SPLAT receipt says anything about it.
+- AmberTheory cannot tell whether it is installed, and no AmberTheory receipt says anything about it.
 - It holds only as well as the agent app honours its own settings.
-- An MCP server other than SPLAT that offers a shell or a fetch tool is not covered by it.
+- An MCP server other than AmberTheory that offers a shell or a fetch tool is not covered by it.
 
 ## Claude Code
 
@@ -37,7 +37,7 @@ replacing the file.
 
 To check it took effect, start Claude Code, run `/permissions`, and confirm the four tools are
 listed as denied. Then ask it to run a shell command: it should have no tool to do that with other
-than SPLAT's.
+than AmberTheory's.
 
 **Not measured here.** The paths and key names above are Claude Code's documented ones as of
 2026-11. Nothing in this repository runs Claude Code against this file, so check it on the

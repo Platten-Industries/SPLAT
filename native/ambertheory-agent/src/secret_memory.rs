@@ -60,7 +60,7 @@ impl SecretBytes {
     }
 
     pub fn stdin_file(&self) -> io::Result<(File, LockedInput)> {
-        let fd = unsafe { libc::memfd_create(c"splat-step-input".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
+        let fd = unsafe { libc::memfd_create(c"ambertheory-step-input".as_ptr(), libc::MFD_CLOEXEC | libc::MFD_ALLOW_SEALING) };
         if fd < 0 { return Err(io::Error::last_os_error()); }
         let mut file = unsafe { File::from_raw_fd(fd) };
         // The inherited descriptor remains readable, but a workload cannot reopen it through

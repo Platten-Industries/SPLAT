@@ -6,7 +6,7 @@ using MissionController.Infrastructure.Windows.Jails;
 using MissionController.Infrastructure.Windows.Process;
 using MissionController.Infrastructure.Windows.Security;
 
-namespace SplatBench;
+namespace AmberTheoryBench;
 
 /// <summary>
 /// Measures the wall-clock latency the governed Windows launch path ADDS, by running the same
@@ -173,7 +173,7 @@ internal static class Program
     /// </summary>
     private static async Task<double> BareIterationAsync()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "splat_bench_bare_" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "ambertheory_bench_bare_" + Guid.NewGuid().ToString("N"));
 
         var sw = Stopwatch.StartNew();
         Directory.CreateDirectory(dir);

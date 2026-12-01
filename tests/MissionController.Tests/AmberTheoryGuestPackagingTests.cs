@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace MissionController.Tests;
 
-public sealed class SplatGuestPackagingTests
+public sealed class AmberTheoryGuestPackagingTests
 {
     [Theory]
     [InlineData("Valid")]
@@ -25,7 +25,7 @@ public sealed class SplatGuestPackagingTests
         // cases for a reason unrelated to packaging; without the variable it composes its own.
         start.Environment.Remove("PSModulePath");
         foreach (string argument in new[] { "-NoProfile", "-NonInteractive", "-File",
-            Path.Combine(MissionReplayHarness.RepositoryRoot(), "packaging", "test-splat-guest-package.ps1"), "-Case", testCase })
+            Path.Combine(MissionReplayHarness.RepositoryRoot(), "packaging", "test-ambertheory-guest-package.ps1"), "-Case", testCase })
             start.ArgumentList.Add(argument);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         using var process = Process.Start(start) ?? throw new IOException("Packaging test process did not start.");

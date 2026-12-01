@@ -2,7 +2,7 @@
 //
 // Until now the kernel-enforced path had the WEAKEST receipt of anything this product produces. A
 // Windows mission seals MISSION_RUN_FACTS into a chained ledger and exports a bundle a stranger can
-// verify; a Linux lease - the half where the refusals are made by the kernel rather than by SPLAT
+// verify; a Linux lease - the half where the refusals are made by the kernel rather than by AmberTheory
 // asking nicely - reported its outcome over a socket to a host that then wrote down whatever it
 // liked. Nothing the guest said was bound to the guest having said it. That is backwards: the
 // stronger the enforcement, the more the receipt should be worth.
@@ -39,7 +39,7 @@ use tracing::{info, warn};
 /// Where the lease signing key lives unless `--outcome-key` says otherwise. Beside the auth token,
 /// under the same root-owned 0700 directory, for the same reason: an unprivileged process in the
 /// guest that could read either one could impersonate the daemon.
-pub const DEFAULT_KEY_PATH: &str = "/etc/splat/outcome.key";
+pub const DEFAULT_KEY_PATH: &str = "/etc/ambertheory/outcome.key";
 
 /// 2048 rather than 3072 or 4096: the signature rides in every EXIT frame and is verified by a
 /// Python script doing modular exponentiation by hand, on machines that are not this one.
@@ -187,7 +187,7 @@ pub fn canonical_outcome(
     workspace_removed: Option<bool>,
 ) -> String {
     let mut out = String::with_capacity(256);
-    out.push_str("splat-lease-outcome/1");
+    out.push_str("ambertheory-lease-outcome/1");
     field(&mut out, "mission", mission_id);
     field(&mut out, "cgroup", &cgroup_id.to_string());
     field(&mut out, "enforcing", if enforcing { "true" } else { "false" });
@@ -211,7 +211,7 @@ pub fn canonical_outcome(
 }
 
 pub fn bound_outcome(legacy: &str, policy: &str, context: &str, effective: &str, drained: bool, canceled: bool) -> String {
-    let mut text = legacy.replacen("splat-lease-outcome/1", "splat-lease-outcome/2", 1);
+    let mut text = legacy.replacen("ambertheory-lease-outcome/1", "ambertheory-lease-outcome/2", 1);
     field(&mut text, "executionPolicySha256", policy);
     field(&mut text, "executionContext", context);
     field(&mut text, "effectivePolicySha256", effective);
@@ -301,7 +301,7 @@ mod tests {
     fn bound_outcomes_cover_policy_identity_and_confirmed_drain() {
         let base = canonical_outcome("task", 7, true, 200000, -1, Some(0), 0, 0, None, None);
         let receipt = bound_outcome(&base, "filter", "{\"agentId\":\"alice\"}", "effective", true, true);
-        assert!(receipt.starts_with("splat-lease-outcome/2|"));
+        assert!(receipt.starts_with("ambertheory-lease-outcome/2|"));
         assert!(receipt.contains("executionPolicySha256=filter|executionContext={\"agentId\":\"alice\"}"));
         assert!(receipt.ends_with("effectivePolicySha256=effective|workloadDrained=true|cancellationAccepted=true"));
         assert_ne!(receipt, bound_outcome(&base, "other", "{\"agentId\":\"alice\"}", "effective", true, true));
@@ -349,12 +349,12 @@ mod tests {
     #[test]
     fn the_canonical_form_is_fixed_and_escapes_its_separators() {
         let text = canonical_outcome(
-            "m-1", 4021, true, 65534, 0, Some(2), 2, 0, Some("/var/lib/splat/missions/m-1"), Some(true),
+            "m-1", 4021, true, 65534, 0, Some(2), 2, 0, Some("/var/lib/ambertheory/missions/m-1"), Some(true),
         );
         assert_eq!(
             text,
-            "splat-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=0\
-             |counted=2|reported=2|dropped=0|workspace=/var/lib/splat/missions/m-1|workspaceRemoved=true"
+            "ambertheory-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=0\
+             |counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/m-1|workspaceRemoved=true"
         );
 
         // A path holding a separator cannot forge a field boundary.
@@ -371,7 +371,7 @@ mod tests {
         use rsa::pkcs1v15::VerifyingKey;
         use rsa::signature::Verifier;
 
-        let dir = std::env::temp_dir().join(format!("splat-outcome-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory-outcome-{}", std::process::id()));
         let path = dir.join("outcome.key");
         let _ = fs::remove_dir_all(&dir);
 

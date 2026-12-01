@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Produces the one file a stranger downloads: a self-contained splat-mcp.exe that carries the Linux
-    daemon `splat-mcp provision` installs, and its SHA-256.
+    Produces the one file a stranger downloads: a self-contained ambertheory-mcp.exe that carries the Linux
+    daemon `ambertheory-mcp provision` installs, and its SHA-256.
 
 .DESCRIPTION
     Self-contained on purpose. The machine that runs an MCP client is not required to have the .NET
     10 runtime, and the native SQLite the ledger uses is packed inside the executable rather than
-    laid beside it (IncludeNativeLibrariesForSelfExtract in splat-mcp.csproj).
+    laid beside it (IncludeNativeLibrariesForSelfExtract in ambertheory-mcp.csproj).
 
     The daemon is built first, inside WSL, and embedded (roadmap 1.9). Without it, provision builds the
     daemon from a checkout of this repository with cargo, and a stranger has neither. It is linked with
@@ -18,8 +18,8 @@
     its own usage, or one that turns out not to carry its daemon each stop this script with a non-zero
     exit rather than a reassuring log line.
 
-    There is no `dotnet tool` package: PackAsTool refuses a platform TFM (NETSDK1146) and splat-mcp
-    must target net10.0-windows for the Win32 containment primitives. See splat-mcp.csproj.
+    There is no `dotnet tool` package: PackAsTool refuses a platform TFM (NETSDK1146) and ambertheory-mcp
+    must target net10.0-windows for the Win32 containment primitives. See ambertheory-mcp.csproj.
 #>
 [CmdletBinding()]
 param(
@@ -34,9 +34,9 @@ if (-not $OutputDir) { $OutputDir = Join-Path $root 'dist' }
 . "$PSScriptRoot\community-integrity.ps1"
 . "$PSScriptRoot\code-signing.ps1"
 # Resolved before the daemon build, so a broken identity fails in seconds rather than after cargo.
-$signing = Get-SplatSigningProfile
+$signing = Get-AmberTheorySigningProfile
 $buildStartedUtc = [DateTimeOffset]::UtcNow.ToString('o')
-$sourceInputs = @(Get-SplatSourceInventory -Root $root -BuildInputsOnly)
+$sourceInputs = @(Get-AmberTheorySourceInventory -Root $root -BuildInputsOnly)
 
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 if (-not (Test-Path $dotnet)) { $dotnet = (Get-Command dotnet -ErrorAction SilentlyContinue).Source }
@@ -44,16 +44,16 @@ if (-not $dotnet) { Write-Error 'No dotnet found: this machine cannot build the 
 
 # Isolate managed outputs and the embedded daemon from another build in this shared checkout.
 # A fresh directory also makes the single-file check meaningful without deleting prior artifacts.
-$buildRoot = Join-Path $root ('dist\build\splat-mcp-' + [guid]::NewGuid().ToString('N'))
+$buildRoot = Join-Path $root ('dist\build\ambertheory-mcp-' + [guid]::NewGuid().ToString('N'))
 $publishDir = Join-Path $buildRoot 'publish'
-$daemonStage = Join-Path $buildRoot 'splat-agent'
+$daemonStage = Join-Path $buildRoot 'ambertheory-agent'
 
 function Invoke-Guest([string]$script) {
     # Run from a file rather than passed to `sh -c`: Windows PowerShell 5.1 does not escape quotes inside
     # a native argument, so an inline script arrives in the guest cut wherever it quoted. stderr is folded
     # into stdout inside the guest, because 2>&1 on a native command here turns cargo's progress output
     # into terminating errors under ErrorActionPreference Stop.
-    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('splat-publish-' + [guid]::NewGuid().ToString('N') + '.sh')
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('ambertheory-publish-' + [guid]::NewGuid().ToString('N') + '.sh')
     [System.IO.File]::WriteAllText($file, ("exec 2>&1`n" + $script).Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
     try {
         $guestFile = (& wsl.exe -e wslpath -a $file | Out-String).Trim()
@@ -75,14 +75,14 @@ function ConvertTo-GuestPath([string]$windowsPath) {
 Write-Host "[1/6] building the daemon inside WSL, with libelf, zlib and zstd linked in" -ForegroundColor Cyan
 # Build, check and copy out in ONE guest invocation. The guest's /tmp is tmpfs and the distro stops soon
 # after its last process exits, so a binary left there between two wsl.exe calls can simply be gone.
-$guestCrate = ConvertTo-GuestPath (Join-Path $root 'native\splat-agent')
+$guestCrate = ConvertTo-GuestPath (Join-Path $root 'native\ambertheory-agent')
 $guestStage = ConvertTo-GuestPath $daemonStage
 $build = Invoke-Guest (@'
 set -e
 cd '__CRATE__'
 export EXTRA_CFLAGS=-Wno-error CFLAGS=-Wno-error
 # Kept between publishes so the next one is incremental; not /tmp, for the reason above.
-export CARGO_TARGET_DIR="$HOME/.cache/splat-agent-publish"
+export CARGO_TARGET_DIR="$HOME/.cache/ambertheory-agent-publish"
 # libbpf-sys links libelf and zlib statically only from a directory it is told about.
 export LIBBPF_SYS_LIBRARY_PATH="$(pkg-config --variable=libdir libelf)"
 # The distribution's libelf.a references zstd, which libbpf-sys never links. Through RUSTFLAGS rather
@@ -93,9 +93,9 @@ export RUSTFLAGS='-C link-arg=-l:libzstd.a'
 CARGO="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
 # DrvFS/restored checkouts can retain mtimes older than Cargo's cached application. Rebuild the
 # application itself; dependency artifacts remain cached. A source inventory cannot detect stale code.
-"$CARGO" clean --release --package splat-agent
+"$CARGO" clean --release --package ambertheory-agent
 "$CARGO" build --release --features portable
-B="$CARGO_TARGET_DIR/release/splat-agent"
+B="$CARGO_TARGET_DIR/release/ambertheory-agent"
 set +e
 if ldd "$B" | grep -E 'libelf|libz\.so|libzstd'; then exit 5; fi
 "$B" --help > /dev/null || exit 6
@@ -121,8 +121,8 @@ if (-not $floor -or -not $buildId -or -not (Test-Path $daemonStage)) {
     exit 1
 }
 
-Write-Host "[2/6] publishing splat-mcp ($Configuration, $Runtime, self-contained single file, daemon embedded)" -ForegroundColor Cyan
-& $dotnet publish "$root\src\splat-mcp" `
+Write-Host "[2/6] publishing ambertheory-mcp ($Configuration, $Runtime, self-contained single file, daemon embedded)" -ForegroundColor Cyan
+& $dotnet publish "$root\src\ambertheory-mcp" `
     -c $Configuration `
     -r $Runtime `
     --self-contained true `
@@ -131,21 +131,21 @@ Write-Host "[2/6] publishing splat-mcp ($Configuration, $Runtime, self-contained
     -p:PublishSingleFile=true `
     -p:DebugType=none `
     '-p:Company=Platten Industries LLC' `
-    '-p:Product=SPLAT' `
+    '-p:Product=AmberTheory' `
     '-p:Copyright=Copyright (C) 2026 Platten Industries LLC. MIT OR Apache-2.0.' `
     '-p:PackageLicenseExpression=MIT OR Apache-2.0' `
-    "-p:SplatAgentBinary=$daemonStage" `
+    "-p:AmberTheoryAgentBinary=$daemonStage" `
     --nologo
 if ($LASTEXITCODE -ne 0) { Write-Error "publish failed with exit code $LASTEXITCODE"; exit 1 }
 
-$published = Join-Path $publishDir 'splat-mcp.exe'
+$published = Join-Path $publishDir 'ambertheory-mcp.exe'
 if (-not (Test-Path $published)) { Write-Error "publish reported success but produced no $published"; exit 1 }
 # Signed before the checks below, so the executable they start and search is the one that ships, and
 # before the hash, which then covers the signature. Appending one leaves the single-file bundle intact.
-$signer = if ($signing) { Invoke-SplatCodeSigning -Signing $signing -Path $published } else { $null }
+$signer = if ($signing) { Invoke-AmberTheoryCodeSigning -Signing $signing -Path $published } else { $null }
 
 Write-Host "[3/6] checking it is one file and nothing else is required beside it" -ForegroundColor Cyan
-$strays = Get-ChildItem (Split-Path $published) -File | Where-Object { $_.Name -ne 'splat-mcp.exe' }
+$strays = Get-ChildItem (Split-Path $published) -File | Where-Object { $_.Name -ne 'ambertheory-mcp.exe' }
 if ($strays) {
     Write-Error ("the publish left files beside the executable, so it is not self-contained: " +
                  ($strays.Name -join ', '))
@@ -168,19 +168,19 @@ if ($latin1.GetString([System.IO.File]::ReadAllBytes($published)).IndexOf($needl
 }
 
 Write-Host "[6/6] staging the artifact and its hash" -ForegroundColor Cyan
-Assert-SplatSourceInventory -Expected $sourceInputs -Actual @(Get-SplatSourceInventory -Root $root -BuildInputsOnly)
+Assert-AmberTheorySourceInventory -Expected $sourceInputs -Actual @(Get-AmberTheorySourceInventory -Root $root -BuildInputsOnly)
 if (-not (Test-Path $OutputDir)) { New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null }
-$artifact = Join-Path $OutputDir 'splat-mcp.exe'
+$artifact = Join-Path $OutputDir 'ambertheory-mcp.exe'
 Copy-Item $published $artifact -Force
 & "$PSScriptRoot\write-distribution-license.ps1" -Destination $OutputDir
 $hash = (Get-FileHash $artifact -Algorithm SHA256).Hash
-$daemonArtifact = Join-Path $OutputDir 'splat-agent'
+$daemonArtifact = Join-Path $OutputDir 'ambertheory-agent'
 Copy-Item -LiteralPath $daemonStage -Destination $daemonArtifact -Force
 $manifest = [ordered]@{
     schema = 1; buildStartedUtc = $buildStartedUtc; builtUtc = [DateTimeOffset]::UtcNow.ToString('o')
     license = 'MIT OR Apache-2.0'; publisher = 'Platten Industries LLC'
     commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
-    artifact = 'splat-mcp.exe'; sha256 = $hash.ToLowerInvariant()
+    artifact = 'ambertheory-mcp.exe'; sha256 = $hash.ToLowerInvariant()
     signature = if ($signer) { "$($signer.Subject) ($($signer.Thumbprint))" } else { 'UNSIGNED' }
     daemonSha256 = (Get-FileHash -LiteralPath $daemonArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
     daemonBuildId = $buildId; minimumGlibc = $floor; runtime = $Runtime
@@ -192,15 +192,15 @@ $commit = (& git -C $root rev-parse --short HEAD 2>$null)
 # Without a byte order mark: Set-Content -Encoding utf8 in Windows PowerShell 5.1 writes one, and a checksum
 # file whose first bytes are not the hash breaks whatever parses it.
 [System.IO.File]::WriteAllText("$artifact.sha256",
-    "$hash  splat-mcp.exe  built from $commit, carrying splat-agent $buildId (needs glibc $floor or newer in the WSL guest)`n",
+    "$hash  ambertheory-mcp.exe  built from $commit, carrying ambertheory-agent $buildId (needs glibc $floor or newer in the WSL guest)`n",
     (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host ""
 Write-Host "artifact : $artifact  ($([math]::Round((Get-Item $artifact).Length / 1MB, 1)) MB)"
 Write-Host "sha256   : $hash"
 Write-Host "commit   : $commit"
-Write-Host "daemon   : splat-agent, build ID $buildId, needs glibc $floor or newer in the guest"
+Write-Host "daemon   : ambertheory-agent, build ID $buildId, needs glibc $floor or newer in the guest"
 Write-Host ""
-Write-Host "On the target machine, 'splat-mcp provision --apply' installs that daemon - no Rust toolchain"
-Write-Host "and no checkout of this repository - and 'splat-mcp doctor' exits 0 only when a lease there"
+Write-Host "On the target machine, 'ambertheory-mcp provision --apply' installs that daemon - no Rust toolchain"
+Write-Host "and no checkout of this repository - and 'ambertheory-mcp doctor' exits 0 only when a lease there"
 Write-Host "would reach the kernel."

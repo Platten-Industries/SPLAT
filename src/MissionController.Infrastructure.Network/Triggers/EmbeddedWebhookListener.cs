@@ -45,7 +45,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
         // Fail closed by construction. A caller-supplied token wins, then the environment, and
         // failing both the listener mints its own - so there is no configuration in which this
         // endpoint answers an unauthenticated caller.
-        string? configured = apiToken ?? Environment.GetEnvironmentVariable("SPLAT_API_KEY");
+        string? configured = apiToken ?? Environment.GetEnvironmentVariable("AMBERTHEORY_API_KEY");
         _apiToken = string.IsNullOrWhiteSpace(configured)
             ? Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant()
             : configured;
@@ -130,7 +130,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
             // 1. Health check: GET / or GET /health
             if (segments.Length == 0 || (segments.Length == 1 && segments[0].Equals("health", StringComparison.OrdinalIgnoreCase)))
             {
-                await WriteJsonResponseAsync(response, 200, new { status = "healthy", server = "SPLAT Flow Trigger Engine", port = _port });
+                await WriteJsonResponseAsync(response, 200, new { status = "healthy", server = "AmberTheory Flow Trigger Engine", port = _port });
                 return;
             }
 
@@ -191,7 +191,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
 <html>
 <head>
   <meta charset='utf-8'>
-  <title>SPLAT OAuth Handshake</title>
+  <title>AmberTheory OAuth Handshake</title>
   <style>
     body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B1220; color: #F4F7FB; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }}
     .card {{ background: #111B2E; border: 1px solid #263853; border-radius: 8px; padding: 2rem 3rem; text-align: center; max-width: 480px; box-shadow: 0 18px 50px rgba(0,0,0,0.5); }}
@@ -205,9 +205,9 @@ public sealed class EmbeddedWebhookListener : IDisposable
     <h1>{(handled ? "OAuth Handshake Captured" : "OAuth Handshake Refused")}</h1>
     <p>Callback received for <strong>{WebUtility.HtmlEncode(provider)}</strong>.</p>
     <p>{(handled
-        ? "The token has been deposited into the SPLAT Windows DPAPI Credential Vault. You may close this browser window."
-        : "Nothing was vaulted: no handler was waiting for this provider, or the callback did not match the request SPLAT issued. You may close this browser window.")}</p>
-    <div class='badge'>SPLAT Zero-Trust Governance Active</div>
+        ? "The token has been deposited into the AmberTheory Windows DPAPI Credential Vault. You may close this browser window."
+        : "Nothing was vaulted: no handler was waiting for this provider, or the callback did not match the request AmberTheory issued. You may close this browser window.")}</p>
+    <div class='badge'>AmberTheory Zero-Trust Governance Active</div>
   </div>
 </body>
 </html>";
@@ -240,7 +240,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
                         status = "healthy",
                         version = "1.0.0",
                         authenticated = true,
-                        substrate = "SPLAT Zero-Trust Execution Engine",
+                        substrate = "AmberTheory Zero-Trust Execution Engine",
                         platform = Environment.OSVersion.Platform.ToString(),
                         port = _port,
                         timestamp = DateTime.UtcNow
@@ -442,7 +442,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
     /// Gate for every route that can read or run something.
     ///
     /// There is no unauthenticated mode. An earlier version returned true when no token was
-    /// configured, which meant a host that had not set SPLAT_API_KEY - the default - was exactly as
+    /// configured, which meant a host that had not set AMBERTHEORY_API_KEY - the default - was exactly as
     /// open as before the gate existed, while the test asserting a 401 for a wrong token still
     /// passed. <see cref="AuthToken"/> is minted at construction when none is supplied, so "no
     /// token configured" is not a reachable state.
@@ -466,7 +466,7 @@ public sealed class EmbeddedWebhookListener : IDisposable
             return true;
         }
 
-        return TokenMatches(request.Headers["X-SPLAT-API-KEY"] ?? string.Empty);
+        return TokenMatches(request.Headers["X-AMBERTHEORY-API-KEY"] ?? string.Empty);
     }
 
     /// <summary>
@@ -489,8 +489,8 @@ public sealed class EmbeddedWebhookListener : IDisposable
     private static Task WriteUnauthorizedAsync(HttpListenerResponse response) =>
         WriteJsonResponseAsync(response, 401, new
         {
-            error = "Unauthorized: invalid or missing SPLAT API authorization token.",
-            detail = "Supply 'Authorization: Bearer <token>' or 'X-SPLAT-API-KEY: <token>', from EmbeddedWebhookListener.AuthToken."
+            error = "Unauthorized: invalid or missing AmberTheory API authorization token.",
+            detail = "Supply 'Authorization: Bearer <token>' or 'X-AMBERTHEORY-API-KEY: <token>', from EmbeddedWebhookListener.AuthToken."
         });
 
     /// <summary>

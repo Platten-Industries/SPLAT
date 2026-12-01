@@ -29,7 +29,7 @@ static void sampled(struct measurement *result, uint64_t started) {
     result->attempts++;
 }
 
-void splat_open_storm(const char *path, unsigned milliseconds, uint64_t limit,
+void ambertheory_open_storm(const char *path, unsigned milliseconds, uint64_t limit,
                       struct measurement *result) {
     uint64_t started = now_ns(), deadline = started + (uint64_t)milliseconds * 1000000ULL;
     while (result->attempts < limit && now_ns() < deadline) {
@@ -67,7 +67,7 @@ static void exec_once(const char *path, struct measurement *result) {
     sampled(result, before);
 }
 
-void splat_exec_storm(const char *path, unsigned milliseconds, uint64_t limit,
+void ambertheory_exec_storm(const char *path, unsigned milliseconds, uint64_t limit,
                       struct measurement *result) {
     uint64_t started = now_ns(), deadline = started + (uint64_t)milliseconds * 1000000ULL;
     while (result->attempts < limit && now_ns() < deadline) exec_once(path, result);
@@ -90,13 +90,13 @@ static void *swap_inodes(void *value) {
     return NULL;
 }
 
-void splat_inode_race(const char *left, const char *right, unsigned milliseconds,
+void ambertheory_inode_race(const char *left, const char *right, unsigned milliseconds,
                       uint64_t limit, struct measurement *result) {
     struct swap_state state = {.left = left, .right = right};
     atomic_init(&state.stop, 0);
     pthread_t swapper;
     if (pthread_create(&swapper, NULL, swap_inodes, &state) != 0) { result->other++; return; }
-    splat_exec_storm(left, milliseconds, limit, result);
+    ambertheory_exec_storm(left, milliseconds, limit, result);
     atomic_store_explicit(&state.stop, 1, memory_order_relaxed);
     pthread_join(swapper, NULL);
     result->swaps = state.swaps;

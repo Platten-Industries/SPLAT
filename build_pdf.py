@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-SPLAT Master Textbook Compilation Engine
+AmberTheory Master Textbook Compilation Engine
 Compiles the 10-volume curriculum into:
   1. Standalone HTML Web Book: master_textbook_compiled.html
-  2. Publication-Grade Vector PDF: SPLAT_Master_Textbook.pdf (via Headless Chrome/Edge)
+  2. Publication-Grade Vector PDF: AmberTheory_Master_Textbook.pdf (via Headless Chrome/Edge)
 """
 
 import os
@@ -27,7 +27,7 @@ TEXTBOOK_DIR = os.path.join(WORKSPACE_DIR, "textbook")
 if not os.path.exists(TEXTBOOK_DIR):
     TEXTBOOK_DIR = os.path.join(WORKSPACE_DIR, "docs", "textbook")
 HTML_OUT_FILE = os.path.join(WORKSPACE_DIR, "master_textbook_compiled.html")
-PDF_OUT_FILE = os.path.join(WORKSPACE_DIR, "SPLAT_Master_Textbook.pdf")
+PDF_OUT_FILE = os.path.join(WORKSPACE_DIR, "AmberTheory_Master_Textbook.pdf")
 
 VOLUMES = [
     ("Volume 01", "Volume_01_System_Topology_And_Multi_Language_Blueprint.md"),
@@ -56,7 +56,7 @@ def find_browser():
 
 def compile_html():
     print("=" * 70)
-    print(" 🏛️  SPLAT TEXTBOOK COMPILATION ENGINE")
+    print(" 🏛️  AMBERTHEORY TEXTBOOK COMPILATION ENGINE")
     print("=" * 70)
     print("[1/3] Reading and parsing markdown volumes...")
 
@@ -127,7 +127,7 @@ def compile_html():
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SPLAT: Systems Architecture & Kernel Containment — Master Textbook</title>
+    <title>AmberTheory: Systems Architecture & Kernel Containment — Master Textbook</title>
     <style>
         :root {{
             --bg-primary: #121417;
@@ -492,13 +492,13 @@ def compile_html():
 </head>
 <body>
     <nav id="sidebar">
-        <div class="brand-title">🏛️ SPLAT ARCHITECTURE</div>
+        <div class="brand-title">🏛️ AMBERTHEORY ARCHITECTURE</div>
         <div class="brand-subtitle">University Master Textbook</div>
         {toc_html}
     </nav>
     <main id="main-content">
         <header class="cover-page">
-            <h1 class="cover-title">SPLAT: Systems Architecture & Kernel Containment</h1>
+            <h1 class="cover-title">AmberTheory: Systems Architecture & Kernel Containment</h1>
             <div class="cover-subtitle">A Comprehensive University-Grade Treatise on Zero-Trust Agent Execution Substrates</div>
             <div class="cover-meta">
                 <strong>Publisher:</strong> Platten Industries Systems Engineering Group<br>

@@ -301,7 +301,7 @@ fn egress_declaration(parsed: &serde_json::Value) -> std::result::Result<(Vec<St
 }
 
 #[derive(Parser, Debug)]
-#[command(author, version, about = "SPLAT Layer-2 Resident eBPF Daemon")]
+#[command(author, version, about = "AmberTheory Layer-2 Resident eBPF Daemon")]
 struct Args {
     // Loopback by default: this RPC executes leased processes, so it must never be reachable
     // beyond the host<->guest channel. WSL2 localhost-forwarding still reaches a guest 127.0.0.1
@@ -322,7 +322,7 @@ struct Args {
     ///
     /// Created on first run. There is no way to turn authentication off: a daemon that runs
     /// commands as root while treating "opened a loopback socket" as authority is not a sandbox.
-    #[arg(long, default_value = "/etc/splat/agent.token")]
+    #[arg(long, default_value = "/etc/ambertheory/agent.token")]
     auth_token_file: String,
 
     /// Root-owned 0600 RSA key the daemon signs each lease's outcome with (roadmap 2.5).
@@ -335,7 +335,7 @@ struct Args {
     outcome_key_file: String,
 
     /// Private durable cache for recovering signed bound outcomes after transport loss.
-    #[arg(long, default_value = "/var/lib/splat/receipts")]
+    #[arg(long, default_value = "/var/lib/ambertheory/receipts")]
     receipt_root: String,
 
     /// Legacy identity for mock execution; enforcing leases use the reserved per-lease pool.
@@ -464,7 +464,7 @@ fn start_violation_monitor(
     // EINTR - one signal - silently stopped every VIOLATION frame for the rest of the daemon's
     // life while the hooks went on denying: enforcement intact, evidence gone.
     std::thread::Builder::new()
-        .name("splat-violations".into())
+        .name("ambertheory-violations".into())
         .spawn(move || loop {
             match ring.poll(Duration::from_millis(100)) {
                 Ok(()) => {}
@@ -494,7 +494,7 @@ fn research_approved_deadline(mission: &str) -> Result<u64> {
     if mission.is_empty() || mission.len() > 64 || !mission.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
         bail!("invalid research mission identity");
     }
-    let path = Path::new("/etc/splat-842/approvals").join(format!("{mission}.json"));
+    let path = Path::new("/etc/ambertheory-842/approvals").join(format!("{mission}.json"));
     let file = std::fs::OpenOptions::new().read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC | libc::O_NONBLOCK).open(path)?;
     let metadata = file.metadata()?;
@@ -565,7 +565,7 @@ async fn run_admission_gate(gate: &Path, cgroup_id: u64, cgroup_path: &Path, mis
 }
 
 /// See `Args::missions_root`. The bridge's `LinuxLeaseSubstrate` names the same default.
-const DEFAULT_MISSIONS_ROOT: &str = "/var/lib/splat/missions";
+const DEFAULT_MISSIONS_ROOT: &str = "/var/lib/ambertheory/missions";
 
 /// What the daemon can actually observe about its own substrate.
 ///
@@ -777,7 +777,7 @@ async fn main() -> Result<()> {
         return Ok(());
     }
 
-    info!("Starting SPLAT Resident eBPF Containment Daemon on {}", args.listen);
+    info!("Starting AmberTheory Resident eBPF Containment Daemon on {}", args.listen);
     if let Some(gate) = &args.admission_gate {
         warn!("Experimental admission gate {} must approve every lease before its workload starts", gate.display());
         let _ = ADMISSION_GATE.set(gate.clone());
@@ -848,7 +848,7 @@ async fn main() -> Result<()> {
                                 sz: std::mem::size_of::<libbpf_rs::libbpf_sys::bpf_map_create_opts>() as _,
                                 ..Default::default()
                             };
-                            MapHandle::create(libbpf_rs::MapType::Hash, Some("splat_decoy_exe"), real.key_size,
+                            MapHandle::create(libbpf_rs::MapType::Hash, Some("ambertheory_decoy_exe"), real.key_size,
                                               real.value_size, real.max_entries, &opts)
                                 .context("create the research decoy exec map")?
                         } else {
@@ -965,7 +965,7 @@ async fn main() -> Result<()> {
         Ok(None) => {
             error!(
                 "Refusing to start: there is no lease ceiling at {}. Without one the token alone would \
-                 decide what a lease may name. `splat-mcp provision --apply` writes it.",
+                 decide what a lease may name. `ambertheory-mcp provision --apply` writes it.",
                 args.policy_file
             );
             std::process::exit(1);
@@ -1063,7 +1063,7 @@ async fn main() -> Result<()> {
 
     let addr: SocketAddr = args.listen.parse().context("parse listen address")?;
     let listener = TcpListener::bind(addr).await.context("bind TCP listener")?;
-    info!("SPLAT eBPF daemon listening and ready for requests at {addr}");
+    info!("AmberTheory eBPF daemon listening and ready for requests at {addr}");
 
     // One session holds at most one lease, so the session limit is the lease capacity: the number
     // of cgroups the kernel map holds and of private UIDs the pool reserved.
@@ -1252,7 +1252,7 @@ async fn open_session(
     warn!("Refused a connection at its handshake: {refusal}");
     let err_resp = serde_json::json!({
         "type": "STDERR",
-        "data": format!("SPLAT refused the request: {refusal}.\n")
+        "data": format!("AmberTheory refused the request: {refusal}.\n")
     });
     let _ = writer.write_all(format!("{err_resp}\n").as_bytes()).await;
     Ok(None)
@@ -1417,7 +1417,7 @@ async fn handle_client(
         warn!("Refused a session: all {} this daemon holds are in use", identities::LEASE_CAPACITY);
         let _ = out.send(&serde_json::json!({
             "type": "STDERR",
-            "data": "SPLAT refused the session: this daemon is at its session capacity.\n"
+            "data": "AmberTheory refused the session: this daemon is at its session capacity.\n"
         })).await;
         return Ok(());
     };
@@ -1440,7 +1440,7 @@ async fn handle_client(
                 warn!("Closing connection: {e}");
                 let err_resp = serde_json::json!({
                     "type": "STDERR",
-                    "data": format!("SPLAT refused the request: {e}.\n")
+                    "data": format!("AmberTheory refused the request: {e}.\n")
                 });
                 let _ = out.send(&err_resp).await;
                 break;
@@ -1461,7 +1461,7 @@ async fn handle_client(
                 warn!("Closing connection: {reason}");
                 let err_resp = serde_json::json!({
                     "type": "STDERR",
-                    "data": format!("SPLAT refused the request: {reason}.\n")
+                    "data": format!("AmberTheory refused the request: {reason}.\n")
                 });
                 let _ = out.send(&err_resp).await;
                 break;
@@ -1525,7 +1525,7 @@ async fn handle_client(
                     let err_chunk = serde_json::json!({
                         "type": "STDERR",
                         "data": format!(
-                            "SPLAT refused the request: protocol version {protocol_version} is not supported. \
+                            "AmberTheory refused the request: protocol version {protocol_version} is not supported. \
                              This daemon speaks version {PROTOCOL_VERSION}, which requires an explicit argv array.\n")
                     });
                     out.send(&err_chunk).await?;
@@ -1543,7 +1543,7 @@ async fn handle_client(
                         warn!("Rejected an EXECUTE_TOOL with no argv array");
                         let err_chunk = serde_json::json!({
                             "type": "STDERR",
-                            "data": "SPLAT refused the request: argv must be an array of strings. \
+                            "data": "AmberTheory refused the request: argv must be an array of strings. \
                                      A pre-quoted argument string cannot be split back into arguments.\n"
                         });
                         out.send(&err_chunk).await?;
@@ -1561,7 +1561,7 @@ async fn handle_client(
                         let err_chunk = serde_json::json!({
                             "type": "STDERR",
                             "data": format!(
-                                "SPLAT refused the request: this lease declares no {}. A missing field is \
+                                "AmberTheory refused the request: this lease declares no {}. A missing field is \
                                  not a default here - the daemon will not decide what a lease runs, where, \
                                  or under whose name.\n",
                                 missing.join(", nor ")
@@ -1578,7 +1578,7 @@ async fn handle_client(
                 let execution_context = match outcome::validate_context(&parsed, lease_mgr.is_enforcing(), outcome_signer.is_some()) {
                     Ok(context) => context,
                     Err(error) => {
-                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("SPLAT refused execution context: {error}.\n")})).await?;
+                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("AmberTheory refused execution context: {error}.\n")})).await?;
                         out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                         continue;
                     }
@@ -1589,7 +1589,7 @@ async fn handle_client(
                 let execution_policy = match execution_policy::from_request(&parsed, lease_mgr.is_enforcing()) {
                     Ok(policy) => policy.map(Arc::new),
                     Err(error) => {
-                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("SPLAT refused executionPolicy: {error}.\n")})).await?;
+                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("AmberTheory refused executionPolicy: {error}.\n")})).await?;
                         out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                         continue;
                     }
@@ -1598,7 +1598,7 @@ async fn handle_client(
                 let environment = match execution::environment(&parsed) {
                     Ok(environment) => environment,
                     Err(_) => {
-                        out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused the declared environment.\n"})).await?;
+                        out.send(&serde_json::json!({"type":"STDERR", "data":"AmberTheory refused the declared environment.\n"})).await?;
                         out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                         continue;
                     }
@@ -1609,7 +1609,7 @@ async fn handle_client(
                         .and_then(|store| store.reserve(mission_id, context,
                             execution_policy.as_ref().map_or("none", |p| p.sha256.as_str())));
                     if let Err(error) = reserved {
-                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("SPLAT refused bound admission: {error}.\n")})).await?;
+                        out.send(&serde_json::json!({"type":"STDERR", "data":format!("AmberTheory refused bound admission: {error}.\n")})).await?;
                         out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                         continue;
                     }
@@ -1684,7 +1684,7 @@ async fn handle_client(
                     let err_chunk = serde_json::json!({
                         "type": "STDERR",
                         "data": format!(
-                            "SPLAT refused the request: this daemon does not enforce {}. \
+                            "AmberTheory refused the request: this daemon does not enforce {}. \
                              Accepting it would report a containment it does not provide.\n",
                             unsupported.join("; ")
                         )
@@ -1701,7 +1701,7 @@ async fn handle_client(
                 if !ephemeral_workspace {
                     if let Err(reason) = existing_working_directory(work_dir) {
                         error!("Refusing to execute for mission {mission_id}: {reason}");
-                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
+                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("AmberTheory refused the request: {reason}.\n") })).await?;
                         out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
                         line.clear();
                         continue;
@@ -1738,7 +1738,7 @@ async fn handle_client(
                     let err_chunk = serde_json::json!({
                         "type": "STDERR",
                         "data": format!(
-                            "SPLAT refused the request: this lease declares no {}. A missing field is \
+                            "AmberTheory refused the request: this lease declares no {}. A missing field is \
                              not a default here - the daemon will not decide what a lease permits.\n",
                             undeclared.join(", nor ")
                         )
@@ -1759,7 +1759,7 @@ async fn handle_client(
                     Ok(rules) => rules,
                     Err(reason) => {
                         error!("Refusing to execute for mission {mission_id}: malformed egress host declaration");
-                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
+                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("AmberTheory refused the request: {reason}.\n") })).await?;
                         out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
                         line.clear();
                         continue;
@@ -1773,7 +1773,7 @@ async fn handle_client(
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
                                 "data": format!(
-                                    "SPLAT refused the request: {reason}. An entry the kernel cannot \
+                                    "AmberTheory refused the request: {reason}. An entry the kernel cannot \
                                      enforce is refused, not dropped.\n"
                                 )
                             });
@@ -1802,7 +1802,7 @@ async fn handle_client(
                         let err_chunk = serde_json::json!({
                             "type": "STDERR",
                             "data": format!(
-                                "SPLAT refused the request: outside this host's lease ceiling: {reason}. The ceiling \
+                                "AmberTheory refused the request: outside this host's lease ceiling: {reason}. The ceiling \
                                  is the operator's, in the guest, and the token does not raise it.\n"
                             )
                         });
@@ -1823,7 +1823,7 @@ async fn handle_client(
                     if let Err(reason) = lease_ceiling.check_hosts(&egress_host_rules) {
                         error!("Refusing to execute for mission {mission_id}: outside the egress host ceiling: {reason}");
                         let reason = format!("outside this host's lease ceiling: {reason}");
-                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
+                        out.send(&serde_json::json!({ "type": "STDERR", "data": format!("AmberTheory refused the request: {reason}.\n") })).await?;
                         out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
                         line.clear();
                         continue;
@@ -1837,7 +1837,7 @@ async fn handle_client(
                         Err(e) => {
                             error!("Refusing to execute for mission {mission_id}: {e:#}");
                             let reason = format!("the lease's egress proxy could not start ({e})");
-                            out.send(&serde_json::json!({ "type": "STDERR", "data": format!("SPLAT refused the request: {reason}.\n") })).await?;
+                            out.send(&serde_json::json!({ "type": "STDERR", "data": format!("AmberTheory refused the request: {reason}.\n") })).await?;
                             out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1 })).await?;
                             line.clear();
                             continue;
@@ -1863,7 +1863,7 @@ async fn handle_client(
                     match research_approved_deadline(mission_id) {
                         Ok(deadline) => Some(deadline),
                         Err(error) => {
-                            out.send(&serde_json::json!({"type":"STDERR", "data":format!("SPLAT refused research approval: {error}.\n")})).await?;
+                            out.send(&serde_json::json!({"type":"STDERR", "data":format!("AmberTheory refused research approval: {error}.\n")})).await?;
                             out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                             line.clear();
                             continue;
@@ -1880,7 +1880,7 @@ async fn handle_client(
                     match acquired {
                         Ok(secret) => Some(secret),
                         Err(_) => {
-                            out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused the secret grant.\n"})).await?;
+                            out.send(&serde_json::json!({"type":"STDERR", "data":"AmberTheory refused the secret grant.\n"})).await?;
                             out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                             continue;
                         }
@@ -1893,7 +1893,7 @@ async fn handle_client(
                             Ok(identity) => Some(workload::Workload::new(identity,
                                 workspace_recovery.as_ref().expect("enforcing workspace recovery").clone())),
                             Err(_) => {
-                                out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused execution: private lease identity capacity is unavailable.\n"})).await?;
+                                out.send(&serde_json::json!({"type":"STDERR", "data":"AmberTheory refused execution: private lease identity capacity is unavailable.\n"})).await?;
                                 out.send(&serde_json::json!({"type":"EXIT", "exitCode":-1})).await?;
                                 continue;
                             }
@@ -1915,7 +1915,7 @@ async fn handle_client(
                             error!("Refusing to execute for mission {mission_id}: the workspace could not be made: {e:#}");
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
-                                "data": format!("SPLAT refused to execute: the mission's workspace could not be made ({e}).\n")
+                                "data": format!("AmberTheory refused to execute: the mission's workspace could not be made ({e}).\n")
                             });
                             out.send(&err_chunk).await?;
                             let exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -1953,7 +1953,7 @@ async fn handle_client(
                     out.send(&serde_json::json!({
                         "type": "STDERR",
                         // The whole chain: the cause is the last link, and a full disk is one.
-                        "data": format!("SPLAT refused to execute: the mission's workspace could not be recorded for recovery ({e:#}).\n")
+                        "data": format!("AmberTheory refused to execute: the mission's workspace could not be recorded for recovery ({e:#}).\n")
                     })).await?;
                     out.send(&serde_json::json!({ "type": "EXIT", "exitCode": -1, "workspaceRemoved": workspace_removed })).await?;
                     line.clear();
@@ -2007,7 +2007,7 @@ async fn handle_client(
                         let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                         let err_chunk = serde_json::json!({
                             "type": "STDERR",
-                            "data": format!("SPLAT refused to execute: no lease could be provisioned ({e}).\n")
+                            "data": format!("AmberTheory refused to execute: no lease could be provisioned ({e}).\n")
                         });
                         out.send(&err_chunk).await?;
                         let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -2091,7 +2091,7 @@ async fn handle_client(
                     let err_chunk = serde_json::json!({
                         "type": "STDERR",
                         "data": format!(
-                            "SPLAT refused to execute: '{command}' is not in this lease's allowedExecPaths.\n")
+                            "AmberTheory refused to execute: '{command}' is not in this lease's allowedExecPaths.\n")
                     });
                     out.send(&err_chunk).await?;
                     let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -2124,7 +2124,7 @@ async fn handle_client(
                     let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                     let err_chunk = serde_json::json!({
                         "type": "STDERR",
-                        "data": format!("SPLAT refused to execute: the capability lease could not be installed ({e}).\n")
+                        "data": format!("AmberTheory refused to execute: the capability lease could not be installed ({e}).\n")
                     });
                     out.send(&err_chunk).await?;
                     let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -2179,7 +2179,7 @@ async fn handle_client(
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
-                                "data": format!("SPLAT refused to execute: the workload's root could not be prepared ({e}).\n")
+                                "data": format!("AmberTheory refused to execute: the workload's root could not be prepared ({e}).\n")
                             });
                             out.send(&err_chunk).await?;
                             let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -2315,7 +2315,7 @@ async fn handle_client(
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             let err_chunk = serde_json::json!({
                                 "type": "STDERR",
-                                "data": "SPLAT refused to execute: the lease cgroup path could not be used.\n"
+                                "data": "AmberTheory refused to execute: the lease cgroup path could not be used.\n"
                             });
                             out.send(&err_chunk).await?;
                             let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
@@ -2366,7 +2366,7 @@ async fn handle_client(
                             send_held(&mut out, &mut held_frames).await?;
                             let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                             out.send(&serde_json::json!({"type":"ADMISSION", "admitted": false, "decision": format!("{e:#}")})).await?;
-                            out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused admission: the installed lease did not pass the admission gate.\n"})).await?;
+                            out.send(&serde_json::json!({"type":"STDERR", "data":"AmberTheory refused admission: the installed lease did not pass the admission gate.\n"})).await?;
                             let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
                             if workspace_created {
                                 exit_chunk["workspaceRemoved"] = serde_json::json!(workspace_removed);
@@ -2417,7 +2417,7 @@ async fn handle_client(
                         send_held(&mut out, &mut held_frames).await?;
                         let workspace_removed = workspace_created && workload::remove_workspace(ordinary_workload.as_mut(), Path::new(work_dir));
                         out.send(&frame).await?;
-                        out.send(&serde_json::json!({"type":"STDERR", "data":"SPLAT refused admission: the native admission validator could not confirm the installed lease is the approved one.\n"})).await?;
+                        out.send(&serde_json::json!({"type":"STDERR", "data":"AmberTheory refused admission: the native admission validator could not confirm the installed lease is the approved one.\n"})).await?;
                         let mut exit_chunk = serde_json::json!({ "type": "EXIT", "exitCode": -1 });
                         if workspace_created {
                             exit_chunk["workspaceRemoved"] = serde_json::json!(workspace_removed);
@@ -2472,10 +2472,10 @@ async fn handle_client(
 
                         let reason = if e.raw_os_error() == Some(NOT_IN_LEASE_CGROUP) {
                             error!("Mission {mission_id}: the workload was not in its lease's cgroup after joining it, and was not started");
-                            "SPLAT refused to execute: the workload could not be confirmed inside its lease's cgroup, so it was never started.\n".to_string()
+                            "AmberTheory refused to execute: the workload could not be confirmed inside its lease's cgroup, so it was never started.\n".to_string()
                         } else if jail_plan.is_some() && e.raw_os_error() == Some(jail::WORKDIR_CHANGED) {
                             error!("Mission {mission_id}: {work_dir} no longer names the directory this lease was approved for; nothing was started");
-                            format!("SPLAT refused to execute: {work_dir} no longer names the directory this lease was approved for, so nothing was started.\n")
+                            format!("AmberTheory refused to execute: {work_dir} no longer names the directory this lease was approved for, so nothing was started.\n")
                         } else {
                             format!("Failed to spawn process '{command}': {e}\n")
                         };
@@ -2826,7 +2826,7 @@ async fn handle_client(
                 warn!("Unknown request type: {req_type}");
                 let err_resp = serde_json::json!({
                     "type": "STDERR",
-                    "data": format!("SPLAT refused the request: '{req_type}' is not a request this daemon knows.\n")
+                    "data": format!("AmberTheory refused the request: '{req_type}' is not a request this daemon knows.\n")
                 });
                 out.send(&err_resp).await?;
             }
@@ -2843,7 +2843,7 @@ mod admission_flag_tests {
     use clap::Parser;
 
     fn with_fault(extra: &[&str]) -> Args {
-        let argv = ["splat-agent", "--research-fault", "dev-encoding"].iter().chain(extra);
+        let argv = ["ambertheory-agent", "--research-fault", "dev-encoding"].iter().chain(extra);
         Args::try_parse_from(argv).expect("valid flags")
     }
 
@@ -2857,7 +2857,7 @@ mod admission_flag_tests {
 
     #[test]
     fn the_admission_validator_is_off_by_default() {
-        let args = Args::try_parse_from(["splat-agent"]).expect("no flags");
+        let args = Args::try_parse_from(["ambertheory-agent"]).expect("no flags");
         assert_eq!(args.admission_validator, AdmissionValidator::Off);
         assert!(check_research_fault(&args).is_ok());
     }
@@ -2953,7 +2953,7 @@ mod lease_request_tests {
     /// and the jail would bind what it points at.
     #[test]
     fn a_working_directory_is_the_directory_it_names_or_the_lease_is_refused() {
-        let base = std::env::temp_dir().canonicalize().unwrap().join(format!("splat_workdir_{}", std::process::id()));
+        let base = std::env::temp_dir().canonicalize().unwrap().join(format!("ambertheory_workdir_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(base.join("real")).unwrap();
         std::fs::write(base.join("file"), "").unwrap();
@@ -3256,7 +3256,7 @@ mod tests {
     /// exercising it here tests the same mechanism the daemon uses, without needing root.
     #[test]
     fn pre_exec_side_effect_lands_before_the_child_execs() {
-        let path = std::env::temp_dir().join(format!("splat_pre_exec_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("ambertheory_pre_exec_{}", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let c = CString::new(path.to_str().unwrap()).unwrap();
 

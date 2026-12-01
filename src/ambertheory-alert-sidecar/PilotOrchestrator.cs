@@ -8,11 +8,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // What the operator's wrapper made for this run, and nothing else: ports, certificate pins, the guest
 // and its deployed observer, and the daemon key pinned before the run. Every other plan field is read
-// while both tasks run, from SPLAT's GetTask and the guest's own cgroup and procfs, so no plan carries
+// while both tasks run, from AmberTheory's GetTask and the guest's own cgroup and procfs, so no plan carries
 // a hand-copied or stale identity. Checked before any workload starts.
 internal sealed record PilotRequest(int Version, int A2aPort, string A2aCertificateSha256, int SidecarPort,
     string SidecarCertificateFile, string SidecarCertificateSha256, string Distribution, string GuestWitnessPath,
@@ -31,20 +31,20 @@ internal sealed record PilotRequest(int Version, int A2aPort, string A2aCertific
     }
 }
 
-// One task as SPLAT stated it while it ran, before any receipt existed: what the plan pins.
+// One task as AmberTheory stated it while it ran, before any receipt existed: what the plan pins.
 internal sealed record AdmittedTask(string TaskId, ulong Cgroup, string CgroupPath, string ExecutionContext,
     string ExecutionPolicySha256, string EffectivePolicySha256, string ContextIdentitySha256);
 
 internal sealed record NativeRoot(int Pid, ulong StartTicks);
 
 // Option B in one process: admit the pilot target and control through the operator's A2A host, pin what
-// SPLAT and the guest state about them, start a Falcon-mode sidecar holding only the target's sensor
+// AmberTheory and the guest state about them, start a Falcon-mode sidecar holding only the target's sensor
 // credential, then hand the unchanged --check-falcon-pilot and --run-falcon-pilot the files they take.
 // The runner, its witness and its receipt verification stay the judges; this only assembles inputs.
 internal static class PilotOrchestrator
 {
-    internal const string Rule = "splat-synthetic-control";
-    internal const string EventType = "SplatSyntheticControl";
+    internal const string Rule = "ambertheory-synthetic-control";
+    internal const string EventType = "AmberTheorySyntheticControl";
 
     internal static async Task<int?> TryRunAsync(string[] args)
     {
@@ -70,7 +70,7 @@ internal static class PilotOrchestrator
         var request = requestDocument.RootElement.Deserialize<PilotRequest>(Binding.Json)
             ?? throw new InvalidDataException("Missing pilot request.");
         request.Check();
-        string ownerToken = Credentials.Required("SPLAT_A2A_CALLER_TOKEN");
+        string ownerToken = Credentials.Required("AMBERTHEORY_A2A_CALLER_TOKEN");
         // Absolute, because the plan's mailbox path must be fully qualified.
         run = Path.GetFullPath(run);
         if (Directory.Exists(run)) throw new IOException("Use a new run directory; a pilot run is never repeated in place.");
@@ -122,7 +122,7 @@ internal static class PilotOrchestrator
             // Written last: the event must still be fresh when the runner delivers it.
             stage = "check";
             File.WriteAllBytes(At("event.json"), SyntheticEvent(binding, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
-            Environment.SetEnvironmentVariable("SPLAT_ALERT_TOKEN", intakeToken);
+            Environment.SetEnvironmentVariable("AMBERTHEORY_ALERT_TOKEN", intakeToken);
             string[] inputs = [At("plan.json"), At("binding.json"), At("profile.json"), At("event.json")];
             if (await FalconPilot.TryRunAsync(["--check-falcon-pilot", .. inputs]) != 0)
                 throw new InvalidDataException("The assembled pilot inputs did not validate.");
@@ -133,7 +133,7 @@ internal static class PilotOrchestrator
         }
         finally
         {
-            Environment.SetEnvironmentVariable("SPLAT_ALERT_TOKEN", null);
+            Environment.SetEnvironmentVariable("AMBERTHEORY_ALERT_TOKEN", null);
             if (sidecar is { HasExited: false })
             {
                 try { sidecar.Kill(); } catch (InvalidOperationException) when (sidecar.HasExited) { }
@@ -160,7 +160,7 @@ internal static class PilotOrchestrator
     }
 
     // Null while the guest has not yet installed the lease. Once it has, every fact the plan pins must
-    // be present and agree with the cgroup SPLAT admitted the task to, or the run stops here.
+    // be present and agree with the cgroup AmberTheory admitted the task to, or the run stops here.
     internal static AdmittedTask? Admitted(JsonElement task)
     {
         string id = task.GetProperty("id").GetString() ?? throw new InvalidDataException("Task without an id.");
@@ -175,9 +175,9 @@ internal static class PilotOrchestrator
         if (!CancellationReceiptProof.IsHash(effective))
             throw new InvalidDataException("The guest daemon did not state its installed policy at admission; install the daemon built from this tree.");
         string cgroupPath = lease.GetProperty("cgroupPath").GetString() ?? "";
-        if (!lease.GetProperty("enforcing").GetBoolean() || cgroupPath != "/sys/fs/cgroup/splat_leases/mission_" + mission
-            || metadata.GetProperty("leaseCgroup").GetString() != "/splat_leases/mission_" + mission)
-            throw new InvalidDataException($"Pilot task {id} is not enforced in the cgroup SPLAT admitted it to.");
+        if (!lease.GetProperty("enforcing").GetBoolean() || cgroupPath != "/sys/fs/cgroup/ambertheory_leases/mission_" + mission
+            || metadata.GetProperty("leaseCgroup").GetString() != "/ambertheory_leases/mission_" + mission)
+            throw new InvalidDataException($"Pilot task {id} is not enforced in the cgroup AmberTheory admitted it to.");
         return new AdmittedTask(id, lease.GetProperty("cgroupId").GetUInt64(), cgroupPath,
             metadata.GetProperty("executionContextJson").GetString() ?? throw new InvalidDataException("No execution context bytes."),
             metadata.GetProperty("executionPolicySha256").GetString() ?? throw new InvalidDataException("No execution policy digest."),
@@ -213,8 +213,8 @@ internal static class PilotOrchestrator
         // Labelled synthetic by its own event type and tenant: B's contract experiment, never a vendor event.
         byte[] profile = JsonSerializer.SerializeToUtf8Bytes(new FalconProfile(1, EventType, "/event_simpleName", "/cid",
             "/aid", "/TargetProcessId", "/rule", "/id", "/timestamp", "unix-ms"), Binding.Json);
-        var identity = new FalconIdentity("splat-synthetic-tenant", "splat-synthetic-agent",
-            "splat-synthetic-process-" + Guid.NewGuid().ToString("N"), now, CancellationReceiptProof.Hash(profile));
+        var identity = new FalconIdentity("ambertheory-synthetic-tenant", "ambertheory-synthetic-agent",
+            "ambertheory-synthetic-process-" + Guid.NewGuid().ToString("N"), now, CancellationReceiptProof.Hash(profile));
         var binding = new Binding(target.TaskId, request.Distribution, boot, target.Cgroup, targetRoot.Pid,
             targetRoot.StartTicks, "falcon", Rule, now + 600_000, request.SidecarPort, request.A2aPort, identity);
         var plan = new FalconPilotPlan(1, new ReceiptExpectation(target.TaskId, Guid.ParseExact(target.TaskId, "N").ToString("D"),
@@ -233,18 +233,18 @@ internal static class PilotOrchestrator
     internal static byte[] SyntheticEvent(Binding binding, long observedUnixMs) =>
         JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object>
         {
-            ["splatSyntheticControl"] = true, ["event_simpleName"] = EventType, ["cid"] = binding.Falcon!.TenantId,
+            ["ambertheorySyntheticControl"] = true, ["event_simpleName"] = EventType, ["cid"] = binding.Falcon!.TenantId,
             ["aid"] = binding.Falcon.AgentId, ["TargetProcessId"] = binding.Falcon.ProcessInstanceId, ["rule"] = binding.Rule,
-            ["id"] = "splat-synthetic-" + Guid.NewGuid().ToString("N"), ["timestamp"] = observedUnixMs
+            ["id"] = "ambertheory-synthetic-" + Guid.NewGuid().ToString("N"), ["timestamp"] = observedUnixMs
         });
 
     private static async Task<NativeRoot> NativeRootAsync(string distribution, AdmittedTask task, CancellationToken ct)
     {
-        // The guest's own view of the cgroup SPLAT named: its inode must be the id the daemon reported,
+        // The guest's own view of the cgroup AmberTheory named: its inode must be the id the daemon reported,
         // or this read is looking at another guest's tree and the plan would pin the wrong processes.
         if (ulong.Parse(await GuestAsync(distribution, ct, "/usr/bin/stat", "-c", "%i", task.CgroupPath),
                 NumberStyles.None, CultureInfo.InvariantCulture) != task.Cgroup)
-            throw new InvalidDataException($"The guest's cgroup for task {task.TaskId} is not the one SPLAT reported; check -Distro.");
+            throw new InvalidDataException($"The guest's cgroup for task {task.TaskId} is not the one AmberTheory reported; check -Distro.");
         var members = new List<(int Pid, int Ppid, ulong StartTicks)>();
         foreach (string line in (await GuestAsync(distribution, ct, "/usr/bin/cat", task.CgroupPath + "/cgroup.procs"))
                      .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -277,8 +277,8 @@ internal static class PilotOrchestrator
             start.ArgumentList.Add(typeof(PilotOrchestrator).Assembly.Location);
         foreach (string arg in new[] { binding, mailbox, certificate, profile }) start.ArgumentList.Add(arg);
         // The sensor credential reads and cancels the target alone; the owner's never reaches the sidecar.
-        start.Environment["SPLAT_A2A_CALLER_TOKEN"] = sensorToken;
-        start.Environment["SPLAT_ALERT_TOKEN"] = intakeToken;
+        start.Environment["AMBERTHEORY_A2A_CALLER_TOKEN"] = sensorToken;
+        start.Environment["AMBERTHEORY_ALERT_TOKEN"] = intakeToken;
         return Process.Start(start) ?? throw new IOException("Cannot start the alert sidecar.");
     }
 
@@ -334,7 +334,7 @@ internal static class PilotOrchestrator
         }
 
         internal async Task<string> RegisterSensorAsync(string id, CancellationToken ct) =>
-            (await CallAsync("splat/RegisterSensor", new { id }, ct)).GetProperty("token").GetString()
+            (await CallAsync("ambertheory/RegisterSensor", new { id }, ct)).GetProperty("token").GetString()
                 ?? throw new InvalidDataException("RegisterSensor returned no credential.");
 
         internal async Task<string[]> CancelUnfinishedAsync(string?[] ids, CancellationToken ct)

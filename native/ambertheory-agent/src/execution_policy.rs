@@ -278,7 +278,7 @@ mod tests {
     impl Fixture {
         fn new() -> Self {
             let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-            let root = std::env::temp_dir().join(format!("splat-policy-{}-{unique}", std::process::id()));
+            let root = std::env::temp_dir().join(format!("ambertheory-policy-{}-{unique}", std::process::id()));
             fs::create_dir(&root).unwrap();
             for name in ["readable", "writable", "sibling"] { fs::write(root.join(name), name).unwrap(); }
             let mut p = policy();
@@ -299,8 +299,8 @@ mod tests {
             command.args(["-I", "-S", "-c", r#"
 import ctypes, errno, os, socket, sys
 root=sys.argv[1]
-if 'SPLAT_EXPECT_UID' in os.environ:
-    assert os.getuid() == int(os.environ['SPLAT_EXPECT_UID'])
+if 'AMBERTHEORY_EXPECT_UID' in os.environ:
+    assert os.getuid() == int(os.environ['AMBERTHEORY_EXPECT_UID'])
     assert not os.path.exists('/mnt/c')
 def denied(action, errors=(errno.EACCES, errno.EPERM)):
     try: action()
@@ -376,7 +376,7 @@ print('file-read write-only no-network unknown-syscall exec-denial inherited-pol
         let keep_plan = plan.clone();
         let policy = fixture.policy.compile(false).unwrap();
         let mut command = fixture.command();
-        command.env("SPLAT_EXPECT_UID", "65534");
+        command.env("AMBERTHEORY_EXPECT_UID", "65534");
         unsafe { command.pre_exec(move || { crate::jail::enter(&plan)?; crate::drop_privileges(65534,65534)?; policy.apply() }); }
         let output = command.output().unwrap();
         assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));

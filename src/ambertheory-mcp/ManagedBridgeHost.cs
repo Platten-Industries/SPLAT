@@ -9,7 +9,7 @@ using MissionController.Core.Interfaces;
 using MissionController.Host;
 using MissionController.Infrastructure.Linux;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed class ManagedPipeIdentity : IOperatorIdentityProvider
 {

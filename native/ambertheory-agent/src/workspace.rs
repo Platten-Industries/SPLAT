@@ -69,18 +69,18 @@ mod tests {
 
     #[test]
     fn only_a_child_of_the_root_named_like_a_mission_is_a_workspace() {
-        assert!(is_mission_workspace("/var/lib/splat/missions", "/var/lib/splat/missions/3f2a-mission_1.x"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "/var/lib/splat/missions"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "/var/lib/splat/missions/a/b"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "/var/lib/splat/missions/../etc"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "/etc/splat"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "/var/lib/splat/missions/with space"));
-        assert!(!is_mission_workspace("/var/lib/splat/missions", "relative/path"));
+        assert!(is_mission_workspace("/var/lib/ambertheory/missions", "/var/lib/ambertheory/missions/3f2a-mission_1.x"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "/var/lib/ambertheory/missions"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "/var/lib/ambertheory/missions/a/b"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "/var/lib/ambertheory/missions/../etc"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "/etc/ambertheory"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "/var/lib/ambertheory/missions/with space"));
+        assert!(!is_mission_workspace("/var/lib/ambertheory/missions", "relative/path"));
     }
 
     #[test]
     fn a_workspace_is_made_once_and_removed() {
-        let root = std::env::temp_dir().join(format!("splat_ws_{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("ambertheory_ws_{}", std::process::id()));
         let ws = root.join("mission-1");
         let (uid, gid) = unsafe { (libc::getuid(), libc::getgid()) };
         assert!(create(&ws, uid, gid).unwrap());

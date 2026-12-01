@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // Pass 2: bounded host-owned registrar. Reader publication is one acquire/release reference;
 // readers take no monitor and allocate no per-lookup object. Writers and SQLite admission are

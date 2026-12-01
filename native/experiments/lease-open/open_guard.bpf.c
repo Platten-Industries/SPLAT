@@ -1,7 +1,7 @@
-// Isolated lab program: NOT the shipping SPLAT map ABI and NOT permission to attach on a live host.
+// Isolated lab program: NOT the shipping AmberTheory map ABI and NOT permission to attach on a live host.
 // The control-plane loader must install policy before releasing a child into this cgroup, retain
 // an O_PATH fd for the protected inode, and keep the cgroup object alive through kill+drain.
-#include "../../splat-agent/src/bpf/vmlinux.h"
+#include "../../ambertheory-agent/src/bpf/vmlinux.h"
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_core_read.h>
 #include <bpf/bpf_tracing.h>
@@ -50,7 +50,7 @@ static __always_inline void observe(__u64 cg, const struct open_lease *p, __u32 
     bpf_ringbuf_submit(e, 0);
 }
 SEC("lsm/file_open")
-int BPF_PROG(splat_lab_open, struct file *file, int ret)
+int BPF_PROG(at_lab_open, struct file *file, int ret)
 {
     if (ret) return ret; // Preserve a prior BPF-LSM denial; never turn it into allow.
     __u64 cg = bpf_get_current_cgroup_id();

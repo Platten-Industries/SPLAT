@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class PilotProofChecks
 {
@@ -24,7 +24,7 @@ internal static class PilotProofChecks
         byte[] publicKey = key.ExportRSAPublicKey();
         string keyId = CancellationReceiptProof.Hash(publicKey);
         Guid task = Guid.NewGuid();
-        string context = JsonSerializer.Serialize(new { agentId = "splat", contractSha256 = new string('a', 64),
+        string context = JsonSerializer.Serialize(new { agentId = "ambertheory", contractSha256 = new string('a', 64),
             tenantId = "tenant", callerId = "caller", taskId = task.ToString("N") });
         var expected = new ReceiptExpectation(task.ToString("N"), task.ToString("D"), 123, keyId,
             context, "none", new string('b', 64));
@@ -38,7 +38,7 @@ internal static class PilotProofChecks
                 ["executionPolicySha256"] = "none", ["executionContext"] = context,
                 ["effectivePolicySha256"] = expected.EffectivePolicySha256, ["workloadDrained"] = "true", ["cancellationAccepted"] = "true" };
             if (field != null) fields[field] = value!;
-            return "splat-lease-outcome/2|" + string.Join('|', fields.Select(f => f.Key + "=" + Escape(f.Value)));
+            return "ambertheory-lease-outcome/2|" + string.Join('|', fields.Select(f => f.Key + "=" + Escape(f.Value)));
         }
         JsonElement Receipt(string? canonical = null, RSA? signer = null, bool corrupt = false)
         {
@@ -75,7 +75,7 @@ internal static class PilotProofChecks
             ("executionPolicySha256", new string('c', 64)), ("effectivePolicySha256", new string('d', 64)),
             ("workloadDrained", "false"), ("cancellationAccepted", "false") })
             Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical(field, value)), expected), "signed wrong " + field + " refused");
-        Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical().Replace("splat-lease-outcome/2", "splat-lease-outcome/1")), expected), "legacy unbound receipt refused");
+        Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical().Replace("ambertheory-lease-outcome/2", "ambertheory-lease-outcome/1")), expected), "legacy unbound receipt refused");
         Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical() + "|extra=value"), expected), "extra canonical field refused");
         Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical().Replace("uid=200000", "mission=duplicate")), expected), "duplicate canonical field refused");
         Refuse(() => CancellationReceiptProof.VerifyReceipt(Receipt(Canonical().Replace("uid=200000", "uid=\\q")), expected), "unknown canonical escape refused");
@@ -120,7 +120,7 @@ internal static class PilotProofChecks
             new FalconIdentity("tenant", "agent", "opaque", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), new string('a', 64)));
         string otherTask = Guid.NewGuid().ToString("N");
         var witness = new WitnessSpec(binding.Boot, new(expected.TaskId, 123, 77, 9000), new(otherTask, 456, 78, 9001));
-        var plan = new FalconPilotPlan(1, expected, otherTask, contextHash, witness, "SplatProof", "/opt/splat/witness.py",
+        var plan = new FalconPilotPlan(1, expected, otherTask, contextHash, witness, "AmberTheoryProof", "/opt/ambertheory/witness.py",
             new string('a', 64), new string('b', 64), new string('c', 64), 60, "synthetic-control", "unit-test-only",
             Path.Combine(directory, "pilot-mailbox.sqlite"));
         plan.Check(binding); Verify(true, "disjoint pinned pilot identities accepted");

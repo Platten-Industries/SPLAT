@@ -41,7 +41,7 @@ public class WslLeasedExecutorWireTests
     /// <summary>
     /// Every child this bridge starts must be handed its own standard input.
     ///
-    /// Without the redirect, `wsl.exe` INHERITS the host's stdin - and in `splat-mcp` that is the
+    /// Without the redirect, `wsl.exe` INHERITS the host's stdin - and in `ambertheory-mcp` that is the
     /// JSON-RPC channel, so the child pumps the client's own bytes into the guest and the next
     /// request arrives truncated. Found on 2026-09-11 by probe-last-hop.ps1, whose sixth request
     /// reached the server as a lone "{" and came back as a parse error. Both call sites did it, and
@@ -58,7 +58,7 @@ public class WslLeasedExecutorWireTests
             Assert.True(
                 declaration.Contains("RedirectStandardInput = true", StringComparison.Ordinal),
                 "A ProcessStartInfo in Infrastructure.Linux does not redirect standard input, so the child "
-                + "inherits the host's. Under splat-mcp that is the MCP client's JSON-RPC stream, and wsl.exe "
+                + "inherits the host's. Under ambertheory-mcp that is the MCP client's JSON-RPC stream, and wsl.exe "
                 + "consumes it:\n" + declaration);
         }
     }
@@ -67,8 +67,8 @@ public class WslLeasedExecutorWireTests
     /// Every child this bridge starts runs as root, so each is one program named by an absolute path
     /// under /bin, and never a shell.
     ///
-    /// The daemon bootstrap was `/bin/bash -l -c` around a loop that ran the first splat-agent it found
-    /// at /tmp/splat_agent_target or in this repository's target/. The guest's /tmp is world-writable,
+    /// The daemon bootstrap was `/bin/bash -l -c` around a loop that ran the first ambertheory-agent it found
+    /// at /tmp/ambertheory_agent_target or in this repository's target/. The guest's /tmp is world-writable,
     /// so any unprivileged process in it - a leased workload included - could have left a file there
     /// for root to run. Asserted on the source for the same reason as the stdin redirect above.
     /// </summary>
@@ -77,7 +77,7 @@ public class WslLeasedExecutorWireTests
     {
         foreach (string declaration in ChildProcessDeclarations())
         {
-            Match program = Regex.Match(declaration, @"Arguments = \$?""(?:-d \{_wslDistro\} )?-u root -e (?:/(?:usr/)?bin/(?<name>[a-z]+)|/opt/splat/(?<name>splat-agent)) ");
+            Match program = Regex.Match(declaration, @"Arguments = \$?""(?:-d \{_wslDistro\} )?-u root -e (?:/(?:usr/)?bin/(?<name>[a-z]+)|/opt/ambertheory/(?<name>ambertheory-agent)) ");
             Assert.True(program.Success, "A child of the bridge is not one program under /bin, run with -e:\n" + declaration);
             Assert.DoesNotContain(program.Groups["name"].Value, new[] { "sh", "bash", "dash", "env" });
         }
@@ -275,7 +275,7 @@ public class WslLeasedExecutorWireTests
 
         var daemon = RunStandInDaemonAsync(
             listener,
-            "{\"type\":\"STDERR\",\"data\":\"SPLAT refused the request: a reason of this test's choosing.\"}");
+            "{\"type\":\"STDERR\",\"data\":\"AmberTheory refused the request: a reason of this test's choosing.\"}");
 
         var checker = new WslSubstrateHealthChecker("127.0.0.1", port, new WslAgentToken(authToken: TestToken), ReplyBudget);
         var status = await checker.CheckHealthAsync();
@@ -521,7 +521,7 @@ public class WslLeasedExecutorWireTests
         {
             // A path no daemon ever wrote, so the guest read finds nothing either.
             var executor = new WslLeasedExecutor(
-                "127.0.0.1", port, authTokenPath: "/nonexistent/splat/agent.token", holdGuestAwake: NoGuest);
+                "127.0.0.1", port, authTokenPath: "/nonexistent/ambertheory/agent.token", holdGuestAwake: NoGuest);
 
             var result = await executor.ExecuteLeasedAsync(SampleLease(), "/usr/bin/id", Array.Empty<string>());
 
@@ -631,7 +631,7 @@ public class WslLeasedExecutorWireTests
 
         Assert.NotEqual(0, result.ExitCode);
         Assert.False(result.TimedOut);
-        Assert.Contains("splat-mcp provision --apply", result.StandardError);
+        Assert.Contains("ambertheory-mcp provision --apply", result.StandardError);
     }
 
     /// <summary>
@@ -884,7 +884,7 @@ public class WslLeasedExecutorWireTests
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
 
-        const string canonical = "splat-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=0";
+        const string canonical = "ambertheory-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=0";
         var daemon = RunStandInDaemonAsync(
             listener,
             "{\"type\":\"LEASE\",\"cgroupId\":4021,\"enforcing\":true,\"workloadUid\":65534}",
@@ -946,9 +946,9 @@ public class WslLeasedExecutorWireTests
     [Fact]
     public async Task ALeaseThatReachesItsDeadline_KeepsTheDaemonsExit_AndStillReadsAsATimeout()
     {
-        const string canonical = "splat-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=137";
+        const string canonical = "ambertheory-lease-outcome/1|mission=m-1|cgroup=4021|enforcing=true|uid=65534|exit=137";
         const string leaseFrame = "{\"type\":\"LEASE\",\"cgroupId\":4021,\"enforcing\":true,\"workloadUid\":65534," +
-            "\"workspace\":\"/var/lib/splat/missions/m-1\",\"workspaceCreated\":true}";
+            "\"workspace\":\"/var/lib/ambertheory/missions/m-1\",\"workspaceCreated\":true}";
         const string exitFrame = "{\"type\":\"EXIT\",\"exitCode\":137,\"workspaceRemoved\":true,\"violationsDropped\":0," +
             "\"violationsCounted\":3,\"violationsReported\":3,\"violationsComplete\":true," +
             "\"outcomeCanonical\":\"" + canonical + "\",\"outcomeSignature\":\"c2lnbmF0dXJl\",\"outcomeKeyId\":\"abc123\",\"outcomePublicKey\":\"cHVibGlj\"}";

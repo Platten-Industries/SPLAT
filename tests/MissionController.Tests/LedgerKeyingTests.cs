@@ -9,7 +9,7 @@ using MissionController.Host;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -25,7 +25,7 @@ public sealed class LedgerKeyingTests : IDisposable
     private static readonly byte[] KeyA = RandomNumberGenerator.GetBytes(32);
     private static readonly byte[] KeyB = RandomNumberGenerator.GetBytes(32);
 
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "splat-ledger-key-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "ambertheory-ledger-key-" + Guid.NewGuid().ToString("N"));
     private readonly string _db;
     private readonly SqliteStorageContext _context;
 

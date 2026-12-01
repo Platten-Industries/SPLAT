@@ -3,7 +3,7 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-    Verifies a SPLAT community package, staged or installed, against its own SHA256SUMS.txt and
+    Verifies a AmberTheory community package, staged or installed, against its own SHA256SUMS.txt and
     PACKAGE-MANIFEST.json.
 
 .DESCRIPTION
@@ -26,7 +26,7 @@ $root = [IO.Path]::GetFullPath($PackagePath).TrimEnd('\')
 $sumsPath = Join-Path $root 'SHA256SUMS.txt'
 $manifestPath = Join-Path $root 'PACKAGE-MANIFEST.json'
 foreach ($required in @($sumsPath, $manifestPath)) {
-    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Not a SPLAT community package: $required is missing." }
+    if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Not a AmberTheory community package: $required is missing." }
 }
 
 function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
@@ -70,7 +70,7 @@ foreach ($item in @($manifest.windowsFiles)) {
         $failures.Add("Windows file differs from the manifest: $($item.path)")
     }
 }
-foreach ($pair in @(@('daemonSha256', 'Linux\splat-agent'), @('mcpSha256', 'Tools\splat-mcp.exe'))) {
+foreach ($pair in @(@('daemonSha256', 'Linux\ambertheory-agent'), @('mcpSha256', 'Tools\ambertheory-mcp.exe'))) {
     $expected = $manifest.($pair[0])
     $full = Join-Path $root $pair[1]
     if (-not $expected) { $failures.Add("manifest has no $($pair[0])"); continue }
@@ -87,8 +87,8 @@ if ($manifest.rootfsIncluded) {
 if ($manifest.guestBuild) {
     if (-not $manifest.rootfsIncluded) { $failures.Add('Guest build records require a bundled rootfs.') }
     try {
-        . "$PSScriptRoot\splat-guest-package.ps1"
-        $guest = Get-SplatGuestBuild -Directory (Join-Path $root 'Linux\Guest') -RootfsPath (Join-Path $root 'Linux\rootfs.tar.xz')
+        . "$PSScriptRoot\ambertheory-guest-package.ps1"
+        $guest = Get-AmberTheoryGuestBuild -Directory (Join-Path $root 'Linux\Guest') -RootfsPath (Join-Path $root 'Linux\rootfs.tar.xz')
         foreach ($property in @('name', 'base', 'snapshot', 'packageCount', 'sourceStatus')) {
             if ($guest.$property -cne $manifest.guestBuild.$property) { $failures.Add("Guest build differs from manifest: $property") }
         }

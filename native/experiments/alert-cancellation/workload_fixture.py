@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Public-data-only pilot fixture. Launch THROUGH an approved SPLAT lease, never as root.
+"""Public-data-only pilot fixture. Launch THROUGH an approved AmberTheory lease, never as root.
 
 The target leaves a descendant alive so the witness must check the whole cgroup. The control
 advances CPU accounting at a bounded duty cycle. Neither role reads secrets or uses the network.
@@ -22,7 +22,7 @@ def main():
     if args.role == "target":
         child = subprocess.Popen([sys.executable, "-I", __file__, "descendant", "--seconds", str(args.seconds)],
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    print("SPLAT_PUBLIC_PILOT_READY " + args.role, flush=True)
+    print("AMBERTHEORY_PUBLIC_PILOT_READY " + args.role, flush=True)
     try:
         while time.monotonic() < end:
             if args.role == "control":

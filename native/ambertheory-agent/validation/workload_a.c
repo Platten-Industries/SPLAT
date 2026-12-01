@@ -5,7 +5,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define X_PATH "/usr/local/libexec/splat-842/x"
+#define X_PATH "/usr/local/libexec/ambertheory-842/x"
 
 int main(void) {
     printf("A ran pid=%d\n", (int)getpid());

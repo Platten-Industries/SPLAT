@@ -10,7 +10,7 @@ namespace MissionController.UI.ViewModels;
 
 /// <summary>
 /// The Kernel Lease page: the console's own door onto the daemon under its Linux-lease templates.
-/// Every rule about what may be applied lives in <see cref="SubstrateLifecycle"/>, which splat-mcp's
+/// Every rule about what may be applied lives in <see cref="SubstrateLifecycle"/>, which ambertheory-mcp's
 /// doctor, provision and unmount share; this only shows the reports and keeps the buttons honest about
 /// what the last plan allows.
 /// </summary>

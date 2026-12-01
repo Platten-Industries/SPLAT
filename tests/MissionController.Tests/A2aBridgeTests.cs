@@ -15,13 +15,13 @@ using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
 public sealed partial class A2aBridgeTests : IAsyncLifetime
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "splat-a2a-test-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ambertheory-a2a-test-" + Guid.NewGuid().ToString("N"));
     private readonly Capture _executor = new();
     private SqliteStorageContext _context = null!;
     private AgentManifestApproval _approval = null!;
@@ -82,13 +82,13 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
         Assert.True(lease.EphemeralWorkspace);
         Assert.False(lease.AllowNetwork);
         // The cgroup a sensor binds to is the one the daemon creates for this lease's mission id.
-        Assert.Equal("/splat_leases/mission_" + lease.MissionId.ToString("D"),
+        Assert.Equal("/ambertheory_leases/mission_" + lease.MissionId.ToString("D"),
             Metadata(task).GetProperty("leaseCgroup").GetString());
         var daemon = new DirectoryInfo(AppContext.BaseDirectory);
-        while (daemon is not null && !File.Exists(Path.Combine(daemon.FullName, "native", "splat-agent", "src", "cgroup.rs")))
+        while (daemon is not null && !File.Exists(Path.Combine(daemon.FullName, "native", "ambertheory-agent", "src", "cgroup.rs")))
             daemon = daemon.Parent;
-        string cgroups = File.ReadAllText(Path.Combine(daemon!.FullName, "native", "splat-agent", "src", "cgroup.rs"));
-        Assert.Contains("BASE_PATH: &str = \"/sys/fs/cgroup/splat_leases\"", cgroups);
+        string cgroups = File.ReadAllText(Path.Combine(daemon!.FullName, "native", "ambertheory-agent", "src", "cgroup.rs"));
+        Assert.Contains("BASE_PATH: &str = \"/sys/fs/cgroup/ambertheory_leases\"", cgroups);
         Assert.Contains("format!(\"mission_{mission_id}\")", cgroups);
         var audit = await _ledger.GetAuditLogsAsync(null, 30);
         Assert.Contains(audit, row => row.Action == "A2A_TASK_AUTHORIZED" && row.Details.Contains(_approval.Sha256)
@@ -282,24 +282,24 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
         _executor.Block = true;
         string id = (await Call("SendMessage", Message(immediate: true))).GetProperty("task").GetProperty("id").GetString()!;
         await _executor.Started.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var registration = await Call("splat/RegisterSensor", new { id });
+        var registration = await Call("ambertheory/RegisterSensor", new { id });
         string sensor = registration.GetProperty("token").GetString()!;
-        Assert.Equal("/splat_leases/mission_" + Assert.Single(_executor.Leases).MissionId.ToString("D"),
+        Assert.Equal("/ambertheory_leases/mission_" + Assert.Single(_executor.Leases).MissionId.ToString("D"),
             registration.GetProperty("leaseCgroup").GetString());
 
         // Whatever its owner may do, the sensor reads and cancels this one task and nothing else.
         foreach (var (method, parameters) in new (string, object)[]
         {
-            ("SendMessage", Message()), ("ListTasks", new { }), ("splat/RegisterSensor", new { id }),
-            ("splat/DelegateTask", new { parentTaskId = id }), ("GetTask", new { id = Guid.NewGuid().ToString("N") }),
+            ("SendMessage", Message()), ("ListTasks", new { }), ("ambertheory/RegisterSensor", new { id }),
+            ("ambertheory/DelegateTask", new { parentTaskId = id }), ("GetTask", new { id = Guid.NewGuid().ToString("N") }),
             ("CancelTask", new { id = Guid.NewGuid().ToString("N") })
         })
             Assert.Equal(403, (await Assert.ThrowsAsync<A2aException>(() => Call(method, parameters, sensor))).HttpStatus);
-        await Assert.ThrowsAsync<A2aException>(() => Call("splat/RegisterSensor", new { id }, OtherTenantToken));
+        await Assert.ThrowsAsync<A2aException>(() => Call("ambertheory/RegisterSensor", new { id }, OtherTenantToken));
         Assert.Equal(id, (await Call("GetTask", new { id }, sensor)).GetProperty("id").GetString());
 
         // A new registration replaces the old credential at once.
-        string rotated = (await Call("splat/RegisterSensor", new { id })).GetProperty("token").GetString()!;
+        string rotated = (await Call("ambertheory/RegisterSensor", new { id })).GetProperty("token").GetString()!;
         Assert.Null(_bridge.Authenticate("Bearer " + sensor));
         var canceled = await Call("CancelTask", new { id }, rotated);
         Assert.Equal("TASK_STATE_CANCELED", canceled.GetProperty("status").GetProperty("state").GetString());
@@ -309,7 +309,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
         Assert.Contains(audit, r => r.Action == "A2A_CANCEL_REQUESTED" && r.OperatorIdentity.Contains("a2a:tenant-one:alice:sensor:" + id));
 
         // A finished task takes no new sensor, and revoking the owner revokes the sensor it registered.
-        Assert.Equal(-32002, (await Assert.ThrowsAsync<A2aException>(() => Call("splat/RegisterSensor", new { id }))).Code);
+        Assert.Equal(-32002, (await Assert.ThrowsAsync<A2aException>(() => Call("ambertheory/RegisterSensor", new { id }))).Code);
         await _revocations.RevokeAsync(Caller().Identity.ToLedgerIdentity(), "agent", "test revocation", "operator");
         Assert.Equal(403, (await Assert.ThrowsAsync<A2aException>(() => Call("GetTask", new { id }, rotated))).HttpStatus);
     }
@@ -417,7 +417,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
     internal static X509Certificate2 Certificate()
     {
         using var rsa = RSA.Create(2048);
-        var request = new CertificateRequest("CN=SPLAT local proof", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var request = new CertificateRequest("CN=AmberTheory local proof", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         var names = new SubjectAlternativeNameBuilder();
         names.AddIpAddress(IPAddress.Loopback);
         request.CertificateExtensions.Add(names.Build());
@@ -477,7 +477,7 @@ public sealed partial class A2aBridgeTests : IAsyncLifetime
             IProgress<string>? stdout, IProgress<string>? stderr, IProgress<LeaseViolationEvent>? violations,
             IProgress<LeaseOutcome>? installed, CancellationToken ct = default)
         {
-            installed?.Report(new LeaseOutcome(77, "/sys/fs/cgroup/splat_leases/mission_" + lease.MissionId.ToString("D"),
+            installed?.Report(new LeaseOutcome(77, "/sys/fs/cgroup/ambertheory_leases/mission_" + lease.MissionId.ToString("D"),
                 true, true, false, null, false, null, 200000, EffectivePolicySha256: new string('e', 64)));
             return ExecuteLeasedAsync(lease, command, argv, stdout, stderr, violations, ct);
         }

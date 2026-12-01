@@ -1,12 +1,12 @@
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class PilotOrchestratorChecks
 {
     internal static void Run(string directory, Action<bool> check)
     {
-        // Derivations only: no A2A host and no guest. They prove the orchestrator pins what SPLAT and the
+        // Derivations only: no A2A host and no guest. They prove the orchestrator pins what AmberTheory and the
         // guest state, and hands the runner inputs its own validation accepts, not that any lease ran.
         void Verify(bool value, string name) { check(value); Console.WriteLine("PASS orchestrator: " + name); }
         void Refuse(Action action, string name)
@@ -38,11 +38,11 @@ internal static class PilotOrchestratorChecks
             string context = "{\"taskId\":\"" + id + "\",\"agentId\":\"cancellation-pilot\",\"contractSha256\":\""
                 + new string('f', 64) + "\",\"tenantId\":\"pilot\",\"callerId\":\"operator\",\"parentTaskId\":null}";
             var installed = new Dictionary<string, object> { ["cgroupId"] = cgroup,
-                ["cgroupPath"] = "/sys/fs/cgroup/splat_leases/mission_" + mission, ["enforcing"] = true,
+                ["cgroupPath"] = "/sys/fs/cgroup/ambertheory_leases/mission_" + mission, ["enforcing"] = true,
                 ["effectivePolicySha256"] = new string('e', 64) };
             lease?.Invoke(installed);
             var metadata = new Dictionary<string, object> { ["dispatched"] = true, ["cancellationRequested"] = false,
-                ["leaseCgroup"] = "/splat_leases/mission_" + mission, ["executionContextJson"] = context,
+                ["leaseCgroup"] = "/ambertheory_leases/mission_" + mission, ["executionContextJson"] = context,
                 ["executionContext"] = JsonSerializer.Deserialize<JsonElement>(context), ["executionPolicySha256"] = "none" };
             if (lease != null) metadata["installedLease"] = installed;
             return JsonSerializer.SerializeToElement(new { id, status = new { state },
@@ -63,14 +63,14 @@ internal static class PilotOrchestratorChecks
         Refuse(() => PilotOrchestrator.Admitted(Snapshot(targetTask, "TASK_STATE_WORKING", 4242, l => l["enforcing"] = false)),
             "an unenforced lease is refused");
         Refuse(() => PilotOrchestrator.Admitted(Snapshot(targetTask, "TASK_STATE_WORKING", 4242,
-            l => l["cgroupPath"] = "/sys/fs/cgroup/splat_leases/mission_" + Guid.NewGuid().ToString("D"))),
+            l => l["cgroupPath"] = "/sys/fs/cgroup/ambertheory_leases/mission_" + Guid.NewGuid().ToString("D"))),
             "an installed cgroup for another mission is refused");
         Refuse(() => PilotOrchestrator.Admitted(Snapshot(targetTask, "TASK_STATE_COMPLETED", 4242, _ => { })),
             "a task that ended before pinning is refused");
 
         string Hash(char c) => new(c, 64);
         var request = new PilotRequest(1, 19444, Hash('a'), 19443, Path.Combine(directory, "pilot.pfx"), Hash('b'),
-            "SPLAT-Guest", "/usr/local/lib/splat/pilot/witness.py", Hash('c'), Hash('d'), 60, "b-synthetic-control-check");
+            "AmberTheory-Guest", "/usr/local/lib/ambertheory/pilot/witness.py", Hash('c'), Hash('d'), 60, "b-synthetic-control-check");
         request.Check();
         Refuse(() => (request with { SidecarPort = request.A2aPort }).Check(), "a request reusing one port for both endpoints is refused");
         var control = PilotOrchestrator.Admitted(Snapshot(controlTask, "TASK_STATE_WORKING", 5151, _ => { }))!;

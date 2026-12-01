@@ -1,5 +1,5 @@
 using System.Text.Json;
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class SelfTest
 {
@@ -15,7 +15,7 @@ internal static class SelfTest
     {
         int assertions = 0;
         void Check(bool value) { assertions++; if (!value) throw new InvalidOperationException("Assertion " + assertions); }
-        string directory = Path.Combine(Path.GetTempPath(), "splat-sidecar-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "ambertheory-sidecar-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         try
         {
@@ -55,9 +55,9 @@ internal static class SelfTest
             latch.MarkReported();
             Check(new Latch(path,b.Fingerprint).Read().Reported);
             Check(!latch.Admit("late",now,now));
-            using var noProof = JsonDocument.Parse("""{"status":{"state":"TASK_STATE_CANCELED"},"metadata":{"urn:splat:a2a:template-lease:v1":{"workloadTerminationConfirmed":false}}}""");
+            using var noProof = JsonDocument.Parse("""{"status":{"state":"TASK_STATE_CANCELED"},"metadata":{"urn:ambertheory:a2a:template-lease:v1":{"workloadTerminationConfirmed":false}}}""");
             Check(Control.Outcome(noProof.RootElement) == "terminal-without-drain-proof");
-            using var confirmed = JsonDocument.Parse("""{"status":{"state":"TASK_STATE_CANCELED"},"metadata":{"urn:splat:a2a:template-lease:v1":{"workloadTerminationConfirmed":true}}}""");
+            using var confirmed = JsonDocument.Parse("""{"status":{"state":"TASK_STATE_CANCELED"},"metadata":{"urn:ambertheory:a2a:template-lease:v1":{"workloadTerminationConfirmed":true}}}""");
             Check(Control.Outcome(confirmed.RootElement) == "host-reports-drain");
             using var working = JsonDocument.Parse("""{"status":{"state":"TASK_STATE_WORKING"}}""");
             Check(Control.Outcome(working.RootElement) == null);

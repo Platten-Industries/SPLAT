@@ -19,34 +19,34 @@ public sealed class CodeSigningPipelineTests
             try { $r = & $body; if ($null -eq $r) { "${name}: <null>" } else { "${name}: $r" } }
             catch { "${name}: THROWS $($_.Exception.Message)" }
         }
-        foreach ($n in 'SPLAT_SIGNING_METADATA', 'SPLAT_SIGNING_THUMBPRINT', 'SPLAT_SIGNING_DLIB', 'SPLAT_SIGNING_TIMESTAMP') {
+        foreach ($n in 'AMBERTHEORY_SIGNING_METADATA', 'AMBERTHEORY_SIGNING_THUMBPRINT', 'AMBERTHEORY_SIGNING_DLIB', 'AMBERTHEORY_SIGNING_TIMESTAMP') {
             Remove-Item "env:$n" -ErrorAction SilentlyContinue
         }
-        Probe 'neither' { Get-SplatSigningProfile }
-        $env:SPLAT_SIGNING_METADATA = 'a.json'; $env:SPLAT_SIGNING_THUMBPRINT = 'b'
-        Probe 'both' { Get-SplatSigningProfile }
-        Remove-Item env:SPLAT_SIGNING_THUMBPRINT
-        $env:SPLAT_SIGNING_METADATA = Join-Path $Work 'absent.json'
-        Probe 'absent' { Get-SplatSigningProfile }
+        Probe 'neither' { Get-AmberTheorySigningProfile }
+        $env:AMBERTHEORY_SIGNING_METADATA = 'a.json'; $env:AMBERTHEORY_SIGNING_THUMBPRINT = 'b'
+        Probe 'both' { Get-AmberTheorySigningProfile }
+        Remove-Item env:AMBERTHEORY_SIGNING_THUMBPRINT
+        $env:AMBERTHEORY_SIGNING_METADATA = Join-Path $Work 'absent.json'
+        Probe 'absent' { Get-AmberTheorySigningProfile }
         $foreign = Join-Path $Work 'foreign.json'
         '{"Endpoint":"https://signing.example.com","CodeSigningAccountName":"a","CertificateProfileName":"b"}' | Set-Content -LiteralPath $foreign
-        $env:SPLAT_SIGNING_METADATA = $foreign
-        Probe 'foreign' { Get-SplatSigningProfile }
+        $env:AMBERTHEORY_SIGNING_METADATA = $foreign
+        Probe 'foreign' { Get-AmberTheorySigningProfile }
         $partial = Join-Path $Work 'partial.json'
         '{"Endpoint":"https://eus.codesigning.azure.net","CodeSigningAccountName":"a"}' | Set-Content -LiteralPath $partial
-        $env:SPLAT_SIGNING_METADATA = $partial
-        Probe 'partial' { Get-SplatSigningProfile }
-        Remove-Item env:SPLAT_SIGNING_METADATA
-        $env:SPLAT_SIGNING_THUMBPRINT = 'not-a-thumbprint'
-        Probe 'thumbprint' { Get-SplatSigningProfile }
-        Probe 'inno' { Get-SplatInnoSignCommand -Signing ([pscustomobject]@{ SignTool = 'C:\Kits\x64\signtool.exe'
+        $env:AMBERTHEORY_SIGNING_METADATA = $partial
+        Probe 'partial' { Get-AmberTheorySigningProfile }
+        Remove-Item env:AMBERTHEORY_SIGNING_METADATA
+        $env:AMBERTHEORY_SIGNING_THUMBPRINT = 'not-a-thumbprint'
+        Probe 'thumbprint' { Get-AmberTheorySigningProfile }
+        Probe 'inno' { Get-AmberTheoryInnoSignCommand -Signing ([pscustomobject]@{ SignTool = 'C:\Kits\x64\signtool.exe'
             Timestamp = 'http://ts.test'; Arguments = @('/dlib', 'C:\a b\dlib.dll', '/dmdf', 'C:\m.json') }) }
         """;
 
     [Fact]
     public async Task ASigningIdentity_IsRefusedUnlessItIsUnambiguousAndWellFormed()
     {
-        string work = Directory.CreateTempSubdirectory("splat-signing-").FullName;
+        string work = Directory.CreateTempSubdirectory("ambertheory-signing-").FullName;
         try
         {
             string script = Path.Combine(work, "probe.ps1");
@@ -56,11 +56,11 @@ public sealed class CodeSigningPipelineTests
 
             Assert.True(exitCode == 0, output);
             Assert.Contains("neither: <null>", output);
-            Assert.Contains("both: THROWS Set SPLAT_SIGNING_METADATA or SPLAT_SIGNING_THUMBPRINT, not both.", output);
-            Assert.Contains("absent: THROWS SPLAT_SIGNING_METADATA names no file:", output);
+            Assert.Contains("both: THROWS Set AMBERTHEORY_SIGNING_METADATA or AMBERTHEORY_SIGNING_THUMBPRINT, not both.", output);
+            Assert.Contains("absent: THROWS AMBERTHEORY_SIGNING_METADATA names no file:", output);
             Assert.Contains("not a regional codesigning.azure.net endpoint.", output);
             Assert.Contains("has no CertificateProfileName.", output);
-            Assert.Contains("thumbprint: THROWS SPLAT_SIGNING_THUMBPRINT must be a certificate's 40-hex-digit SHA-1 thumbprint.", output);
+            Assert.Contains("thumbprint: THROWS AMBERTHEORY_SIGNING_THUMBPRINT must be a certificate's 40-hex-digit SHA-1 thumbprint.", output);
             // Inno substitutes $q and $f itself; PowerShell must hand them over unexpanded, with every
             // path quoted so a space in one cannot split the command.
             Assert.Contains(

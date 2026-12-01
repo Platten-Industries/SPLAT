@@ -27,9 +27,9 @@ import subprocess
 import sys
 import time
 
-CONFIG = "/etc/splat-842/gate.json"
-PROFILE = "/etc/splat-842/profile.json"
-APPROVALS = "/etc/splat-842/approvals"
+CONFIG = "/etc/ambertheory-842/gate.json"
+PROFILE = "/etc/ambertheory-842/profile.json"
+APPROVALS = "/etc/ambertheory-842/approvals"
 BPFTOOL = "/usr/sbin/bpftool"
 
 ADMIT, REJECT, INDETERMINATE = 0, 1, 2
@@ -113,7 +113,7 @@ def observe_deployment(profile, daemon_pid):
     """The programs that decide this daemon's workloads, and the maps EACH of them references.
 
     Not a map found at a pin path, and not a program found by name: the shared WSL kernel can carry
-    another SPLAT deployment's programs on the same hook. The admitting daemon's program is the one it
+    another AmberTheory deployment's programs on the same hook. The admitting daemon's program is the one it
     holds open; any other program on the hook takes part in the decision under semantics this
     profile does not describe, so its presence makes the check indeterminate rather than guessed.
     A map counts for a role only when the program that role belongs to references it: a writer
@@ -255,7 +255,7 @@ def resolve_approved(approval):
 def check_b3(state, approval, cgroup_id, mission_id, now_boot_ns):
     """Semantic validation: what exec authority does the identified program grant this cgroup, against the approval?
 
-    Interpretation of splat_bprm_check at the profiled source: no leased_cgroups entry means no policy;
+    Interpretation of at_bprm_check at the profiled source: no leased_cgroups entry means no policy;
     a deadline at or before now means every exec is refused; otherwise an exec is permitted iff its
     (cgroup, ino, dev, pad=0) key is present in allowed_exec_inodes (the value is never read), OR the
     cgroup has a scratch_exec_devs entry equal to the file's device and the file is on overlayfs.
@@ -299,7 +299,7 @@ def check_b3(state, approval, cgroup_id, mission_id, now_boot_ns):
                  "granted": [{"dev": d, "ino": i, "approvedPath": approved.get((d, i))} for d, i in sorted(granted)],
                  "approved": [{"dev": d, "ino": i, "path": p} for (d, i), p in sorted(approved.items())]}
 
-    # splat_file_open, when the approval states protections: an open is refused iff its (cgroup, ino,
+    # at_file_open, when the approval states protections: an open is refused iff its (cgroup, ino,
     # dev, pad=0) key is present in protected_inodes. Each approved protection must be installed, and
     # nothing else: a protection the approval does not name is a policy nobody approved.
     if "protected" in approval:
@@ -361,7 +361,7 @@ def main():
         record["deployment"] = deployment
         if config.get("corrupt"):
             record["injection"] = inject(deployment, dict(config["corrupt"], cgroupId=args.cgroup_id))
-        # 8.4.3's write that ignores the daemon's lock, as a root writer outside SPLAT could: between
+        # 8.4.3's write that ignores the daemon's lock, as a root writer outside AmberTheory could: between
         # the two capture passes, or after the decision and before the daemon forks.
         mid = config.get("midWrite") or {}
 

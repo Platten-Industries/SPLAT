@@ -23,7 +23,7 @@ consumes them — and the infrastructure assemblies implement them.
 | `ISiemForwarder`, `IEdrIngestionBridge` | `SiemForwarder`, `EdrIngestionBridge` | Infrastructure.Network |
 | `IAuditLedger`, `IMerkleProofEngine`, `IComplianceArchiveExporter`, `ISemanticMemoryIndex` | `SqliteChainedAuditLedger`, `MerkleTreeEngine`, `ComplianceArchiveExporter`, `SqliteSemanticMemoryIndex` | Infrastructure.Data |
 | `ITemplateRegistry`, `IProjectTemplateRegistry`, `IGovernedCrewRegistry` | `SqliteTemplateRegistry`, `SqliteProjectTemplateRegistry`, `SqliteGovernedCrewRegistry` | Infrastructure.Data |
-| `IOperatorIdentityProvider` ([`OperatorIdentity.cs`](../src/MissionController.Core/OperatorIdentity.cs)) | `WindowsOperatorIdentityProvider`; `McpOperatorIdentityProvider` in `splat-mcp` | Infrastructure.Windows, splat-mcp |
+| `IOperatorIdentityProvider` ([`OperatorIdentity.cs`](../src/MissionController.Core/OperatorIdentity.cs)) | `WindowsOperatorIdentityProvider`; `McpOperatorIdentityProvider` in `ambertheory-mcp` | Infrastructure.Windows, ambertheory-mcp |
 
 Core, Data, Linux and Network target `net10.0`, and Infrastructure.Windows targets
 `net10.0-windows`. The `net9.0` leg they carried for the console went when the console moved to
@@ -40,7 +40,7 @@ looks at a parameter's value — that is the binder's job.
 Two derived properties decide containment, and are worth knowing before you add a template:
 
 - **`EgressRule.Scope`** ([`Enums.cs`](../src/MissionController.Core/Enums.cs)) names *which
-  process* reaches the declared FQDN. `ModelGateway`, the default, means SPLAT's own provider
+  process* reaches the declared FQDN. `ModelGateway`, the default, means AmberTheory's own provider
   client does, so the sensor needs no network at all. `ToolProcess` means the sensor opens it
   itself. Windows uses the scope to decide whether the tool gets a network stack; the Linux
   compiler uses it to decide whether a lease opens the network. A template that says nothing gets
@@ -99,7 +99,7 @@ with the ledger action each step writes:
 
 Everything after step 6 — the stream, the model prompt, the memory index — reads the scrubbed
 text. The scrub moved ahead of the first `yield` because the stream is an egress path of its own:
-`splat-mcp` returns it to an external agent.
+`ambertheory-mcp` returns it to an external agent.
 
 ## The model leg
 
@@ -203,7 +203,7 @@ look.
 
 Every ledger row names a principal that the operating system or a validator established, never a
 string the caller supplied. The console attributes to the Windows logon session;
-[`splat-mcp`](ARCHITECTURE-agent-surface.md#splat-mcp) adds an optional validated credential. When
+[`ambertheory-mcp`](ARCHITECTURE-agent-surface.md#ambertheory-mcp) adds an optional validated credential. When
 an `IIncidentRevocationManager` is wired — both hosts, since F19 on 2026-09-19 — the mission engine refuses a revoked
 operator before binding anything.
 
@@ -225,7 +225,7 @@ entry hash over the previous hash, timestamp, mission, template, action, that co
 operator. The salted commitment is what lets retention erase a payload later without forging a
 tamper signal. The key, when there is one, is the raw bytes of a file the operator keeps
 ([`LedgerKeyFile`](../src/MissionController.Infrastructure.Data/LedgerKeyFile.cs)): `--ledger-key` on
-`splat-mcp`, `SPLAT_LEDGER_KEY_FILE` for either host, never the vault. Each row's hash version
+`ambertheory-mcp`, `AMBERTHEORY_LEDGER_KEY_FILE` for either host, never the vault. Each row's hash version
 names its chain: 2 is unkeyed SHA-256, and 3 is HMAC-SHA256 under the key. The first keyed append
 writes a `LEDGER_KEYED` entry that commits to the unkeyed history before it. A keyed ledger refuses
 to be extended without its key or with another, and a host holding a key verifies only a chain that
@@ -254,7 +254,7 @@ first, so a recall reads as "what was wrong last time".
 
 **Registries.** `SqliteTemplateRegistry` and `SqliteProjectTemplateRegistry` are seeded from the
 template and project catalogs. `SqliteGovernedCrewRegistry` exists but neither host constructs it;
-`splat-mcp` reads [`GovernedCrewCatalog`](../src/MissionController.Infrastructure.Data/Catalog/GovernedCrewCatalog.cs)
+`ambertheory-mcp` reads [`GovernedCrewCatalog`](../src/MissionController.Infrastructure.Data/Catalog/GovernedCrewCatalog.cs)
 directly.
 
 ## The network edge

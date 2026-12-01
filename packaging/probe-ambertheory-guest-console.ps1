@@ -18,7 +18,7 @@ $ResultsDirectory = [IO.Path]::GetFullPath($ResultsDirectory)
 if (Test-Path -LiteralPath $ResultsDirectory) { throw 'Use a new results directory; earlier measurements are retained.' }
 New-Item -ItemType Directory -Path $ResultsDirectory | Out-Null
 $project = Join-Path $root 'tests\MissionController.Tests\MissionController.Tests.csproj'
-$groups = @('BundledWslGuestTests', 'ManagedSubstrateCheckTests', 'SplatGuestPackagingTests')
+$groups = @('BundledWslGuestTests', 'ManagedSubstrateCheckTests', 'AmberTheoryGuestPackagingTests')
 $filter = ($groups | ForEach-Object { 'FullyQualifiedName~' + $_ }) -join '|'
 
 function Get-SourceHash([string]$RelativePath) {
@@ -45,13 +45,13 @@ foreach ($path in @(
     'src/MissionController.Infrastructure.Linux/WslLeasedExecutor.Receipts.cs',
     'src/MissionController.Infrastructure.Linux/WslSubstrateHealthChecker.cs',
     'src/MissionController.Infrastructure.Linux/WslAgentToken.cs',
-    'src/splat-mcp/ManagedBridgeHost.cs',
+    'src/ambertheory-mcp/ManagedBridgeHost.cs',
     'src/MissionController.UI/App.xaml.cs', 'src/MissionController.UI/KernelLeaseViewModel.cs',
     'tests/MissionController.Tests/BundledWslGuestTests.cs',
     'tests/MissionController.Tests/ManagedSubstrateCheckTests.cs',
-    'tests/MissionController.Tests/SplatGuestPackagingTests.cs',
-    'packaging/splat-guest-package.ps1', 'packaging/test-splat-guest-package.ps1',
-    'packaging/verify-community-package.ps1', 'packaging/probe-splat-guest-console.ps1')) {
+    'tests/MissionController.Tests/AmberTheoryGuestPackagingTests.cs',
+    'packaging/ambertheory-guest-package.ps1', 'packaging/test-ambertheory-guest-package.ps1',
+    'packaging/verify-community-package.ps1', 'packaging/probe-ambertheory-guest-console.ps1')) {
     $sourceHashes[$path] = Get-SourceHash $path
 }
 
@@ -61,7 +61,7 @@ if ($probeExitCode -ne 0) { throw "Test build failed ($probeExitCode); no new ev
 $assemblies = [ordered]@{}
 $assemblyDirectory = Join-Path $root "tests\MissionController.Tests\bin\$Configuration\net10.0-windows"
 foreach ($name in @('MissionController.Tests.dll', 'MissionController.Host.dll',
-    'MissionController.Infrastructure.Linux.dll', 'splat-mcp.dll')) {
+    'MissionController.Infrastructure.Linux.dll', 'ambertheory-mcp.dll')) {
     $assemblies[$name] = (Get-FileHash -LiteralPath (Join-Path $assemblyDirectory $name) -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 

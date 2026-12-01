@@ -24,8 +24,8 @@
       { "type": "EXIT", "exitCode": 0, "violationsCounted": 0, "violationsReported": 0, "violationsDropped": 0, "violationsComplete": true }
     ],
     "workspace": [
-      { "type": "LEASE", "enforcing": true, "workloadUid": 65534, "workspace": "/var/lib/splat/missions/probe-workspace", "workspaceCreated": true },
-      { "type": "STDOUT", "data": "/var/lib/splat/missions/probe-workspace\n" },
+      { "type": "LEASE", "enforcing": true, "workloadUid": 65534, "workspace": "/var/lib/ambertheory/missions/probe-workspace", "workspaceCreated": true },
+      { "type": "STDOUT", "data": "/var/lib/ambertheory/missions/probe-workspace\n" },
       { "type": "VIOLATION", "detail": 1585, "detailText": "bprm_check_security: denied execution of unleased binary (inode 1585)" },
       { "type": "STDERR", "data": "/bin/sh: 1: touch: Operation not permitted\n" },
       { "type": "VIOLATION", "detail": 1585, "detailText": "bprm_check_security: denied execution of unleased binary (inode 1585)" },

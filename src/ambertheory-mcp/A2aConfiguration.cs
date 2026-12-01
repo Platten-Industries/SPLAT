@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using MissionController.Core;
 using MissionController.Infrastructure.Data.Catalog;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 // TaskScope is set only on a sensor credential A2aBridge issues at runtime, never in configuration:
 // it names the one task that credential may read and cancel.
@@ -26,7 +26,7 @@ internal sealed record A2aConfiguration(int SchemaVersion, string AgentId, strin
     int Port, string CertificateFile, A2aCaller[] Callers, int MaxConcurrentTasks = 4, int MaxTasks = 512,
     string? DelegationKeyFile = null, A2aDelegationIssuer[]? DelegationIssuers = null, bool CancellationPilot = false)
 {
-    internal const string Extension = "urn:splat:a2a:template-lease:v1";
+    internal const string Extension = "urn:ambertheory:a2a:template-lease:v1";
     internal static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,

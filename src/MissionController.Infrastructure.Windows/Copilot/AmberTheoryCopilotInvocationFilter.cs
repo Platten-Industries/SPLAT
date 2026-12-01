@@ -12,7 +12,7 @@ namespace MissionController.Infrastructure.Windows.Copilot;
 /// <summary>
 /// Execution filter context for Semantic Kernel / Copilot function invocations.
 /// </summary>
-public record SplatFunctionInvocationContext(
+public record AmberTheoryFunctionInvocationContext(
     string PluginName,
     string FunctionName,
     IReadOnlyDictionary<string, object?> Arguments,
@@ -21,7 +21,7 @@ public record SplatFunctionInvocationContext(
     string OperatorIdentity);
 
 // Installed by the host, never inferred from model arguments or a tool's display name.
-public sealed record SplatFunctionBinding(
+public sealed record AmberTheoryFunctionBinding(
     string PluginName,
     string FunctionName,
     string Executable,
@@ -31,20 +31,20 @@ public sealed record SplatFunctionBinding(
 
 /// <summary>
 /// Function Invocation Filter that intercepts Microsoft Semantic Kernel and Copilot tool calls
-/// before they reach the OS, enforcing SPLAT kernel leases and fail-closed security.
+/// before they reach the OS, enforcing AmberTheory kernel leases and fail-closed security.
 /// </summary>
-public sealed class SplatCopilotInvocationFilter
+public sealed class AmberTheoryCopilotInvocationFilter
 {
     private readonly ICopilotSafetySubstrate _substrate;
     private readonly CopilotSafetyPolicy _policy;
     private readonly SiemConfiguration? _sentinelConfig;
-    private readonly Dictionary<(string Plugin, string Function), SplatFunctionBinding> _bindings;
+    private readonly Dictionary<(string Plugin, string Function), AmberTheoryFunctionBinding> _bindings;
 
-    public SplatCopilotInvocationFilter(
+    public AmberTheoryCopilotInvocationFilter(
         ICopilotSafetySubstrate substrate,
         CopilotSafetyPolicy? policy = null,
         SiemConfiguration? sentinelConfig = null,
-        IEnumerable<SplatFunctionBinding>? bindings = null)
+        IEnumerable<AmberTheoryFunctionBinding>? bindings = null)
     {
         _substrate = substrate ?? throw new ArgumentNullException(nameof(substrate));
         _policy = policy ?? CopilotSafetyPolicy.CreateEnterpriseDefault();
@@ -68,15 +68,15 @@ public sealed class SplatCopilotInvocationFilter
     /// Executes the host's explicit binding; arbitrary registered host callbacks are never run.
     /// </summary>
     public async Task<CopilotExecutionResult> InterceptAndExecuteAsync(
-        SplatFunctionInvocationContext context,
+        AmberTheoryFunctionInvocationContext context,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (!_bindings.TryGetValue((context.PluginName, context.FunctionName), out var binding))
-            throw new SecurityException("[SPLAT POLICY] Function has no host-approved execution binding.");
+            throw new SecurityException("[AMBERTHEORY POLICY] Function has no host-approved execution binding.");
         var arguments = new Dictionary<string, object?>(context.Arguments, StringComparer.Ordinal);
         if (arguments.Keys.Any(key => !binding.ParameterNames.Contains(key, StringComparer.Ordinal)))
-            throw new SecurityException("[SPLAT POLICY] Function arguments exceed the approved binding.");
+            throw new SecurityException("[AMBERTHEORY POLICY] Function arguments exceed the approved binding.");
 
         var toolContext = new CopilotToolCallContext(
             SessionId: context.SessionId,
@@ -98,7 +98,7 @@ public sealed class SplatCopilotInvocationFilter
         if (result.PolicyBlocked)
         {
             throw new SecurityException(
-                $"[SPLAT COPILOT AIRBAG] Blocked execution of tool '{context.PluginName}.{context.FunctionName}'. " +
+                $"[AMBERTHEORY COPILOT AIRBAG] Blocked execution of tool '{context.PluginName}.{context.FunctionName}'. " +
                 $"Reason: {result.StandardError}. Audit entry hash: {result.MerkleEntryHash}");
         }
 

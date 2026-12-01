@@ -182,7 +182,7 @@ mod tests {
     use super::*;
     struct Directory(PathBuf);
     impl Directory {
-        fn new() -> Self { Self(std::env::temp_dir().join(format!("splat-receipts-{}-{}", std::process::id(), rand::random::<u64>()))) }
+        fn new() -> Self { Self(std::env::temp_dir().join(format!("ambertheory-receipts-{}-{}", std::process::id(), rand::random::<u64>()))) }
     }
     impl Drop for Directory { fn drop(&mut self) { let _ = fs::remove_dir_all(&self.0); } }
 

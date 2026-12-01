@@ -1,4 +1,4 @@
-# What a SPLAT lease actually enforces
+# What a AmberTheory lease actually enforces
 
 The daemon accepts a policy envelope with a dozen fields. Some are enforced by the kernel, some are
 enforced by the daemon in userspace, and some it cannot enforce at all. This file is the difference,
@@ -49,7 +49,7 @@ Policy is keyed per lease. Two concurrent missions do not see each other's permi
 revoking one does not remove an entry another still holds.
 
 Hook persistence recorded **PASS under root** against BPF source `5e218eb1` on 2026-11-09: all eight maps and ten links are pinned under
-`/sys/fs/bpf/splat/<SHA-256 of src/bpf/lease_lsm.bpf.c>`. Restart reuses only that complete set,
+`/sys/fs/bpf/ambertheory/<SHA-256 of src/bpf/lease_lsm.bpf.c>`. Restart reuses only that complete set,
 checks map schemas and each hook's program tag, attachment and map IDs, then drains orphan
 workloads before clearing stale policy. A different hash, incomplete set or foreign map refuses
 startup; existing pins remain attached. An operator must drain old workloads before retiring an
@@ -58,7 +58,7 @@ incompatible set. Pins preserve policy during an outage.
 Lease expiry is held in the kernel, not only by the daemon's timer: each `leased_cgroups` entry
 carries its deadline on `CLOCK_BOOTTIME` (plus a reserved 64-bit epoch slot not yet checked by the kernel), and every hook refuses a lease past it with `-EPERM`,
 whatever its rules allowed, reporting the hook with `HOOK_EXPIRED_FLAG` (0x100). **Root probe PASS**
-against `d5bb4cad` on 2026-11-05 (`expiry_*`), inside the shipped SPLAT Guest (Debian 13, archive
+against `d5bb4cad` on 2026-11-05 (`expiry_*`), inside the shipped AmberTheory Guest (Debian 13, archive
 `f238c13a`): with the daemon SIGKILLed 7.9 s before an 8-second lease's deadline and none running, the
 lease's last permitted open began 3.0 µs before the deadline the kernel held, and the kernel's own
 stamp on its first refusal, read back from the pinned ring buffer, is 10.0 µs after it. Past the deadline, `socket_connect` and `socket_sendmsg` were likewise refused without a daemon (`expiry_connect_denied_without_daemon`, `expiry_sendmsg_denied_without_daemon`). The kernel
@@ -79,12 +79,12 @@ cgroup, which waits for a daemon to reap it.
 | Memory, CPU, PID ceilings | cgroup v2 | Written to `memory.max`, `cpu.max`, `pids.max`, then **read back**; a controller that did not take the clamp fails the request. |
 | Lease lifetime | in-kernel deadline, then the expiry reaper | Past its deadline every hook refuses the lease in the kernel, with or without a daemon. The reaper then kills and drains the cgroup *before* its policy is withdrawn. |
 | Caller identity | protocol 3 handshake | A root-owned 0600 shared secret that never crosses the wire. Every connection opens with `HELLO`, and the daemon answers with an HMAC-SHA256 over the caller's nonce and its own, which the caller checks before it sends anything more. Every request then travels in an `AUTHENTICATED` frame whose proof covers both nonces, its place on the connection and its exact bytes, checked in fixed time before the request is parsed. Required on **every** request, `HEALTH_CHECK` included since 2026-09-11: that answer carries `enforcing`, the kernel version and the live lease count, so leaving it open told an unauthenticated caller exactly when this daemon would run work it cannot contain. Since 2026-09-23 the answers prove themselves too: a caller that asks in its `HELLO` receives every later frame in a `PROVEN` wrapper whose proof covers both nonces, the frame's number on the connection and its exact bytes, and the `CHALLENGE` that agreed to it is proven under a label of its own, so the agreement cannot be stripped off in transit. A caller that does not ask is answered unwrapped, as before. |
-| Windows caller, managed service only | `splat-mcp` managed service, before admission | **Gate passed 2026-10-21** ([summary](../../docs/audits/evidence/2026-10-21-managed-bridge-gate.json)). The service runs as a dedicated non-administrator account that owns the distro, the daemon's token and the keyed ledger. It serves a named pipe whose ACL admits only the listed operator accounts. It names each caller from that caller's own Windows token, read at Identification level, before it writes the ledger's admission row or starts any lease. A standard account that is not admitted is refused, and every admission is attributed to the pipe caller, never to a principal the request claims. **Not enforced against a local administrator**, who can reach the service account by other means. **Not provided by the stdio bridge**, whose protocol 3 secret any process running as the operator can read. |
+| Windows caller, managed service only | `ambertheory-mcp` managed service, before admission | **Gate passed 2026-10-21** ([summary](../../docs/audits/evidence/2026-10-21-managed-bridge-gate.json)). The service runs as a dedicated non-administrator account that owns the distro, the daemon's token and the keyed ledger. It serves a named pipe whose ACL admits only the listed operator accounts. It names each caller from that caller's own Windows token, read at Identification level, before it writes the ledger's admission row or starts any lease. A standard account that is not admitted is refused, and every admission is attributed to the pipe caller, never to a principal the request claims. **Not enforced against a local administrator**, who can reach the service account by other means. **Not provided by the stdio bridge**, whose protocol 3 secret any process running as the operator can read. |
 | Workload privilege | `pre_exec` | `setgroups` / `setresgid` / `setresuid` before exec; a drop that fails fails the spawn. |
-| A mission's workspace | `ephemeralWorkspace`, before the cgroup exists | A governed mission's working directory, made by the daemon directly under its missions root (`--missions-root`, default `/var/lib/splat/missions`), one path component named like a mission id, owned by the workload at mode 0700, and removed after the workload exits and its cgroup is drained; `EXIT` says whether it went. A request refused after the directory was made - a lease that could not be installed, a command outside its own lease, a jail that could not be prepared - removes it with the refusal and says so on the same `EXIT`. A request naming a workspace anywhere else is refused before anything is made. The `LEASE` frame that follows reports the cgroup, the clamps its controllers took, whether the daemon is enforcing, the jail, the workspace and the workload's uid, so the bridge records what was installed rather than what was asked. **Built 2026-09-24. Root probe PASS** against `d5bb4cad` on what it measures: a workspace made, written in and removed, with the frames saying so (`mission_workspace_made_and_removed` and its five parts); one asked for outside the missions root, refused with nothing made (`mission_workspace_elsewhere_refused`); one removed with a lease that could not be installed (`mission_workspace_removed_on_refusal`); and `enforcing` in the `LEASE` frame (`lease_frame_reports_enforcing`). The owner, the mode and the other two refusals are not measured. |
-| Outcome attribution | `outcome.rs`, an RSA key at `/etc/splat/outcome.key`, root-owned 0600 | Every `EXIT` carries the guest's signature over a fixed-order text naming what the lease did: mission, cgroup, whether the daemon was enforcing, the workload's uid, the exit code, the kernel's denial count and how much of it was reported, and the workspace's fate. What it proves is narrow and worth stating: the text came from a process holding this guest's key, so nothing between the guest and a bundle altered it. It does **not** prove the guest is honest - root in the guest can sign a lie, which is the same boundary named under **Not policed** below. RSA rather than Ed25519 because the bundle's own `verify_proofs.py` and `verify_proofs.ps1` already check PKCS#1 v1.5 with nothing but their standard libraries; a second primitive would mean hand-rolled curve arithmetic in three languages for a stranger to trust. A daemon that cannot establish a key still contains, and says its outcomes are unsigned. **Built 2026-09-25. Root probe PASS** against `d5bb4cad` on the `EXIT` of a lease that ran: signed by the guest (`lease_outcome_is_signed_by_the_guest`), verified against the key it carried (`lease_outcome_signature_verifies`), and refused once its text was edited (`an_edited_outcome_fails_the_signature`). |
+| A mission's workspace | `ephemeralWorkspace`, before the cgroup exists | A governed mission's working directory, made by the daemon directly under its missions root (`--missions-root`, default `/var/lib/ambertheory/missions`), one path component named like a mission id, owned by the workload at mode 0700, and removed after the workload exits and its cgroup is drained; `EXIT` says whether it went. A request refused after the directory was made - a lease that could not be installed, a command outside its own lease, a jail that could not be prepared - removes it with the refusal and says so on the same `EXIT`. A request naming a workspace anywhere else is refused before anything is made. The `LEASE` frame that follows reports the cgroup, the clamps its controllers took, whether the daemon is enforcing, the jail, the workspace and the workload's uid, so the bridge records what was installed rather than what was asked. **Built 2026-09-24. Root probe PASS** against `d5bb4cad` on what it measures: a workspace made, written in and removed, with the frames saying so (`mission_workspace_made_and_removed` and its five parts); one asked for outside the missions root, refused with nothing made (`mission_workspace_elsewhere_refused`); one removed with a lease that could not be installed (`mission_workspace_removed_on_refusal`); and `enforcing` in the `LEASE` frame (`lease_frame_reports_enforcing`). The owner, the mode and the other two refusals are not measured. |
+| Outcome attribution | `outcome.rs`, an RSA key at `/etc/ambertheory/outcome.key`, root-owned 0600 | Every `EXIT` carries the guest's signature over a fixed-order text naming what the lease did: mission, cgroup, whether the daemon was enforcing, the workload's uid, the exit code, the kernel's denial count and how much of it was reported, and the workspace's fate. What it proves is narrow and worth stating: the text came from a process holding this guest's key, so nothing between the guest and a bundle altered it. It does **not** prove the guest is honest - root in the guest can sign a lie, which is the same boundary named under **Not policed** below. RSA rather than Ed25519 because the bundle's own `verify_proofs.py` and `verify_proofs.ps1` already check PKCS#1 v1.5 with nothing but their standard libraries; a second primitive would mean hand-rolled curve arithmetic in three languages for a stranger to trust. A daemon that cannot establish a key still contains, and says its outcomes are unsigned. **Built 2026-09-25. Root probe PASS** against `d5bb4cad` on the `EXIT` of a lease that ran: signed by the guest (`lease_outcome_is_signed_by_the_guest`), verified against the key it carried (`lease_outcome_signature_verifies`), and refused once its text was edited (`an_edited_outcome_fails_the_signature`). |
 | Command coherence | request | A command absent from its own lease's `allowedExecPaths` is refused before it reaches the kernel. |
-| The lease ceiling | `/etc/splat/policy.json`, root-owned, read at startup | The most any lease may name on this host, whoever holds the token: executables under the listed directories only, endpoints from the listed set (or unbounded when the file names none), paths always protected, a duration and clamps the request can only lower. A request outside it is refused before a cgroup exists. Written by `splat-mcp provision --apply [--egress ...]`; absent, the daemon says so at startup and in `HEALTH_RESPONSE`. A file that is not root's or that others can write stops the daemon from starting. |
+| The lease ceiling | `/etc/ambertheory/policy.json`, root-owned, read at startup | The most any lease may name on this host, whoever holds the token: executables under the listed directories only, endpoints from the listed set (or unbounded when the file names none), paths always protected, a duration and clamps the request can only lower. A request outside it is refused before a cgroup exists. Written by `ambertheory-mcp provision --apply [--egress ...]`; absent, the daemon says so at startup and in `HEALTH_RESPONSE`. A file that is not root's or that others can write stops the daemon from starting. |
 
 ## Refused — the daemon will not accept these
 
@@ -105,9 +105,9 @@ For Windows sensor tools, read the companion [Windows non-enforcement table](../
 including destination filtering, filesystem scope, desktop UI limits and operator access. The
 Linux results below do not establish those Windows boundaries.
 
-`splat-mcp`'s `fs_read` and `fs_write` are neither leased nor sensor tools. They run inside
-`splat-mcp`'s own process, confined to its workspace root by
-[`WorkspaceGuard`](../../src/splat-mcp/WorkspaceGuard.cs), a user-space check made on the opened
+`ambertheory-mcp`'s `fs_read` and `fs_write` are neither leased nor sensor tools. They run inside
+`ambertheory-mcp`'s own process, confined to its workspace root by
+[`WorkspaceGuard`](../../src/ambertheory-mcp/WorkspaceGuard.cs), a user-space check made on the opened
 handle ([`WorkspaceConfinementTests`](../../tests/MissionController.Tests/WorkspaceConfinementTests.cs)).
 No kernel hook sees those reads and writes: a defect in that check is caught by nothing in this file.
 
@@ -121,7 +121,7 @@ No kernel hook sees those reads and writes: a defect in that check is caught by 
 | **SIGIO and SIGURG through a shared file** | A process can direct a file's I/O signals at another task with `F_SETOWN`. The kernel sends them from whoever triggered the I/O, through `file_send_sigiotask` rather than `task_kill`, so the cross-lease signal rule does not see them. Policing it needs a program that records who set the owner. |
 | **What a pidfd tells its holder** | `pidfd_open` needs no permission, and `PIDFD_GET_INFO` returns a task's credentials and cgroup id with no LSM hook in its path. A lease that guesses a sibling's pid learns which UID it runs as and which cgroup holds it. |
 | **What a lease leaves for the next holder of its UID** | The pool hands out the lowest free UID, so the next lease usually runs as the last one's. A working directory of exactly `/tmp` is the host's own `/tmp`, not a fresh one, so files a lease leaves there survive it and are readable by that next holder. So are the UID's kernel keyrings. |
-| **Filesystem writes and reads outside the jail's contents** | Closed by the jail since 2026-09-20 (**root probe PASS** against `d5bb4cad` on the 2026-11-05 run — `jail_*` and `read_only_fs_makes_workdir_read_only`): the workload's root holds the system directories read-only, its working directory, a fresh `/tmp`, `/proc` and six device nodes, and nothing else. `/etc` travels whole and read-only; what `nobody` may not read there is still denied by mode, and the inode deny-list still applies inside the jail because bind mounts keep inode identity. Before that run the deny-list was the boundary: on 2026-09-18, `nobody` read a public key in the Windows user's `.ssh` folder through `/mnt/c`. Two things close that today: `/mnt` is absent from the jail, and `splat-mcp provision --apply` now writes the `[automount]` umask of 077 into the guest's `/etc/wsl.conf` when it is missing, which shuts `nobody` out of the Windows drives for anything not jailed once WSL restarts. |
+| **Filesystem writes and reads outside the jail's contents** | Closed by the jail since 2026-09-20 (**root probe PASS** against `d5bb4cad` on the 2026-11-05 run — `jail_*` and `read_only_fs_makes_workdir_read_only`): the workload's root holds the system directories read-only, its working directory, a fresh `/tmp`, `/proc` and six device nodes, and nothing else. `/etc` travels whole and read-only; what `nobody` may not read there is still denied by mode, and the inode deny-list still applies inside the jail because bind mounts keep inode identity. Before that run the deny-list was the boundary: on 2026-09-18, `nobody` read a public key in the Windows user's `.ssh` folder through `/mnt/c`. Two things close that today: `/mnt` is absent from the jail, and `ambertheory-mcp provision --apply` now writes the `[automount]` umask of 077 into the guest's `/etc/wsl.conf` when it is missing, which shuts `nobody` out of the Windows drives for anything not jailed once WSL restarts. |
 
 ## What has been proven, and where
 
@@ -144,7 +144,7 @@ the BPF source it exercised, and `DocumentationDriftTests` fails the build if th
 enforcement while the hash does not match what ships — so the proof cannot outlive the program.
 
 For the new lifecycle checks, stop the service/manual daemon, build the current binary, then run
-`sudo env SPLAT_PROBE_DAEMON=/absolute/path/to/splat-agent bash probe-daemon.sh` from this directory.
+`sudo env AMBERTHEORY_PROBE_DAEMON=/absolute/path/to/ambertheory-agent bash probe-daemon.sh` from this directory.
 The probe requires `bpftool`, starts its own daemon, kills only that process, checks both permitted
 and denied operations during the outage, verifies identical pin IDs after restart, and checks
 refusal of a wrong hash, an incomplete set and a substituted map. It restores the valid pins and
@@ -157,14 +157,14 @@ always say REPLAY.
 > and last-hop evidence below is from those runs. Ninety of the checks are the ones the rows above
 > cite against `d5bb4cad`, the program before this one, and all of them held again. Ten are new:
 > cross-lease isolation and inherited descriptors. The program has not yet run inside the shipped
-> SPLAT Guest. The run's section 23, recorded apart from its verdict, is the native admission
+> AmberTheory Guest. The run's section 23, recorded apart from its verdict, is the native admission
 > validator's second root run ([validation/README.md](validation/README.md)).
 >
 > **Before that, under root on 2026-11-08 in Ubuntu 26.04.1, against `d5bb4cad` and the daemon built
 > from `dfeed53`:** PASS over 90 checks at `2026-11-08T07:02:35Z`, and the last hop at
 > `2026-11-08T07:03:02Z` ([those records](evidence/2026-11-08-ubuntu/)).
 >
-> **Before that, under root on 2026-11-05, inside the shipped SPLAT Guest (Debian 13, archive
+> **Before that, under root on 2026-11-05, inside the shipped AmberTheory Guest (Debian 13, archive
 > `f238c13a`):** PASS over the same 90 checks at `2026-11-05T05:47:26Z`, and the last hop at
 > `2026-11-05T05:47:31Z`, its control now running as the lease's own UID. The figures this file quotes
 > for that date come from [those records](evidence/2026-11-05-splat-guest/). Earlier history, from the 2026-10-12 run against `6fc637d8`: The daemon run
@@ -178,7 +178,7 @@ always say REPLAY.
 | Claim | Evidence |
 | --- | --- |
 | Out-of-lease exec, open and connect are vetoed **through the daemon**, under root | `evidence/daemon-probe.json` (verdict PASS: `unleased_second_exec_blocked`, `protected_inode_violation`, `egress_unleased_destination_blocked`) |
-| The same holds for a request that entered through the product: an MCP client's `run_command`, through `splat-mcp` and the C# bridge | `evidence/last-hop-probe.json` (verdict PASS) — an undeclared exec and a connect outside the lease refused, with the permitted command and the permitted endpoint as controls |
+| The same holds for a request that entered through the product: an MCP client's `run_command`, through `ambertheory-mcp` and the C# bridge | `evidence/last-hop-probe.json` (verdict PASS) — an undeclared exec and a connect outside the lease refused, with the permitted command and the permitted endpoint as controls |
 | A lease dimension nobody declared is refused rather than defaulted | `evidence/daemon-probe.json` — a missing `allowedExecPaths`, and a missing egress list with the network on, are both turned away before a cgroup exists |
 | A protected file is denied by the LEASE, not by file permissions | same run — a control reads `/etc/hostname` (644) unprotected, the leased run is refused with a kernel violation |
 | Two concurrent leases do not lend each other permissions | same run — B is denied an executable A holds live |
@@ -198,6 +198,6 @@ What that run does **not** cover is everything in the *Not policed* table above.
 declared boundary holds, not that the boundary is complete.
 
 One thing it found that no amount of userspace testing would have: the memory, CPU and PID clamps
-had never applied. `splat_leases` never delegated its controllers to its children, so
+had never applied. `ambertheory_leases` never delegated its controllers to its children, so
 `mission_X/memory.max` did not exist, and the clamp write was discarded with `let _ = fs::write`.
 The first real lease a real daemon tried to provision refused, and named the file.

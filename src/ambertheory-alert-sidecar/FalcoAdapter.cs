@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // Falco's own JSON alert (json_output: true), as http_output posts it or Falcosidekick's webhook
 // forwards it. Attribution is the lease cgroup in output_fields["thread.cgroups"], never proc.pid: a

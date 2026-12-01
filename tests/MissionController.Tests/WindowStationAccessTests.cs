@@ -14,7 +14,7 @@ namespace MissionController.Tests;
 /// The headless 0xC0000142, reproduced under one variable and then fixed.
 ///
 /// The field observation (ROADMAP, 2026-09-18) was that over a non-interactive logon a PowerShell
-/// sensor launched into SPLAT's AppContainer died at 0xC0000142 before running a line, while
+/// sensor launched into AmberTheory's AppContainer died at 0xC0000142 before running a line, while
 /// cmd.exe started, and that the same tests passed in a desktop session. It sat as "cause unknown"
 /// because reproducing it needed a service or SSH logon, which no test could arrange.
 ///
@@ -33,7 +33,7 @@ public class WindowStationAccessTests
     private const uint Ran = 7;
 
     [Fact]
-    public void OnAnInteractiveDesktop_TheContainerAlreadyAttaches_AndSplatWidensNothing()
+    public void OnAnInteractiveDesktop_TheContainerAlreadyAttaches_AndAmberTheoryWidensNothing()
     {
         Assert.True(SensorAppContainer.TryGetSid(out var sid, out string? why), why);
 
@@ -52,7 +52,7 @@ public class WindowStationAccessTests
         Assert.True(outcome.ContainerCanAttach, outcome.Description);
 
         // The guarantee that matters on an operator's own machine: Windows already put an
-        // ALL APPLICATION PACKAGES ACE on WinSta0 and its Default desktop, so SPLAT changes nothing.
+        // ALL APPLICATION PACKAGES ACE on WinSta0 and its Default desktop, so AmberTheory changes nothing.
         // A version of this that granted unconditionally would rewrite the DACL of the desktop the
         // operator is sitting at, every time a sensor ran.
         Assert.False(outcome.Granted, outcome.Description);
@@ -64,7 +64,7 @@ public class WindowStationAccessTests
     {
         Assert.True(SensorAppContainer.TryGetSid(out var containerSid, out string? why), why);
 
-        string deskName = "SplatTest" + Environment.ProcessId + "_" + Environment.CurrentManagedThreadId;
+        string deskName = "AmberTheoryTest" + Environment.ProcessId + "_" + Environment.CurrentManagedThreadId;
         var self = WindowsIdentity.GetCurrent().User!;
         IntPtr desktop = CreateDesktopNaming(deskName, self);
         Assert.True(desktop != IntPtr.Zero, $"CreateDesktopW failed: {new Win32Exception().Message}");
@@ -165,7 +165,7 @@ public class WindowStationAccessTests
     }
 
     /// <summary>
-    /// Launches a command in SPLAT's AppContainer on a named station and desktop and returns its exit
+    /// Launches a command in AmberTheory's AppContainer on a named station and desktop and returns its exit
     /// code. Deliberately not through SuspendedProcessLauncher: that one grants access as part of its
     /// job, which is the behaviour under test, and it offers no way to name a desktop.
     /// </summary>

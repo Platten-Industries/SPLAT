@@ -1,14 +1,14 @@
 # Per-lease hostname egress proxy
 
 **Built, and not proven under root.** No row of
-[SUPPORTED_POLICY.md](../native/splat-agent/SUPPORTED_POLICY.md) changes until a root run proves
+[SUPPORTED_POLICY.md](../native/ambertheory-agent/SUPPORTED_POLICY.md) changes until a root run proves
 it. That run belongs to the v1 proof run, not to this work.
 
 | Part | State | Evidence |
 | :--- | :--- | :--- |
-| Rule grammar, CONNECT and SNI parsing, address filter, the proxy end to end on loopback, the 64-host cap, port reuse | Tested without root | `native/splat-agent/src/egress_proxy.rs`, module `tests` |
+| Rule grammar, CONNECT and SNI parsing, address filter, the proxy end to end on loopback, the 64-host cap, port reuse | Tested without root | `native/ambertheory-agent/src/egress_proxy.rs`, module `tests` |
 | Ceiling `allowedEgressHosts`, the request field, the signed fields | Tested without root | `ceiling.rs`, `outcome.rs` and `egress_declaration_tests` in `main.rs` |
-| `splat-mcp --egress-host`, `run_command`'s `allowedEgressHosts`, the receipt check | Tested without root | `EgressHostPolicyTests`, `McpServerTests` |
+| `ambertheory-mcp --egress-host`, `run_command`'s `allowedEgressHosts`, the receipt check | Tested without root | `EgressHostPolicyTests`, `McpServerTests` |
 | The daemon's request path: proxy started, map entry installed, environment set, record signed | **Not exercised.** It needs a root-owned ceiling to reach | none yet |
 | A leased tool reaching a real host; a direct connection refused; lease A refused lease B's port | **Not proven** | none yet |
 | The agent app profile | **Not measured** against Claude Code | none |
@@ -21,12 +21,12 @@ says so under *Differences from the draft*.
 Read from the source on 2026-11-13, not measured:
 
 - Leased work reaches only the IPv4 `address:port` pairs the operator pinned
-  (`splat-mcp --egress`, the ceiling's `allowedEgress`). A request can only narrow that list.
+  (`ambertheory-mcp --egress`, the ceiling's `allowedEgress`). A request can only narrow that list.
 - There is no name resolution. A DNS query is a datagram destination like any other, and nothing
   adds a resolver. IPv6 is denied outright.
 - So `pip`, `npm`, `git` and any fetch from a CDN fail: their addresses rotate, and a pinned
   address is stale by the time it is written down.
-- Separately, an agent app's own shell and web tools never pass through SPLAT. SPLAT ships
+- Separately, an agent app's own shell and web tools never pass through AmberTheory. AmberTheory ships
   nothing that turns them off.
 
 ## The rule
@@ -59,9 +59,9 @@ lease alone, and the proxy carries a connection only to a hostname the operator'
 
 ## The operator's policy
 
-- `splat-mcp --egress-host name[:port],...`, one comma-separated list like `--egress`. The port
+- `ambertheory-mcp --egress-host name[:port],...`, one comma-separated list like `--egress`. The port
   defaults to 443.
-- The ceiling file gains `allowedEgressHosts`, written by `splat-mcp provision --apply`. Absent
+- The ceiling file gains `allowedEgressHosts`, written by `ambertheory-mcp provision --apply`. Absent
   means no lease may name a hostname. Hostname egress is off until the operator turns it on.
 - An entry is an exact name or `*.suffix`. A wildcard matches one or more whole labels below the
   suffix and never the suffix itself. Names are lower-cased ASCII; anything else is refused when
@@ -84,16 +84,16 @@ lease alone, and the proxy carries a connection only to a hostname the operator'
 
 `packaging/agent-app-profiles/` ships one settings file per supported agent app, plus one page saying
 where each goes. The first is Claude Code: a managed-settings file that denies its built-in shell,
-web fetch and web search tools, leaving the SPLAT MCP tools as the only way to run or fetch.
+web fetch and web search tools, leaving the AmberTheory MCP tools as the only way to run or fetch.
 
-**What a profile is not:** enforcement. It is configuration of someone else's program. SPLAT
+**What a profile is not:** enforcement. It is configuration of someone else's program. AmberTheory
 cannot observe whether it is installed, and the receipt says nothing about it.
 
 ## What stays open
 
 - **Domain fronting.** The proxy sees the hostname in CONNECT and in SNI. Inside TLS a tool can
   send a different `Host` to a CDN that serves many names. Closing that means terminating TLS,
-  which means a SPLAT root certificate in every lease. Not in this version.
+  which means a AmberTheory root certificate in every lease. Not in this version.
 - **An allowed host is a channel.** Anything a lease can read, it can send to a host on its list.
   The receipt names the host; it does not say what went there.
 - **Tools that ignore the proxy variables** get no network at all. That fails closed.
@@ -131,7 +131,7 @@ Without root, in the daemon's own test suite, against listeners on loopback:
 - the port pool: exhaustion, reuse after revoke.
 
 Under root, in the v1 proof run (`packaging/run-v1-proof.ps1`), as section 19d of
-[probe-daemon.sh](../native/splat-agent/probe-daemon.sh), whose `egress_*` checks are written but
+[probe-daemon.sh](../native/ambertheory-agent/probe-daemon.sh), whose `egress_*` checks are written but
 **not yet run under root**:
 - a leased tool reaches an allowed host through the proxy (`egress_allowed_host_fetched`), and the
   proxy refuses a name outside the lease's rules (`egress_unlisted_host_refused`);
@@ -141,9 +141,9 @@ Under root, in the v1 proof run (`packaging/run-v1-proof.ps1`), as section 19d o
 - the signed receipt lists the host and the refusal, verifies, and an edited copy does not
   (`egress_receipt_signed_lists_host`).
 
-The section runs only when the probe owns its daemon (`SPLAT_PROBE_DAEMON`), because only a ceiling
+The section runs only when the probe owns its daemon (`AMBERTHEORY_PROBE_DAEMON`), because only a ceiling
 names egress hosts and the probe writes its own. The host is `example.com` unless
-`SPLAT_PROBE_EGRESS_HOST` names another; the guest must reach it on 443.
+`AMBERTHEORY_PROBE_EGRESS_HOST` names another; the guest must reach it on 443.
 
 ## Order of work
 
@@ -151,5 +151,5 @@ names egress hosts and the probe writes its own. The host is `example.com` unles
 2. The proxy module and the port pool.
 3. Lease wiring: the map entry, the environment, teardown.
 4. The receipt fields, daemon and C#.
-5. `splat-mcp --egress-host` and the tool schema.
+5. `ambertheory-mcp --egress-host` and the tool schema.
 6. The client profile.

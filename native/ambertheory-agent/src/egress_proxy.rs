@@ -324,7 +324,7 @@ impl Shared {
         self.refuse(&target, outcome.reason);
         if outcome.answer {
             let reply = format!(
-                "HTTP/1.1 {}\r\nX-Splat-Refused: {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 {}\r\nX-AmberTheory-Refused: {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                 outcome.status, outcome.reason
             );
             let _ = client.write_all(reply.as_bytes()).await;

@@ -5,13 +5,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MissionController.Host;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
 
 /// <summary>
-/// `splat-mcp unmount` plays a mount manifest backwards. The properties held here are the ones a
+/// `ambertheory-mcp unmount` plays a mount manifest backwards. The properties held here are the ones a
 /// person cannot see from the output: that nothing is removed without a manifest, that nothing is
 /// removed at all without --apply, that the config lines taken out are exactly the ones the mount
 /// appended, and that anything it could not restore is named rather than passed over.
@@ -45,7 +45,7 @@ public sealed class SubstrateUnmountTests
             }
 
             // The rewrite carries the new content as an environment value, as the provisioner does.
-            const string marker = "SPLAT_FILE=";
+            const string marker = "AMBERTHEORY_FILE=";
             int at = line.IndexOf(marker, StringComparison.Ordinal);
             if (at >= 0 && line.Contains("> '/etc/wsl.conf'", StringComparison.Ordinal))
             {
@@ -57,7 +57,7 @@ public sealed class SubstrateUnmountTests
     }
 
     private static string NewManifestPath() =>
-        Path.Combine(Path.GetTempPath(), "splat-unmount-tests", Guid.NewGuid().ToString("N"), "mount-manifest.json");
+        Path.Combine(Path.GetTempPath(), "ambertheory-unmount-tests", Guid.NewGuid().ToString("N"), "mount-manifest.json");
 
     private static string Write(string path, params MountChange[] changes)
     {
@@ -90,8 +90,8 @@ public sealed class SubstrateUnmountTests
     {
         string path = Write(
             NewManifestPath(),
-            new MountChange(MountChange.File, MountChange.Guest, "/opt/splat/splat-agent"),
-            new MountChange(MountChange.Unit, MountChange.Guest, "/etc/systemd/system/splat-agent.service"));
+            new MountChange(MountChange.File, MountChange.Guest, "/opt/ambertheory/ambertheory-agent"),
+            new MountChange(MountChange.Unit, MountChange.Guest, "/etc/systemd/system/ambertheory-agent.service"));
 
         var (exit, report, guest) = await UnmountAsync(path, apply: false);
 
@@ -111,16 +111,16 @@ public sealed class SubstrateUnmountTests
     {
         string path = Write(
             NewManifestPath(),
-            new MountChange(MountChange.File, MountChange.Guest, "/opt/splat/splat-agent"),
-            new MountChange(MountChange.Unit, MountChange.Guest, "/etc/systemd/system/splat-agent.service"),
-            new MountChange(MountChange.Directory, MountChange.Guest, "/opt/splat"));
+            new MountChange(MountChange.File, MountChange.Guest, "/opt/ambertheory/ambertheory-agent"),
+            new MountChange(MountChange.Unit, MountChange.Guest, "/etc/systemd/system/ambertheory-agent.service"),
+            new MountChange(MountChange.Directory, MountChange.Guest, "/opt/ambertheory"));
 
         var (exit, _, guest) = await UnmountAsync(path, apply: true);
 
         Assert.Equal(0, exit);
         int rmdir = guest.Commands.FindIndex(c => c.Contains("rmdir", StringComparison.Ordinal));
         int unit = guest.Commands.FindIndex(c => c.Contains("systemctl disable", StringComparison.Ordinal));
-        int binary = guest.Commands.FindIndex(c => c.Contains("rm -f '/opt/splat/splat-agent'", StringComparison.Ordinal));
+        int binary = guest.Commands.FindIndex(c => c.Contains("rm -f '/opt/ambertheory/ambertheory-agent'", StringComparison.Ordinal));
 
         Assert.True(rmdir >= 0 && unit > rmdir, "the directory is undone before the unit that came after it");
         Assert.True(binary > unit, "the binary must not be removed while its unit is still running");
@@ -176,14 +176,14 @@ public sealed class SubstrateUnmountTests
         const string previous = "aa11bb22cc33dd44ee55ff6600778899aabbccddeeff00112233445566778899";
         string path = Write(
             NewManifestPath(),
-            new MountChange(MountChange.File, MountChange.Guest, "/opt/splat/splat-agent", PreviousSha256: previous));
+            new MountChange(MountChange.File, MountChange.Guest, "/opt/ambertheory/ambertheory-agent", PreviousSha256: previous));
 
         var (exit, report, guest) = await UnmountAsync(path, apply: true);
 
         Assert.Equal(1, exit);
         Assert.Contains("could not restore", report, StringComparison.Ordinal);
         Assert.Contains(previous, report, StringComparison.Ordinal);
-        Assert.Contains(guest.Commands, c => c.Contains("rm -f '/opt/splat/splat-agent'", StringComparison.Ordinal));
+        Assert.Contains(guest.Commands, c => c.Contains("rm -f '/opt/ambertheory/ambertheory-agent'", StringComparison.Ordinal));
         Assert.True(File.Exists(path));
     }
 
@@ -192,7 +192,7 @@ public sealed class SubstrateUnmountTests
     {
         string path = Write(
             NewManifestPath(),
-            new MountChange(MountChange.Directory, MountChange.Guest, "/etc/splat"));
+            new MountChange(MountChange.Directory, MountChange.Guest, "/etc/ambertheory"));
 
         var (exit, report, _) = await UnmountAsync(path, apply: true, new ScriptedGuest { RmdirSucceeds = false });
 
@@ -205,7 +205,7 @@ public sealed class SubstrateUnmountTests
     [Fact]
     public async Task AChangeKindThisBuildCannotReverse_IsNamedRatherThanSkipped()
     {
-        string path = Write(NewManifestPath(), new MountChange("registry-key", MountChange.Host, @"HKCU\Software\Splat"));
+        string path = Write(NewManifestPath(), new MountChange("registry-key", MountChange.Host, @"HKCU\Software\AmberTheory"));
 
         var (exit, report, _) = await UnmountAsync(path, apply: true);
 
@@ -233,7 +233,7 @@ public sealed class SubstrateUnmountTests
         string path = Write(
             NewManifestPath(),
             new MountChange(MountChange.Lines, MountChange.Guest, "/etc/wsl.conf", Appended: "[boot]\nsystemd=true\n"),
-            new MountChange(MountChange.File, MountChange.Guest, "/etc/splat/policy.json", PreviousSha256: new string('a', 64)));
+            new MountChange(MountChange.File, MountChange.Guest, "/etc/ambertheory/policy.json", PreviousSha256: new string('a', 64)));
 
         var read = MountManifest.Read(path);
 

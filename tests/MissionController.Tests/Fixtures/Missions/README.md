@@ -13,9 +13,9 @@ record a local simulation, which does not satisfy the corpus gate:
 
 `LiveMissionTests` skips every external request by default, even with a funded key in the vault.
 An operator must explicitly authorize the destination and payload before enabling a run:
-`SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS=1` permits the fixed synthetic check to contact
+`AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS=1` permits the fixed synthetic check to contact
 `api.anthropic.com`. Real template tests additionally require
-`SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC=1`. Their filtered telemetry can still include network
+`AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC=1`. Their filtered telemetry can still include network
 addresses, process paths/command lines, account names, scheduled tasks, services and DNS names.
 A funded key, output directory or corpus switch alone does not authorize either transfer.
 Set consent flags only for the approved test process; disabled tests are skipped, not passed.
@@ -24,23 +24,23 @@ making requests. The guards recheck consent before vault access and live client 
 
 | Source | How |
 | --- | --- |
-| The console or `splat-mcp` | Set `SPLAT_RECORD_MISSIONS_DIR` to a directory before starting either. Every mission that reaches its analysis writes one file there. |
-| Runs the console has already done | `SPLAT_EXPORT_MISSION_FIXTURES=1 dotnet test --filter FullyQualifiedName~MissionReplayTests` reads the console's database (or `SPLAT_DB_PATH`) and writes one fixture per accepted live-model mission indexed today; `SPLAT_EXPORT_MISSION_FIXTURES_SINCE=yyyy-MM-dd` reaches further back. The sealed facts must name a live provider/model and an accepted analysis. Exported fixtures carry the accepted answer as the first attempt and no parameters or prompt hash, because the index did not retain those inputs or a rejected first attempt. |
-| The live canary | With both Anthropic consent flags above explicitly enabled, `LiveMissionTests` records its mission to `SPLAT_RECORD_MISSIONS_DIR` when set, and replays what it recorded before it passes. |
-| A full live sitting | With both Anthropic consent flags above explicitly enabled, also set `SPLAT_RECORD_CORPUS=1` and an absolute private `SPLAT_RECORD_MISSIONS_DIR`, then run only `LiveMissionTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer`. It runs one sensor at a time, uses the real Linux substrate for guest templates, replays every answer, and resumes past current accepted recordings. It spends model credit; it never promotes recordings automatically. For an older installed app, point `SPLAT_DATA_DIR` at the data directory holding its vault. |
+| The console or `ambertheory-mcp` | Set `AMBERTHEORY_RECORD_MISSIONS_DIR` to a directory before starting either. Every mission that reaches its analysis writes one file there. |
+| Runs the console has already done | `AMBERTHEORY_EXPORT_MISSION_FIXTURES=1 dotnet test --filter FullyQualifiedName~MissionReplayTests` reads the console's database (or `AMBERTHEORY_DB_PATH`) and writes one fixture per accepted live-model mission indexed today; `AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE=yyyy-MM-dd` reaches further back. The sealed facts must name a live provider/model and an accepted analysis. Exported fixtures carry the accepted answer as the first attempt and no parameters or prompt hash, because the index did not retain those inputs or a rejected first attempt. |
+| The live canary | With both Anthropic consent flags above explicitly enabled, `LiveMissionTests` records its mission to `AMBERTHEORY_RECORD_MISSIONS_DIR` when set, and replays what it recorded before it passes. |
+| A full live sitting | With both Anthropic consent flags above explicitly enabled, also set `AMBERTHEORY_RECORD_CORPUS=1` and an absolute private `AMBERTHEORY_RECORD_MISSIONS_DIR`, then run only `LiveMissionTests.TheCorpus_RecordsCurrentTemplatesSequentially_AndReplaysEveryLiveAnswer`. It runs one sensor at a time, uses the real Linux substrate for guest templates, replays every answer, and resumes past current accepted recordings. It spends model credit; it never promotes recordings automatically. For an older installed app, point `AMBERTHEORY_DATA_DIR` at the data directory holding its vault. |
 
 A recorded file is promoted by copying it here. Read it first: the telemetry is the machine's own,
 after the scrub, and it is what a stranger to that machine will read in this tree. The `Note`
 field is yours to say what the fixture guards.
 
-For approval limited to particular templates, set `SPLAT_RECORD_CORPUS_TEMPLATES` to their
+For approval limited to particular templates, set `AMBERTHEORY_RECORD_CORPUS_TEMPLATES` to their
 comma-separated IDs in the recording process. The corpus runner validates the complete selection
 before vault access or sensor collection; empty, duplicate and unknown IDs fail instead of falling
 back to the full catalog. Omitting this variable selects the full catalog and requires approval for
 that full payload scope. This restriction does not enable the other live tests: filter to the corpus
 test alone.
 
-For parameterized sensors, `SPLAT_RECORD_CORPUS_PARAMETERS` accepts a JSON object mapping only
+For parameterized sensors, `AMBERTHEORY_RECORD_CORPUS_PARAMETERS` accepts a JSON object mapping only
 selected template IDs to their declared string parameters, for example
 `{"source-consumer-reviews":{"AppId":"570060128"}}`. Validation happens before sensor collection;
 it neither expands the selected templates nor grants consent to send their output.
@@ -88,7 +88,7 @@ the telemetry and the model's answer, because the grounder anchors a finding by 
 in the output: an inconsistent swap turns a grounded finding unsupported, and a replacement that
 drops a two-or-more-digit number drops the anchor that number provided. Keep the replacement the
 same width as what it replaces so the sensor's column alignment survives, re-derive the expectations
-once (`SPLAT_BLESS_MISSION_FIXTURES`), and say in the `Note` what was replaced - a reader comparing
+once (`AMBERTHEORY_BLESS_MISSION_FIXTURES`), and say in the `Note` what was replaced - a reader comparing
 this file to their own machine's output deserves to know the telemetry was altered and why. The six
 fixtures redacted on 2026-09-30 carry that sentence and are the pattern to copy.
 
@@ -100,9 +100,9 @@ recording is what changed - identities were redacted, or the grounder was made s
 re-derive the expectations from the current pipeline rather than editing them:
 
 ```powershell
-$env:SPLAT_BLESS_MISSION_FIXTURES = "1"
+$env:AMBERTHEORY_BLESS_MISSION_FIXTURES = "1"
 dotnet test --filter FullyQualifiedName~MissionReplayTests
-Remove-Item Env:\SPLAT_BLESS_MISSION_FIXTURES
+Remove-Item Env:\AMBERTHEORY_BLESS_MISSION_FIXTURES
 ```
 
 Then review the diff. Blessing keeps the model's answer and the original template and prompt

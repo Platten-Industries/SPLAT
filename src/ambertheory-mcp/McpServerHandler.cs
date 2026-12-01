@@ -18,7 +18,7 @@ using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Dlp;
 using MissionController.Infrastructure.Network.Identity;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public partial class McpServerHandler
 {
@@ -94,7 +94,7 @@ public partial class McpServerHandler
     /// help text and the startup note on stderr cannot describe a different folder from the one the
     /// guard actually uses.
     /// </summary>
-    public static string DefaultWorkspaceRoot { get; } = SplatDataRoot.Layout.McpWorkspace;
+    public static string DefaultWorkspaceRoot { get; } = AmberTheoryDataRoot.Layout.McpWorkspace;
 
     private readonly string _workspaceRoot;
 
@@ -154,7 +154,7 @@ public partial class McpServerHandler
         string? runRecordRoot = null)
     {
         _internalErrorLog = internalErrorLog;
-        _runRecordRoot = Path.GetFullPath(runRecordRoot ?? SplatDataRoot.Layout.MissionRunRecords);
+        _runRecordRoot = Path.GetFullPath(runRecordRoot ?? AmberTheoryDataRoot.Layout.MissionRunRecords);
         _runRecords = runRecords;
         _recordVerifier = recordVerifier;
         _leasedExecutor = leasedExecutor ?? throw new ArgumentNullException(nameof(leasedExecutor));
@@ -204,7 +204,7 @@ public partial class McpServerHandler
             new()
             {
                 Type = "text",
-                Text = $"[SPLAT POLICY] {tool} is confined to the governed workspace at " +
+                Text = $"[AMBERTHEORY POLICY] {tool} is confined to the governed workspace at " +
                        $"'{_workspaceRoot}'. The path '{path}' resolves outside it and was refused. " +
                        "This is a user-space policy check in the MCP host, not a kernel denial."
             }
@@ -303,7 +303,7 @@ public partial class McpServerHandler
             static string Name(System.Reflection.MethodBase method) => $"{method.DeclaringType?.FullName}.{method.Name}";
             string? thrown = methods.Count > 0 ? Name(methods[0]) : null;
             string? ours = methods.Where(method => method.DeclaringType?.Namespace is { } ns
-                    && (ns.StartsWith("SplatMcp", StringComparison.Ordinal) || ns.StartsWith("MissionController", StringComparison.Ordinal)))
+                    && (ns.StartsWith("AmberTheoryMcp", StringComparison.Ordinal) || ns.StartsWith("MissionController", StringComparison.Ordinal)))
                 .Select(Name).FirstOrDefault();
             // An assembly that failed to load is named by its display name, which holds no path. A file is
             // named by its path, which can be private, so only the first kind is said.
@@ -349,9 +349,9 @@ public partial class McpServerHandler
                         ""args"": { ""type"": ""array"", ""items"": { ""type"": ""string"" }, ""description"": ""Arguments as a vector, already separated. Preferred: nothing re-splits it, so spaces and quotes inside an argument survive intact."" },
                         ""arguments"": { ""type"": ""string"", ""description"": ""Legacy shell-style argument string. Split POSIX-style on this side before it reaches the guest; an unterminated quote is refused rather than guessed. Prefer 'args'."" },
                         ""workingDirectory"": { ""type"": ""string"", ""description"": ""Working directory inside sandbox"", ""default"": ""/tmp"" },
-                        ""allowNetwork"": { ""type"": ""boolean"", ""description"": ""Request network egress. Granted only inside this host's operator egress policy (splat-mcp --egress a.b.c.d:port,...), and refused when the host has none. The ports come from that policy, not from the caller."", ""default"": false },
+                        ""allowNetwork"": { ""type"": ""boolean"", ""description"": ""Request network egress. Granted only inside this host's operator egress policy (ambertheory-mcp --egress a.b.c.d:port,...), and refused when the host has none. The ports come from that policy, not from the caller."", ""default"": false },
                         ""allowedEgressIps"": { ""type"": ""array"", ""items"": { ""type"": ""string"" }, ""description"": ""IPv4 addresses to request, each of which must be in the operator's egress policy; omit to request every address it approves. Refused if sent without allowNetwork."" },
-                        ""allowedEgressHosts"": { ""type"": ""array"", ""items"": { ""type"": ""string"" }, ""description"": ""Hostnames to request, as name[:port] or *.suffix[:port] (port 443 unless given), each inside the operator's egress host policy (splat-mcp --egress-host). The command then reaches them only through an HTTPS proxy SPLAT sets in its environment, and every host reached is written into the signed receipt. Not combinable with allowedEgressIps. With allowNetwork and neither list, a host with an egress host policy grants all of it."" },
+                        ""allowedEgressHosts"": { ""type"": ""array"", ""items"": { ""type"": ""string"" }, ""description"": ""Hostnames to request, as name[:port] or *.suffix[:port] (port 443 unless given), each inside the operator's egress host policy (ambertheory-mcp --egress-host). The command then reaches them only through an HTTPS proxy AmberTheory sets in its environment, and every host reached is written into the signed receipt. Not combinable with allowedEgressIps. With allowNetwork and neither list, a host with an egress host policy grants all of it."" },
                         ""timeoutSeconds"": { ""type"": ""integer"", ""description"": ""Lease lifespan in seconds (5-300)"", ""default"": 30 },
                         ""readOnlyFs"": { ""type"": ""boolean"", ""description"": ""NOT ENFORCED - the guest daemon establishes no mount namespace for the workload, so it REFUSES this request rather than accepting a boundary it cannot impose. Leave false."", ""default"": false },
                         ""traceId"": { ""type"": ""string"", ""description"": ""Optional external orchestrator trace id (LangSmith/OpenTelemetry run id). Correlated into the chained audit ledger and echoed in the auditAnchor result item."" },
@@ -382,7 +382,7 @@ public partial class McpServerHandler
             new()
             {
                 Name = "fs_read",
-                Description = "Read a file from SPLAT's governed MCP workspace. Paths are resolved inside the workspace root and anything outside it is refused by host policy. This is a user-space boundary, not a kernel one.",
+                Description = "Read a file from AmberTheory's governed MCP workspace. Paths are resolved inside the workspace root and anything outside it is refused by host policy. This is a user-space boundary, not a kernel one.",
                 InputSchema = JsonSerializer.Deserialize<JsonElement>(@"
                 {
                     ""type"": ""object"",
@@ -395,7 +395,7 @@ public partial class McpServerHandler
             new()
             {
                 Name = "fs_write",
-                Description = "Write a file into SPLAT's governed MCP workspace, with a chained audit-ledger record. Paths are resolved inside the workspace root and anything outside it is refused by host policy. This is a user-space boundary, not a kernel one.",
+                Description = "Write a file into AmberTheory's governed MCP workspace, with a chained audit-ledger record. Paths are resolved inside the workspace root and anything outside it is refused by host policy. This is a user-space boundary, not a kernel one.",
                 InputSchema = JsonSerializer.Deserialize<JsonElement>(@"
                 {
                     ""type"": ""object"",
@@ -419,7 +419,7 @@ public partial class McpServerHandler
             new()
             {
                 Name = "list_diagnostic_templates",
-                Description = "List all pre-approved, governed 1:1:1 diagnostic sensor templates available in SPLAT's catalog.",
+                Description = "List all pre-approved, governed 1:1:1 diagnostic sensor templates available in AmberTheory's catalog.",
                 InputSchema = JsonSerializer.Deserialize<JsonElement>(@"
                 {
                     ""type"": ""object"",
@@ -448,7 +448,7 @@ public partial class McpServerHandler
             new()
             {
                 Name = "investigate_system",
-                Description = "Run SPLAT's autonomous Reason-Act-Observe cognitive investigation loop: multi-step hypothesis testing across sandboxed tools with AI decision making.",
+                Description = "Run AmberTheory's autonomous Reason-Act-Observe cognitive investigation loop: multi-step hypothesis testing across sandboxed tools with AI decision making.",
                 InputSchema = JsonSerializer.Deserialize<JsonElement>(@"
                 {
                     ""type"": ""object"",
@@ -522,7 +522,7 @@ public partial class McpServerHandler
             new()
             {
                 Name = "list_governed_crews",
-                Description = "List all pre-configured enterprise multi-agent crews available in SPLAT's catalog.",
+                Description = "List all pre-configured enterprise multi-agent crews available in AmberTheory's catalog.",
                 InputSchema = JsonSerializer.Deserialize<JsonElement>(@"
                 {
                     ""type"": ""object"",
@@ -935,9 +935,9 @@ public partial class McpServerHandler
                     new()
                     {
                         Type = "text",
-                        Text = $"[SPLAT POLICY] {toolName} was refused before any lease was requested: {Scrub(egressRefusal)} " +
+                        Text = $"[AMBERTHEORY POLICY] {toolName} was refused before any lease was requested: {Scrub(egressRefusal)} " +
                                "This is a check in the MCP host, not a kernel denial.\n" +
-                               $"[SPLAT RUN RECORD] mission {missionId:D} — export it with the export_run_record tool."
+                               $"[AMBERTHEORY RUN RECORD] mission {missionId:D} — export it with the export_run_record tool."
                     }
                 }
             };
@@ -1004,7 +1004,7 @@ public partial class McpServerHandler
 
         // What the leased process printed is the least trustworthy text this server produces, and it
         // leaves here for another agent's context window. Two things follow from the boundary, and
-        // the second is not about the model at all: SPLAT's own lines below it can no longer be
+        // the second is not about the model at all: AmberTheory's own lines below it can no longer be
         // FORGED from inside the sandbox. A program that printed "[KERNEL VIOLATION CONTAINMENT
         // REPORT]" on stdout used to land in this same flat block, indistinguishable from the
         // report the daemon's violation events actually produced.
@@ -1104,9 +1104,9 @@ public partial class McpServerHandler
 
         await SealLeaseFactsAsync(facts);
 
-        // Outside the delimited block, so it is SPLAT's line and not the sandbox's. An agent that
+        // Outside the delimited block, so it is AmberTheory's line and not the sandbox's. An agent that
         // gets this can ask for the bundle; without it the evidence exists and nothing points at it.
-        outputSb.AppendLine($"[SPLAT RUN RECORD] mission {missionId:D} — export it with the export_run_record tool.");
+        outputSb.AppendLine($"[AMBERTHEORY RUN RECORD] mission {missionId:D} — export it with the export_run_record tool.");
 
         return new McpToolCallResult
         {
@@ -1714,7 +1714,7 @@ public partial class McpServerHandler
             ct);
 
         var reportSb = new StringBuilder();
-        reportSb.AppendLine($"=== SPLAT INVESTIGATION REPORT: {result.OverallStatus} ===");
+        reportSb.AppendLine($"=== AMBERTHEORY INVESTIGATION REPORT: {result.OverallStatus} ===");
         reportSb.AppendLine($"Stop Reason: {result.StopReason} ({result.StopExplanation})\n");
 
         foreach (var step in result.Steps)
@@ -1935,7 +1935,7 @@ public partial class McpServerHandler
         catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
         {
             return Refusal(
-                $"[SPLAT POLICY] {tool} did nothing: the audit ledger could not record the request ({RecordInternalError(ex)}), " +
+                $"[AMBERTHEORY POLICY] {tool} did nothing: the audit ledger could not record the request ({RecordInternalError(ex)}), " +
                 "and this server does not act on a call it cannot record. This is a check in the MCP host, not a kernel denial.");
         }
     }
@@ -1975,7 +1975,7 @@ public partial class McpServerHandler
             ct);
 
         return Refusal(
-            $"[SPLAT POLICY] {tool} did not use '{path}'. Run record bundles are written and read only in this host's " +
+            $"[AMBERTHEORY POLICY] {tool} did not use '{path}'. Run record bundles are written and read only in this host's " +
             $"run record folder '{_runRecordRoot}' and inside the governed workspace '{_workspaceRoot}'; a path anywhere " +
             "else is refused without being opened. This is a user-space policy check in the MCP host, not a kernel denial.");
     }
@@ -2050,7 +2050,7 @@ public partial class McpServerHandler
             cancellationToken: ct);
 
         var reportSb = new StringBuilder();
-        reportSb.AppendLine($"=== SPLAT AUTONOMOUS AGENT BRAIN REPORT: {result.OverallStatus} ===");
+        reportSb.AppendLine($"=== AMBERTHEORY AUTONOMOUS AGENT BRAIN REPORT: {result.OverallStatus} ===");
         reportSb.AppendLine($"Headline: {result.ExecutiveHeadline}");
         reportSb.AppendLine($"Root Cause Analysis:\n{result.RootCauseAnalysis}\n");
 

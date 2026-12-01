@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class FalcoChecks
 {
@@ -24,7 +24,7 @@ internal static class FalcoChecks
         }
         Binding With(Func<FalcoScope, FalcoScope> change) => binding with { Falco = change(binding.Falco!) };
 
-        // One identity, and only SPLAT's canonical spelling of the lease.
+        // One identity, and only AmberTheory's canonical spelling of the lease.
         Refused(() => (binding with { Pid = 77 }).Check(now));
         Refused(() => (binding with { Source = "falcon" }).Check(now));
         Refused(() => With(s => s with { LeaseCgroup = null }).Check(now));
@@ -38,7 +38,7 @@ internal static class FalcoChecks
         check(binding.Fingerprint != With(s => s with { OnDrop = "tolerate" }).Fingerprint);
 
         // thread.cgroups as libsinsp prints it: controllers the lease does not enable show an ancestor.
-        string Cgroups(string path) => $"cpuset=/ cpu={path} io=/splat_leases memory={path} pids={path}";
+        string Cgroups(string path) => $"cpuset=/ cpu={path} io=/ambertheory_leases memory={path} pids={path}";
         check(FalcoAdapter.LeaseOf(Cgroups(lease)) == lease);
         check(FalcoAdapter.LeaseOf(Cgroups(lease + "/worker")) == lease); // a descendant is still the lease
         check(FalcoAdapter.LeaseOf(Cgroups(lease + "x")) != lease);       // a longer name is another cgroup
@@ -59,7 +59,7 @@ internal static class FalcoChecks
         byte[] Event(string rule, string source = "syscall", string node = "guest", Dictionary<string, object?>? fields = null, string? uuid = null)
         {
             var root = new Dictionary<string, object?> { ["hostname"] = node, ["output"] = "synthetic", ["priority"] = "Warning",
-                ["rule"] = rule, ["source"] = source, ["tags"] = new[] { "splat" }, ["time"] = time,
+                ["rule"] = rule, ["source"] = source, ["tags"] = new[] { "ambertheory" }, ["time"] = time,
                 ["output_fields"] = fields ?? new Dictionary<string, object?>() };
             if (uuid != null) root["uuid"] = uuid;
             return JsonSerializer.SerializeToUtf8Bytes(root);

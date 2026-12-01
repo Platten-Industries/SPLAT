@@ -1,7 +1,7 @@
 using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// The lease executor of a Windows-only managed install, which created no WSL guest. The tools that author

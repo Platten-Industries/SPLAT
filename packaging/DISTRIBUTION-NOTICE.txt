@@ -7,14 +7,14 @@ Licensor and publisher:
   706-239-7969
   plattenindustries@gmail.com
 
-SPLAT is available under the MIT License or the Apache License 2.0, at your
+AmberTheory is available under the MIT License or the Apache License 2.0, at your
 option. Both texts follow on the installer license page and are supplied as
 LICENSE-MIT and LICENSE-APACHE. NOTICE lists the exceptions: the eBPF programs
 are also available under the GNU General Public License, version 2 or later,
 because the kernel loads only GPL-compatible LSM programs, and each generated
 vmlinux.h is GPL-2.0-only (both in LICENSE-GPL-2.0).
 
-Using, copying, changing and distributing SPLAT, commercially or not, needs no
+Using, copying, changing and distributing AmberTheory, commercially or not, needs no
 further agreement and no payment. Keep the copyright and license notices.
 Support and the Corporate edition are available from Platten Industries LLC
 under a separate agreement; see COMMERCIAL.md.

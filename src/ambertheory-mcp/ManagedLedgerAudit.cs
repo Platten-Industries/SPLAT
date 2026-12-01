@@ -7,7 +7,7 @@ using MissionController.Host;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// The half of the roadmap 2.4 gate the bridge probe cannot score. The admitted operator is denied the
@@ -43,7 +43,7 @@ internal static class ManagedLedgerAudit
             && caller is not null && callerName is not null && operatorSids.Contains(caller, StringComparer.Ordinal) && hasWindow;
 
         byte[] key = LedgerKeyFile.Read(Path.Combine(stateDirectory, "ledger.key"));
-        string directory = Path.Combine(Path.GetTempPath(), "splat-ledger-audit-" + Guid.NewGuid().ToString("N"));
+        string directory = Path.Combine(Path.GetTempPath(), "ambertheory-ledger-audit-" + Guid.NewGuid().ToString("N"));
         try
         {
             Directory.CreateDirectory(directory);

@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MissionController.Core.Interfaces;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public partial class McpServerHandler
 {

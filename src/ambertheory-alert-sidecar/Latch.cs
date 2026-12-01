@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // The control action is monotone: many alerts can only request the SAME cancellation.
 // A one-slot durable mailbox therefore suffices. There is no per-alert queue to overflow and

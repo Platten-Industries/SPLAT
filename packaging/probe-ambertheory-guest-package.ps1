@@ -7,21 +7,21 @@ param(
     [string]$EvidencePath = "$PSScriptRoot\evidence\lite-guest-packaging.json"
 )
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\splat-guest-package.ps1"
+. "$PSScriptRoot\ambertheory-guest-package.ps1"
 $root = Split-Path -Parent $PSScriptRoot
-$cases = @(& "$PSScriptRoot\test-splat-guest-package.ps1" | Where-Object { $_ -like 'PASS *' })
+$cases = @(& "$PSScriptRoot\test-ambertheory-guest-package.ps1" | Where-Object { $_ -like 'PASS *' })
 if (-not $cases.Count) { throw 'No packaging checks ran; no evidence will be written.' }
-$build = Get-SplatGuestBuild -Directory $GuestBuildDirectory
+$build = Get-AmberTheoryGuestBuild -Directory $GuestBuildDirectory
 $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
-$stage = [IO.Path]::GetFullPath((Join-Path $tempRoot ('splat-guest-probe-' + [Guid]::NewGuid().ToString('N'))))
+$stage = [IO.Path]::GetFullPath((Join-Path $tempRoot ('ambertheory-guest-probe-' + [Guid]::NewGuid().ToString('N'))))
 if (-not $stage.StartsWith($tempRoot + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe staging directory.' }
 try {
-    Copy-SplatGuestBuild -Build $build -Destination $stage
-    $copied = Get-SplatGuestBuild -Directory (Join-Path $stage 'Guest') -RootfsPath (Join-Path $stage 'rootfs.tar.xz')
+    Copy-AmberTheoryGuestBuild -Build $build -Destination $stage
+    $copied = Get-AmberTheoryGuestBuild -Directory (Join-Path $stage 'Guest') -RootfsPath (Join-Path $stage 'rootfs.tar.xz')
     if ($copied.sha256 -ne $build.sha256 -or $copied.packageCount -ne $build.packageCount) { throw 'Staging differs from the validated build.' }
     $sourceHashes = [ordered]@{}
-    foreach ($relative in @('packaging/splat-guest-package.ps1', 'packaging/test-splat-guest-package.ps1',
-        'packaging/probe-splat-guest-package.ps1', 'packaging/build-community-installer.ps1', 'packaging/verify-community-package.ps1')) {
+    foreach ($relative in @('packaging/ambertheory-guest-package.ps1', 'packaging/test-ambertheory-guest-package.ps1',
+        'packaging/probe-ambertheory-guest-package.ps1', 'packaging/build-community-installer.ps1', 'packaging/verify-community-package.ps1')) {
         $text = [IO.File]::ReadAllText((Join-Path $root $relative)).Replace("`r`n", "`n")
         $sha = [Security.Cryptography.SHA256]::Create()
         try { $sourceHashes[$relative] = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text)))).Replace('-','').ToLowerInvariant() }

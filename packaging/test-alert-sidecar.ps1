@@ -12,12 +12,12 @@ $sidecarSdk=$DotNetPath
 if (-not (Test-Path -LiteralPath $sidecarSdk -PathType Leaf)) { throw 'The repository requires .NET 10. Supply -DotNetPath when LOCALAPPDATA does not identify the installed SDK.' }
 $sidecarVersion=& $sidecarSdk --version
 if ($LASTEXITCODE -ne 0 -or $sidecarVersion -notmatch '^10\.') { throw 'A .NET 10 SDK is required.' }
-$sidecarProject=Join-Path $repoRoot 'src\splat-alert-sidecar\splat-alert-sidecar.csproj'
+$sidecarProject=Join-Path $repoRoot 'src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj'
 # Separate compilation and execution; no warning/audit suppression and no dependency on WinUI,
 # the native daemon, its pins or packaging output. A failure prevents a successful gate exit.
 & $sidecarSdk build $sidecarProject -c $Configuration -m:1 -p:UseSharedCompilation=false
 if ($LASTEXITCODE -ne 0) { throw 'Sidecar build gate failed.' }
-$sidecarAssembly=Join-Path $repoRoot "src\splat-alert-sidecar\bin\$Configuration\net10.0\splat-alert-sidecar.dll"
+$sidecarAssembly=Join-Path $repoRoot "src\ambertheory-alert-sidecar\bin\$Configuration\net10.0\ambertheory-alert-sidecar.dll"
 & $sidecarSdk $sidecarAssembly --self-test
 if ($LASTEXITCODE -ne 0) { throw 'Sidecar contract checks failed.' }
 Write-Output 'PASS sidecar build and contract checks. Live provider/TLS/native validation is separate.'

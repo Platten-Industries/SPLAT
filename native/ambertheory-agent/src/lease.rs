@@ -651,7 +651,7 @@ mod tests {
         let mgr = LeaseManager::new(Some(sync.clone()));
 
         let err = mgr
-            .register_lease(42, PathBuf::from("/sys/fs/cgroup/splat_leases/mission_m-1"), &config(vec!["/etc/hostname"], 30))
+            .register_lease(42, PathBuf::from("/sys/fs/cgroup/ambertheory_leases/mission_m-1"), &config(vec!["/etc/hostname"], 30))
             .unwrap_err();
 
         // The map writes are not atomic - leased_cgroups goes in first - so a partial failure used
@@ -669,8 +669,8 @@ mod tests {
         let err = mgr
             .register_lease(
                 43,
-                PathBuf::from("/sys/fs/cgroup/splat_leases/mission_m-1"),
-                &config(vec!["/etc/hostname", "/no/such/file/splat-test"], 30),
+                PathBuf::from("/sys/fs/cgroup/ambertheory_leases/mission_m-1"),
+                &config(vec!["/etc/hostname", "/no/such/file/ambertheory-test"], 30),
             )
             .unwrap_err();
 
@@ -686,7 +686,7 @@ mod tests {
         let sync = RecordingSync::new(false);
         let mgr = LeaseManager::new(Some(sync.clone()));
 
-        mgr.register_lease(44, PathBuf::from("/sys/fs/cgroup/splat_leases/mission_m-1"), &config(vec!["/etc/hostname"], 30))
+        mgr.register_lease(44, PathBuf::from("/sys/fs/cgroup/ambertheory_leases/mission_m-1"), &config(vec!["/etc/hostname"], 30))
             .expect("a resolvable lease with a working map must register");
 
         assert_eq!(sync.added.load(Ordering::SeqCst), 1);
@@ -699,7 +699,7 @@ mod tests {
         let mgr = LeaseManager::new(Some(sync.clone()));
 
         // clamp() floors the duration at 5s, so drive expiry by hand rather than sleeping.
-        mgr.register_lease(45, PathBuf::from("/tmp/splat-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
+        mgr.register_lease(45, PathBuf::from("/tmp/ambertheory-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
             .unwrap();
         {
             let mut lock = mgr.leases.lock().unwrap();
@@ -729,7 +729,7 @@ mod tests {
         let sync = RecordingSync::new(false);
         let mgr = LeaseManager::new(Some(sync.clone()));
 
-        mgr.register_lease(47, PathBuf::from("/tmp/splat-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
+        mgr.register_lease(47, PathBuf::from("/tmp/ambertheory-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
             .unwrap();
         {
             let mut lock = mgr.leases.lock().unwrap();
@@ -756,7 +756,7 @@ mod tests {
         let sync = RecordingSync::new(false);
         let mgr = LeaseManager::new(Some(sync.clone()));
 
-        mgr.register_lease(48, PathBuf::from("/tmp/splat-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
+        mgr.register_lease(48, PathBuf::from("/tmp/ambertheory-nonexistent-cg"), &config(vec!["/etc/hostname"], 5))
             .unwrap();
         {
             let mut lock = mgr.leases.lock().unwrap();
@@ -777,7 +777,7 @@ mod tests {
     }
 
     fn expire(mgr: &LeaseManager, cgroup_id: u64, name: &str) {
-        mgr.register_lease(cgroup_id, PathBuf::from(format!("/tmp/splat-reap-{name}")), &config(vec!["/etc/hostname"], 5)).unwrap();
+        mgr.register_lease(cgroup_id, PathBuf::from(format!("/tmp/ambertheory-reap-{name}")), &config(vec!["/etc/hostname"], 5)).unwrap();
         mgr.leases.lock().unwrap().get_mut(&cgroup_id).unwrap().expires_at = Instant::now() - Duration::from_secs(1);
     }
 
@@ -805,7 +805,7 @@ mod tests {
         let (finish, stuck) = std::sync::mpsc::channel::<()>();
         let stuck = Arc::new(Mutex::new(stuck));
         let drains = mgr.reap_expired(&MAP_WRITES, move |path: &Path| -> Result<usize> {
-            if path.ends_with("splat-reap-stuck") {
+            if path.ends_with("ambertheory-reap-stuck") {
                 let _ = stuck.lock().unwrap().recv();
             }
             Ok(1)
@@ -814,7 +814,7 @@ mod tests {
 
         until("the quick lease was withdrawn while the other still drained", || sync.removed.load(Ordering::SeqCst) == 1).await;
         assert!(MAP_WRITES.try_lock().is_ok(), "a drain in progress must not hold the map lock");
-        assert!(mgr.register_lease(51, PathBuf::from("/tmp/splat-reap-reuse"), &config(vec![], 5)).is_err(),
+        assert!(mgr.register_lease(51, PathBuf::from("/tmp/ambertheory-reap-reuse"), &config(vec![], 5)).is_err(),
                 "a cgroup still being retired must not take a new lease the reaper would then unpolice");
 
         let admission = MAP_WRITES.lock().await;
@@ -826,7 +826,7 @@ mod tests {
             drain.await.unwrap();
         }
         assert_eq!(sync.removed.load(Ordering::SeqCst), 2);
-        assert!(mgr.register_lease(51, PathBuf::from("/tmp/splat-reap-reuse"), &config(vec![], 5)).is_ok(), "retired, so free again");
+        assert!(mgr.register_lease(51, PathBuf::from("/tmp/ambertheory-reap-reuse"), &config(vec![], 5)).is_ok(), "retired, so free again");
     }
 
     #[tokio::test]
@@ -872,7 +872,7 @@ mod tests {
     fn an_expired_lease_carries_the_cgroup_the_reaper_has_to_kill() {
         let sync = RecordingSync::new(false);
         let mgr = LeaseManager::new(Some(sync));
-        let path = PathBuf::from("/sys/fs/cgroup/splat_leases/mission_m-1");
+        let path = PathBuf::from("/sys/fs/cgroup/ambertheory_leases/mission_m-1");
 
         mgr.register_lease(46, path.clone(), &config(vec!["/etc/hostname"], 5)).unwrap();
         {
@@ -962,7 +962,7 @@ mod isolation_tests {
         ActiveLease {
             mission_id: format!("m-{cgroup_id}"),
             cgroup_id,
-            cgroup_path: PathBuf::from(format!("/sys/fs/cgroup/splat_leases/mission_m-{cgroup_id}")),
+            cgroup_path: PathBuf::from(format!("/sys/fs/cgroup/ambertheory_leases/mission_m-{cgroup_id}")),
             expires_at: now + Duration::from_secs(30),
             deadline_ns: boot_clock_ns().unwrap() + 30_000_000_000,
             protected_inodes: protected,

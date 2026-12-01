@@ -36,7 +36,7 @@ class A2aStressProof(runner.Proof):
         assert runner.digest(args.daemon.read_bytes()) == self.build["daemonSha256"], "daemon artifact mismatch"
         assert args.windows_python.is_file() and args.contract.is_file()
         self.command.extend(["--receipt-root", str(root / "receipts")])
-        self.command[self.command.index("--missions-root") + 1] = "/var/lib/splat/missions"
+        self.command[self.command.index("--missions-root") + 1] = "/var/lib/ambertheory/missions"
         self.artifacts = args.client_root.resolve() / ("a2a-stress-" + uuid.uuid4().hex)
         self.artifacts.mkdir(parents=True)
         self.proxy = proxy_module.FaultProxy(self.port, self.artifacts / "drop-connection.once")
@@ -82,7 +82,7 @@ class A2aStressProof(runner.Proof):
         cert, key = self.root / "server.crt", self.root / "server.key"
         pfx, signing = self.artifacts / "server.pfx", self.artifacts / "delegation.pem"
         self.crypto("req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key),
-            "-out", str(cert), "-days", "1", "-subj", "/CN=SPLAT local stress",
+            "-out", str(cert), "-days", "1", "-subj", "/CN=AmberTheory local stress",
             "-addext", "subjectAltName=IP:127.0.0.1")
         self.crypto("pkcs12", "-export", "-out", str(pfx), "-inkey", str(key), "-in", str(cert), "-passout", "pass:")
         self.crypto("genpkey", "-algorithm", "EC", "-pkeyopt", "ec_paramgen_curve:P-256", "-out", str(signing))
@@ -90,8 +90,8 @@ class A2aStressProof(runner.Proof):
             "delegationPublicKey": base64.b64encode(self.crypto("pkey", "-in", str(signing), "-pubout", "-outform", "DER")).decode()}
         (self.artifacts / "settings.json").write_text(json.dumps(settings))
         environment = dict(os.environ)
-        environment["SPLAT_AGENT_TOKEN"] = (self.root / "token").read_text().strip()
-        environment["WSLENV"] = ":".join(filter(None, [environment.get("WSLENV"), "SPLAT_AGENT_TOKEN/w"]))
+        environment["AMBERTHEORY_AGENT_TOKEN"] = (self.root / "token").read_text().strip()
+        environment["WSLENV"] = ":".join(filter(None, [environment.get("WSLENV"), "AMBERTHEORY_AGENT_TOKEN/w"]))
         monitor = threading.Thread(target=self.monitor, daemon=True)
         monitor.start()
         try:

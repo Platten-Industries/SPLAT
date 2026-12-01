@@ -59,7 +59,7 @@ public sealed class SentinelCopilotTelemetryBridge
                 ["outcome"] = result.PolicyBlocked ? "Blocked" : (result.IsSuccess ? "Success" : "Failure"),
                 ["externalId"] = result.MerkleEntryHash ?? "UNHASHED",
                 ["msg"] = result.PolicyBlocked
-                    ? $"[SPLAT SECURITY BLOCK] Copilot agent '{context.AgentId}' attempted blocked action: {result.StandardError}"
+                    ? $"[AMBERTHEORY SECURITY BLOCK] Copilot agent '{context.AgentId}' attempted blocked action: {result.StandardError}"
                     : $"Copilot tool '{context.ToolName}' executed. ExitCode={result.ExitCode} Violations={result.Violations.Count}"
             };
 
@@ -99,7 +99,7 @@ public sealed class SentinelCopilotTelemetryBridge
 
             var cefEvent = new CefEvent(
                 DeviceVendor: "PlattenIndustries",
-                DeviceProduct: "SPLAT_Copilot_Safety_Substrate",
+                DeviceProduct: "AmberTheory_Copilot_Safety_Substrate",
                 DeviceVersion: "1.0",
                 DeviceEventClassId: eventClassId,
                 Name: $"Microsoft Copilot Action: {context.ToolName}",

@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal sealed record WitnessProcess(string TaskId, ulong Cgroup, int Pid, ulong StartTicks);
 internal sealed record WitnessSpec(Guid Boot, WitnessProcess Target, WitnessProcess Control);
@@ -107,9 +107,9 @@ internal static class FalconPilot
     {
         var input = LoadInputs(planPath, bindingPath, profilePath, eventPath);
         var (plan, binding, profile, originalAlert, planBytes, bindingBytes, profileBytes, eventBytes) = input;
-        string intakeToken = Credentials.Required("SPLAT_ALERT_TOKEN");
+        string intakeToken = Credentials.Required("AMBERTHEORY_ALERT_TOKEN");
         if (Convert.FromBase64String(intakeToken).Length != 32) throw new InvalidDataException("Intake token must encode 32 bytes.");
-        string controlToken = Credentials.Required("SPLAT_A2A_CALLER_TOKEN");
+        string controlToken = Credentials.Required("AMBERTHEORY_A2A_CALLER_TOKEN");
         if (Directory.Exists(output)) throw new IOException("Use a new output directory; evidence is never overwritten.");
         Directory.CreateDirectory(output);
         using var ownership = new FileStream(Path.Combine(output, "run.owner"), FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -271,7 +271,7 @@ internal static class FalconPilot
         string[] segments = pointer.Split('/').Skip(1).Select(s => s.Replace("~1", "/").Replace("~0", "~")).ToArray();
         foreach (string segment in segments.SkipLast(1)) cursor = cursor[segment] ?? throw new InvalidDataException("Missing event field.");
         if (cursor is not JsonObject obj || !obj.ContainsKey(segments[^1])) throw new InvalidDataException("Missing event field.");
-        obj[segments[^1]] = "splat-negative-control-" + Guid.NewGuid().ToString("N");
+        obj[segments[^1]] = "ambertheory-negative-control-" + Guid.NewGuid().ToString("N");
         return JsonSerializer.SerializeToUtf8Bytes(node);
     }
     internal static async Task<byte[]> ReadBounded(HttpResponseMessage response, CancellationToken ct)

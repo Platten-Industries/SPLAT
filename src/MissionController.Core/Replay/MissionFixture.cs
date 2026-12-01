@@ -37,7 +37,7 @@ public sealed class MissionFixture
     public Guid MissionId { get; set; }
     public string RecordedAtUtc { get; set; } = string.Empty;
 
-    /// <summary>Which host wrote this: the console, splat-mcp, the live canary, or an export from a database.</summary>
+    /// <summary>Which host wrote this: the console, ambertheory-mcp, the live canary, or an export from a database.</summary>
     public string RecordedBy { get; set; } = string.Empty;
 
     /// <summary>What this fixture guards, in the operator's words. Optional; written when the file is promoted.</summary>
@@ -337,7 +337,7 @@ public interface IMissionRecorder
 /// </summary>
 public sealed class MissionFixtureDirectoryRecorder : IMissionRecorder
 {
-    public const string EnvironmentVariable = "SPLAT_RECORD_MISSIONS_DIR";
+    public const string EnvironmentVariable = "AMBERTHEORY_RECORD_MISSIONS_DIR";
 
     private readonly string _recordedBy;
 

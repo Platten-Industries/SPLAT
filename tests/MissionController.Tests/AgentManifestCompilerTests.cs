@@ -9,7 +9,7 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Data.Templates;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -290,7 +290,7 @@ public sealed class AgentManifestCompilerTests
 
     private static async Task WithDatabase(Func<SqliteStorageContext, Task> action)
     {
-        var directory = Directory.CreateTempSubdirectory("splat-agent-manifest-");
+        var directory = Directory.CreateTempSubdirectory("ambertheory-agent-manifest-");
         var context = new SqliteStorageContext(Path.Combine(directory.FullName, "test.db"));
         try { await action(context); }
         finally

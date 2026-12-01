@@ -7,7 +7,7 @@ using MissionController.Infrastructure.Windows.Native;
 namespace MissionController.Infrastructure.Windows.Security;
 
 /// <summary>
-/// Lets SPLAT's AppContainer open the window station and desktop its parent is on.
+/// Lets AmberTheory's AppContainer open the window station and desktop its parent is on.
 ///
 /// This is the whole of the headless failure recorded on 2026-09-18: over a non-interactive logon a
 /// PowerShell sensor launched into the container died at 0xC0000142 before running a line, while
@@ -18,8 +18,8 @@ namespace MissionController.Infrastructure.Windows.Security;
 ///
 /// An interactive WinSta0 and its Default desktop carry ACEs for ALL APPLICATION PACKAGES, put there
 /// by Windows - so on a desktop session an AppContainer child gets in for reasons that have nothing
-/// to do with SPLAT. A station created by LSA for a service, batch or SSH logon carries no such ACE,
-/// and SPLAT never added one. The interactive case worked by inheritance from someone else's
+/// to do with AmberTheory. A station created by LSA for a service, batch or SSH logon carries no such ACE,
+/// and AmberTheory never added one. The interactive case worked by inheritance from someone else's
 /// decision, so nothing in the product noticed.
 ///
 /// Reproduced under one variable on 2026-09-29: a desktop created with a DACL naming only the
@@ -28,7 +28,7 @@ namespace MissionController.Infrastructure.Windows.Security;
 ///
 /// <para>
 /// What this deliberately does NOT do is widen anything already open. It looks first, grants only
-/// where the container has no access, and grants only to SPLAT's own container SID - never to ALL
+/// where the container has no access, and grants only to AmberTheory's own container SID - never to ALL
 /// APPLICATION PACKAGES, which would let every AppContainer on the machine onto the station. On an
 /// interactive session it therefore does nothing at all. A window station's ACL lives only as long
 /// as its logon session, so nothing written here outlives the logon that needed it.
@@ -52,7 +52,7 @@ public static class WindowStationAccess
     /// </summary>
     private const int InheritableMask = unchecked((int)(0x80000000 | 0x20000000)); // GENERIC_READ | GENERIC_EXECUTE
 
-    /// <summary>ALL APPLICATION PACKAGES. Its presence already covers every AppContainer, SPLAT's included.</summary>
+    /// <summary>ALL APPLICATION PACKAGES. Its presence already covers every AppContainer, AmberTheory's included.</summary>
     private static readonly SecurityIdentifier AllApplicationPackages = new("S-1-15-2-1");
 
     /// <summary>
@@ -97,7 +97,7 @@ public static class WindowStationAccess
         string description = (canAttach, granted) switch
         {
             (true, false) => $"winsta:{name} (the container could already attach)",
-            (true, true) => $"winsta:{name} (granted to the container by SPLAT)",
+            (true, true) => $"winsta:{name} (granted to the container by AmberTheory)",
             (false, _) => $"winsta:{name} NOT ACCESSIBLE to the container - {stationResult.Detail}; {desktopResult.Detail}",
         };
 

@@ -19,14 +19,14 @@
     nothing is stopped and nothing is measured.
 
     Like reprove-substrate.ps1 this is for your own terminal: the probes stop the installed
-    splat-agent unit for their length, and an agent is refused every route to a root daemon.
+    ambertheory-agent unit for their length, and an agent is refused every route to a root daemon.
 
     The daemon measured is the packaged one when a package is found or named, because that is the
     program that ships: its build manifest ties the binary to this tree's source, and
     probe-stress.py will not run without it. With no package the daemon is built from the tree, as
     reprove-substrate.ps1 builds it, the stress probe is left out, and the summary says so.
 
-    Evidence goes to native\splat-agent\evidence\<UTC date>-measurements, one JSON file per probe
+    Evidence goes to native\ambertheory-agent\evidence\<UTC date>-measurements, one JSON file per probe
     and run.json over them. Nothing is committed. A probe that does not PASS still writes its file:
     what it recorded up to there is what says why.
 
@@ -34,7 +34,7 @@
     when it was not, and a build or a test run on the host is the usual reason.
 
 .PARAMETER Package
-    A directory holding splat-agent and MCP-BUILD-MANIFEST.json, and splat-mcp.exe for the stress
+    A directory holding ambertheory-agent and MCP-BUILD-MANIFEST.json, and ambertheory-mcp.exe for the stress
     probe's Windows-bridge phase. Default: dist\v1-proof\<this commit>\mcp, when it is there.
 
 .PARAMETER Only
@@ -50,25 +50,25 @@
     Run the unprivileged controls without the rehearsal, which is most of their eight minutes.
 
 .PARAMETER SkipWindowsBridge
-    Leave out the stress probe's phase that drives the packaged splat-mcp.exe. That phase refuses
+    Leave out the stress probe's phase that drives the packaged ambertheory-mcp.exe. That phase refuses
     to run when any source file the package's manifest lists has changed since it was built, a
     probe included; the rest of the stress probe checks only the daemon's own source.
 
 .PARAMETER AllowDirtyTree
-    Measure although tracked files under native\splat-agent or src differ from the commit.
+    Measure although tracked files under native\ambertheory-agent or src differ from the commit.
 
 .PARAMETER ControlsOnly
     Run the unprivileged controls and stop. Nothing runs as root and the installed service is not
     touched: this is the part of the run that can be tried on any day.
 
 .PARAMETER EvidenceRoot
-    Where the run's evidence directory is made. Default: native\splat-agent\evidence.
+    Where the run's evidence directory is made. Default: native\ambertheory-agent\evidence.
 
 .PARAMETER Distribution
     The WSL distribution to use; default is WSL's own default.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File native\splat-agent\run-measurements.ps1
+    powershell -ExecutionPolicy Bypass -File native\ambertheory-agent\run-measurements.ps1
 #>
 [CmdletBinding()]
 param(
@@ -98,7 +98,7 @@ function Invoke-Guest([string] $script, [switch] $AsRoot, [switch] $Stream) {
     # From a file, never `sh -c`: Windows PowerShell 5.1 does not escape quotes inside a native
     # argument. stderr is folded into stdout inside the guest, because 2>&1 on a native command
     # here turns ordinary progress output into terminating errors under ErrorActionPreference Stop.
-    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('splat-measure-' + [guid]::NewGuid().ToString('N') + '.sh')
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('ambertheory-measure-' + [guid]::NewGuid().ToString('N') + '.sh')
     [System.IO.File]::WriteAllText($file, ("exec 2>&1`n" + $script).Replace("`r`n", "`n"), $utf8)
     try {
         $guestFile = (& wsl.exe @wslBase -e wslpath -a $file | Out-String).Trim()
@@ -129,7 +129,7 @@ function Read-Json([string] $path) {
 
 Write-Host '[1/7] the tree' -ForegroundColor Cyan
 $commit = (& git -C $repo rev-parse HEAD).Trim()
-$dirty = @(& git -C $repo status --porcelain --untracked-files=no -- native/splat-agent src ':(exclude)native/splat-agent/evidence')
+$dirty = @(& git -C $repo status --porcelain --untracked-files=no -- native/ambertheory-agent src ':(exclude)native/ambertheory-agent/evidence')
 $treeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $bpfSource).Hash.ToLowerInvariant()
 Write-Host "   commit $($commit.Substring(0, 12)), kernel program $($treeHash.Substring(0, 12))"
 if ($dirty.Count -gt 0) {
@@ -146,11 +146,11 @@ if ($ControlsOnly) {
 }
 else {
 $state = Invoke-Guest -AsRoot @'
-echo "UNIT=$(systemctl is-active splat-agent 2>/dev/null)"
+echo "UNIT=$(systemctl is-active ambertheory-agent 2>/dev/null)"
 echo "CMDLINE=$(cat /proc/cmdline)"
 echo "KERNEL=$(uname -r)"
-echo "PINS=$(ls -1 /sys/fs/bpf/splat 2>/dev/null | tr '\n' ' ')"
-for events in /sys/fs/cgroup/splat_leases/mission_*/cgroup.events; do
+echo "PINS=$(ls -1 /sys/fs/bpf/ambertheory 2>/dev/null | tr '\n' ' ')"
+for events in /sys/fs/cgroup/ambertheory_leases/mission_*/cgroup.events; do
     [ -e "$events" ] || continue
     grep -qx 'populated 0' "$events" || echo "BUSY=$events"
 done
@@ -163,14 +163,14 @@ $missing = @([regex]::Matches($state.Output, '(?m)^MISSING=(\S+)') | ForEach-Obj
 if ($missing.Count -gt 0) { Write-Error ('the guest lacks what the probes use: ' + ($missing -join ', ')); exit 1 }
 if ($state.Output -match '(?m)^BUSY=(\S+)') { Write-Error "a lease is running ($($Matches[1])); the probes stop the installed service, so they do not start while one is."; exit 1 }
 $lsm = @([regex]::Match($state.Output, '(?m)^CMDLINE=(.*)$').Groups[1].Value -split '\s+' | Where-Object { $_.StartsWith('lsm=') } | ForEach-Object { $_.Substring(4) -split ',' })
-if ($lsm -notcontains 'bpf') { Write-Error 'bpf is not on the guest kernel''s boot line, so no kernel program can attach. `splat-mcp provision --apply`, then `wsl --shutdown`.'; exit 1 }
+if ($lsm -notcontains 'bpf') { Write-Error 'bpf is not on the guest kernel''s boot line, so no kernel program can attach. `ambertheory-mcp provision --apply`, then `wsl --shutdown`.'; exit 1 }
 # The test daemon will not start beside another kernel program's pins, and the probes retire only a
 # set they are told is the installed one, with the installed unit there to pin it again afterwards.
 $pins = @([regex]::Match($state.Output, '(?m)^PINS=(.*)$').Groups[1].Value -split '\s+' | Where-Object { $_ })
 $foreign = @($pins | Where-Object { $_ -ne $treeHash })
-if ($foreign.Count -gt 1) { Write-Error ('more than one foreign pin set under /sys/fs/bpf/splat: ' + ($foreign -join ', ')); exit 1 }
+if ($foreign.Count -gt 1) { Write-Error ('more than one foreign pin set under /sys/fs/bpf/ambertheory: ' + ($foreign -join ', ')); exit 1 }
 if ($foreign.Count -eq 1) {
-    if (-not $unitWasActive) { Write-Error "pins of another kernel program are left ($($foreign[0].Substring(0, 12))) and no installed unit is running to pin them again. With the daemon stopped: splat-agent --retire-stale-pins"; exit 1 }
+    if (-not $unitWasActive) { Write-Error "pins of another kernel program are left ($($foreign[0].Substring(0, 12))) and no installed unit is running to pin them again. With the daemon stopped: ambertheory-agent --retire-stale-pins"; exit 1 }
     $retire = @('--retire-idle-pins', $foreign[0])
 }
 Write-Host ("   kernel {0}; installed unit {1}; pins: {2}" -f $kernel, $(if ($unitWasActive) { 'active' } else { 'not active' }), $(if ($pins.Count) { ($pins | ForEach-Object { $_.Substring(0, 12) }) -join ', ' } else { 'none' }))
@@ -179,17 +179,17 @@ Write-Host ("   kernel {0}; installed unit {1}; pins: {2}" -f $kernel, $(if ($un
 Write-Host '[3/7] the daemon to measure' -ForegroundColor Cyan
 if (-not $Package) {
     $candidate = Join-Path $repo ('dist\v1-proof\' + $commit.Substring(0, 12) + '\mcp')
-    if ((Test-Path (Join-Path $candidate 'splat-agent')) -and (Test-Path (Join-Path $candidate 'MCP-BUILD-MANIFEST.json'))) { $Package = $candidate }
+    if ((Test-Path (Join-Path $candidate 'ambertheory-agent')) -and (Test-Path (Join-Path $candidate 'MCP-BUILD-MANIFEST.json'))) { $Package = $candidate }
 }
 $manifest = $null; $mcpExe = $null
 if ($Package) {
     $Package = (Resolve-Path -LiteralPath $Package).Path
-    $daemonFile = Join-Path $Package 'splat-agent'
+    $daemonFile = Join-Path $Package 'ambertheory-agent'
     $manifestFile = Join-Path $Package 'MCP-BUILD-MANIFEST.json'
-    if (-not (Test-Path $daemonFile) -or -not (Test-Path $manifestFile)) { Write-Error "$Package holds no splat-agent with its MCP-BUILD-MANIFEST.json"; exit 1 }
+    if (-not (Test-Path $daemonFile) -or -not (Test-Path $manifestFile)) { Write-Error "$Package holds no ambertheory-agent with its MCP-BUILD-MANIFEST.json"; exit 1 }
     $bin = ConvertTo-GuestPath $daemonFile
     $manifest = ConvertTo-GuestPath $manifestFile
-    if (Test-Path (Join-Path $Package 'splat-mcp.exe')) { $mcpExe = ConvertTo-GuestPath (Join-Path $Package 'splat-mcp.exe') }
+    if (Test-Path (Join-Path $Package 'ambertheory-mcp.exe')) { $mcpExe = ConvertTo-GuestPath (Join-Path $Package 'ambertheory-mcp.exe') }
     $daemonSource = 'package'
     Write-Host "   the packaged daemon in $Package"
 }
@@ -201,16 +201,16 @@ else {
 set -e
 cd '__CRATE__'
 export EXTRA_CFLAGS=-Wno-error CFLAGS=-Wno-error
-export CARGO_TARGET_DIR="$HOME/.cache/splat-agent-target"
+export CARGO_TARGET_DIR="$HOME/.cache/ambertheory-agent-target"
 CARGO="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
 touch build.rs src/bpf/lease_lsm.bpf.c
 "$CARGO" build --release
-echo "BIN=$CARGO_TARGET_DIR/release/splat-agent"
+echo "BIN=$CARGO_TARGET_DIR/release/ambertheory-agent"
 '@).Replace('__CRATE__', $guestCrate)
         if ($build.ExitCode -ne 0) { Write-Host (($build.Output -split "`n" | Select-Object -Last 15) -join "`n"); Write-Error "the daemon build failed (exit $($build.ExitCode))"; exit 1 }
         $bin = [regex]::Match($build.Output, 'BIN=(\S+)').Groups[1].Value
     }
-    else { $bin = (Invoke-Guest 'echo "$HOME/.cache/splat-agent-target/release/splat-agent"').Output }
+    else { $bin = (Invoke-Guest 'echo "$HOME/.cache/ambertheory-agent-target/release/ambertheory-agent"').Output }
     if ((Invoke-Guest ("test -x '{0}' && echo OK" -f $bin)).Output -ne 'OK') { Write-Error "no executable daemon at $bin in the guest"; exit 1 }
     if ($Only -contains 'stress') {
         Write-Host '   probe-stress.py is left out: it measures only a daemon whose build manifest names this source.' -ForegroundColor Yellow
@@ -242,17 +242,17 @@ else {
     # and nothing here should write under the repository.
     $controls = Invoke-Guest -Stream (@'
 set -e
-work="$HOME/.cache/splat-measure-controls"
+work="$HOME/.cache/ambertheory-measure-controls"
 rm -rf "$work" && mkdir -p "$work/src/bpf"
 cd '__CRATE__'
 cp -f *.py *.c "$work"/ && cp -f src/*.rs "$work/src/" && cp -f src/bpf/* "$work/src/bpf/"
 cd "$work"
 # With the installed ceiling to read, the daemon itself is driven too, unprivileged and enforcing
 # nothing: a lease's frames, what a caller holds when the daemon dies under it, and the rehearsal.
-if [ -r /etc/splat/policy.json ]; then export SPLAT_TEST_DAEMON='__BIN__'; fi
+if [ -r /etc/ambertheory/policy.json ]; then export AMBERTHEORY_TEST_DAEMON='__BIN__'; fi
 python3 -m unittest test_measurements > unit.log 2>&1 || { tail -40 unit.log; exit 7; }
 tail -3 unit.log
-if [ -n "${SPLAT_TEST_DAEMON:-}" ]; then
+if [ -n "${AMBERTHEORY_TEST_DAEMON:-}" ]; then
     python3 probe-overhead.py --self-test --mock-daemon '__BIN__' __REHEARSE__ --output '__EVIDENCE__/overhead-self-test.json'
 else
     echo 'no lease ceiling in this guest, so no daemon can be driven unprivileged: the self-test alone'
@@ -297,7 +297,7 @@ foreach ($name in $commands.Keys) {
     $entry = [ordered]@{ exitCode = $ran.ExitCode; verdict = 'NOT WRITTEN'; passed = 0; checks = 0; error = $null; restored = $null }
     # Whether the installed unit is as it was is read from the guest, not only from the probe: a
     # probe that stopped before it touched anything writes no file, and has nothing to put back.
-    $unitNow = ((Invoke-Guest -AsRoot 'echo "UNIT=$(systemctl is-active splat-agent 2>/dev/null)"').Output -match '(?m)^UNIT=active\s*$')
+    $unitNow = ((Invoke-Guest -AsRoot 'echo "UNIT=$(systemctl is-active ambertheory-agent 2>/dev/null)"').Output -match '(?m)^UNIT=active\s*$')
     $entry.restored = ($unitNow -eq $unitWasActive)
     if ($record) {
         $held = @($record.checks.PSObject.Properties)
@@ -312,7 +312,7 @@ foreach ($name in $commands.Keys) {
     Write-Host ("   {0}: {1}, {2} of {3} checks{4}" -f $name, $entry.verdict, $entry.passed, $entry.checks, $(if ($entry.error) { " - $($entry.error)" } else { '' }))
     if ($entry.restored -ne $true) {
         Write-Host 'STOPPED: the installed service was not put back as it was, so no further probe is started.' -ForegroundColor Red
-        Write-Host '   In the guest, as root: `systemctl status splat-agent`, and `ls /sys/fs/bpf/splat` for a pin set left behind.'
+        Write-Host '   In the guest, as root: `systemctl status ambertheory-agent`, and `ls /sys/fs/bpf/ambertheory` for a pin set left behind.'
         exit 1
     }
 }

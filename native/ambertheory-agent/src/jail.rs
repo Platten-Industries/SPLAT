@@ -33,7 +33,7 @@ use anyhow::{bail, Context, Result};
 use tracing::warn;
 
 /// Where lease roots are built: a root-owned directory on tmpfs, gone on reboot.
-pub const ROOTS_BASE: &str = "/run/splat/roots";
+pub const ROOTS_BASE: &str = "/run/ambertheory/roots";
 
 /// Bound read-only into every jail, whichever of them exist on the host. /etc travels whole: the
 /// resolver and certificates live there; private leases replace passwd/group with generated
@@ -255,7 +255,7 @@ impl JailPlan {
         // Numeric identities must remain usable by NSS clients without creating global accounts.
         // These files contain only synthetic entries, never copies of protected host account data.
         for (name, content) in identity_contents(uid, gid) {
-            let source = root.join(format!(".splat-{name}"));
+            let source = root.join(format!(".ambertheory-{name}"));
             let mut file = fs::OpenOptions::new().write(true).create_new(true).mode(0o444).open(&source)?;
             self.created.push(Created::Entry(source.clone()));
             file.write_all(content.as_bytes())?;
@@ -326,8 +326,8 @@ impl Drop for JailPlan {
 
 fn identity_contents(uid: u32, gid: u32) -> [(&'static str, String); 2] {
     [
-        ("passwd", format!("root:x:0:0:root:/root:/bin/sh\nsplat{uid}:x:{uid}:{gid}:SPLAT lease:/tmp:/bin/sh\n")),
-        ("group", format!("root:x:0:\nsplat{gid}:x:{gid}:\n")),
+        ("passwd", format!("root:x:0:0:root:/root:/bin/sh\nambertheory{uid}:x:{uid}:{gid}:AmberTheory lease:/tmp:/bin/sh\n")),
+        ("group", format!("root:x:0:\nambertheory{gid}:x:{gid}:\n")),
     ]
 }
 
@@ -337,8 +337,8 @@ fn is_generated_identity(path: &Path, root: &Path, base_dev: u64, md: &fs::Metad
         return Ok(false);
     }
     let index = match path.file_name().and_then(|name| name.to_str()) {
-        Some(".splat-passwd") => 0,
-        Some(".splat-group") => 1,
+        Some(".ambertheory-passwd") => 0,
+        Some(".ambertheory-group") => 1,
         _ => return Ok(false),
     };
     let file = fs::OpenOptions::new().read(true).custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK).open(path)?;
@@ -555,7 +555,7 @@ mod tests {
     /// A host with a merged-usr layout, a working directory outside the system dirs, and two
     /// device nodes.
     fn fake_host() -> PathBuf {
-        let host = std::env::temp_dir().join(format!("splat_jail_host_{}_{}", std::process::id(), rand_suffix()));
+        let host = std::env::temp_dir().join(format!("ambertheory_jail_host_{}_{}", std::process::id(), rand_suffix()));
         fs::create_dir_all(host.join("usr/bin")).unwrap();
         fs::create_dir_all(host.join("etc")).unwrap();
         symlink("usr/bin", host.join("bin")).unwrap();
@@ -747,7 +747,7 @@ mod tests {
     /// mode 000 in its workdir; root removes it as it is, and this process has to open it up first.
     fn discard(host: &Path) {
         use std::os::unix::fs::PermissionsExt;
-        for mission in fs::read_dir(host.join("run/splat/cow")).into_iter().flatten().flatten() {
+        for mission in fs::read_dir(host.join("run/ambertheory/cow")).into_iter().flatten().flatten() {
             let _ = fs::set_permissions(mission.path().join("work/work"), fs::Permissions::from_mode(0o700));
         }
         fs::remove_dir_all(host).unwrap();
@@ -789,7 +789,7 @@ mod tests {
         assert!(plan.set_workload_identity(0, 0).is_err());
         plan.set_workload_identity(200000, 200000).unwrap();
         assert!(plan.set_workload_identity(200001, 200001).is_err());
-        assert!(fs::read_to_string(root.join(".splat-passwd")).unwrap().contains("splat200000:x:200000:200000:"));
+        assert!(fs::read_to_string(root.join(".ambertheory-passwd")).unwrap().contains("ambertheory200000:x:200000:200000:"));
         assert_eq!(plan.identity_binds.len(), 2);
         assert!(plan.identity_binds.iter().all(|bind| bind.read_only));
         drop(plan);
@@ -805,7 +805,7 @@ mod tests {
             let mut plan = JailPlan::prepare(&base, mission, Path::new("/srv/space"), false, false, &host).unwrap();
             plan.set_workload_identity(200000, 200000).unwrap();
             if let Some(contents) = contents {
-                let path = base.join(format!("mission_{mission}/.splat-passwd"));
+                let path = base.join(format!("mission_{mission}/.ambertheory-passwd"));
                 fs::remove_file(&path).unwrap();
                 let mut file = fs::OpenOptions::new().write(true).create_new(true).mode(0o444).open(path).unwrap();
                 file.write_all(contents.as_bytes()).unwrap();
@@ -814,7 +814,7 @@ mod tests {
         }
         assert_eq!(reap_leftover_roots(&base).unwrap(), 1);
         assert!(!base.join("mission_generated").exists());
-        assert_eq!(fs::read_to_string(base.join("mission_impostor/.splat-passwd")).unwrap(), "unrelated data");
+        assert_eq!(fs::read_to_string(base.join("mission_impostor/.ambertheory-passwd")).unwrap(), "unrelated data");
         fs::remove_dir_all(host).unwrap();
     }
 
@@ -887,7 +887,7 @@ mod tests {
         let host = fake_host();
         for read_only in [false, true] {
             let plan = JailPlan::prepare(&base_for(&host), "cow", Path::new("/tmp/work"), read_only, true, &host).unwrap();
-            let scratch = host.join("run/splat/cow/mission_cow");
+            let scratch = host.join("run/ambertheory/cow/mission_cow");
             assert_eq!(fs::metadata(&scratch).unwrap().mode() & 0o777, 0o700);
             assert!(scratch.join("upper").is_dir() && scratch.join("work").is_dir());
             let overlay = plan.overlay_bind.as_ref().unwrap();

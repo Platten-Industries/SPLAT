@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise a RUNNING splat-agent over its JSON line protocol and report what the kernel actually did.
+# Exercise a RUNNING ambertheory-agent over its JSON line protocol and report what the kernel actually did.
 #
 # The daemon must already be running as root in another terminal:
 #     bash run-daemon.sh
@@ -10,7 +10,7 @@
 #
 # Usage:  bash probe-daemon.sh [host:port] [token-file]
 # Root lifecycle proof (stop the service/manual daemon first):
-#   sudo env SPLAT_PROBE_DAEMON=/absolute/path/to/splat-agent bash probe-daemon.sh
+#   sudo env AMBERTHEORY_PROBE_DAEMON=/absolute/path/to/ambertheory-agent bash probe-daemon.sh
 # This mode owns the daemon it kills/restarts, retains its pins, and requires bpftool. Without it
 # persistence checks remain false. Neither a replay nor an ordinary client run proves persistence.
 set -uo pipefail
@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 ADDR="${1:-127.0.0.1:50051}"
 HOST="${ADDR%%:*}"
 PORT="${ADDR##*:}"
-TOKEN_FILE="${2:-/etc/splat/agent.token}"
+TOKEN_FILE="${2:-/etc/ambertheory/agent.token}"
 
 command -v python3 >/dev/null || { echo "python3 required" >&2; exit 2; }
 
@@ -39,7 +39,7 @@ from pathlib import Path
 
 host, port = sys.argv[1], int(sys.argv[2])
 token = sys.argv[3] if len(sys.argv) > 3 else ""
-token_file = sys.argv[4] if len(sys.argv) > 4 else "/etc/splat/agent.token"
+token_file = sys.argv[4] if len(sys.argv) > 4 else "/etc/ambertheory/agent.token"
 
 # One entry per session: its label, and whether the daemon proved it holds the token. Kept out of the
 # messages, which the checks below read as the daemon's own words.
@@ -67,11 +67,11 @@ frame_failures = []
 # What a replay CANNOT establish: anything read from this machine rather than from a frame. The
 # handshake list stays empty unless the fixture supplies it, `/home` and `/mnt` are the host's, and a
 # workspace path either exists here or does not. Those checks are the live daemon's to answer, and a
-# replay verdict is therefore never evidence about a kernel. SPLAT_EVIDENCE_DIR should point somewhere
+# replay verdict is therefore never evidence about a kernel. AMBERTHEORY_EVIDENCE_DIR should point somewhere
 # disposable, and the run announces itself so no reader mistakes its output for a proof.
 # ------------------------------------------------------------------------------------------------
 replay = None
-replay_path = os.environ.get("SPLAT_PROBE_REPLAY")
+replay_path = os.environ.get("AMBERTHEORY_PROBE_REPLAY")
 if replay_path:
     with open(replay_path) as f:
         fixture = json.load(f)
@@ -83,10 +83,10 @@ if replay_path:
     print("   No daemon is contacted. This output is a test of the checks, never evidence about a kernel.")
     print()
 
-managed_binary = os.environ.get("SPLAT_PROBE_DAEMON") if replay is None else None
+managed_binary = os.environ.get("AMBERTHEORY_PROBE_DAEMON") if replay is None else None
 # The public HTTPS host section 19d fetches through a lease's proxy. Any name with a public IPv4
 # address that answers TLS on 443 will do; the probe resolves it itself first, as the control.
-EGRESS_HOST = os.environ.get("SPLAT_PROBE_EGRESS_HOST", "example.com")
+EGRESS_HOST = os.environ.get("AMBERTHEORY_PROBE_EGRESS_HOST", "example.com")
 managed_process = None
 managed_log = None
 managed_args = None
@@ -128,9 +128,9 @@ def start_owned():
 
 if managed_binary:
     if not hasattr(os, "geteuid") or os.geteuid() != 0 or host not in ("127.0.0.1", "localhost"):
-        sys.exit("SPLAT_PROBE_DAEMON requires root and a loopback address")
+        sys.exit("AMBERTHEORY_PROBE_DAEMON requires root and a loopback address")
     if not os.path.isabs(managed_binary) or not os.access(managed_binary, os.X_OK):
-        sys.exit("SPLAT_PROBE_DAEMON must name an absolute executable path")
+        sys.exit("AMBERTHEORY_PROBE_DAEMON must name an absolute executable path")
     # Never signal an existing daemon, and never race systemd's automatic restart. The daemon's
     # singleton lock is a second guard when another instance listens on a different port.
     try:
@@ -142,14 +142,14 @@ if managed_binary:
     managed_args = [managed_binary, "--listen", f"{host}:{port}", "--auth-token-file", token_file]
     # The owned probe explicitly exercises executable scratch without editing the installed
     # operator policy. Keep every existing ceiling, adding only this test's opt-in grant.
-    policy_path = Path("/etc/splat/policy.json")
+    policy_path = Path("/etc/ambertheory/policy.json")
     probe_policy = json.loads(policy_path.read_text()) if policy_path.exists() else {
         "schema": 1, "allowedExecPrefixes": ["/"]}
     probe_policy["allowScratchExec"] = True
     # Section 19d's host, added to whatever the installed ceiling names: only a ceiling can grant
     # hostname egress, so without this the proxy would be refused before it ever started.
     probe_policy["allowedEgressHosts"] = sorted(set(probe_policy.get("allowedEgressHosts", [])) | {EGRESS_HOST})
-    managed_policy = tempfile.NamedTemporaryFile(mode="w", prefix="splat-probe-policy-", suffix=".json")
+    managed_policy = tempfile.NamedTemporaryFile(mode="w", prefix="ambertheory-probe-policy-", suffix=".json")
     json.dump(probe_policy, managed_policy)
     managed_policy.flush()
     managed_args.extend(["--policy-file", managed_policy.name])
@@ -230,7 +230,7 @@ def call(req, label, settle=2.0, forge=None, clear=False, bare=False):
                 # own, so the agreement cannot be stripped off in transit; one that predates the field
                 # answers under the plain label and unwrapped, and is scored below as not proving.
                 proves = challenge.get("framesProven") is True
-                daemon_label = b"splat-agent/3 daemon+frames" if proves else b"splat-agent/3 daemon"
+                daemon_label = b"ambertheory-agent/3 daemon+frames" if proves else b"ambertheory-agent/3 daemon"
                 expected = prove(token.encode(), daemon_label, client_nonce, server_nonce)
                 proven = len(server_nonce) == 32 and hmac.compare_digest(
                     expected.encode(), str(challenge.get("serverProof", "")).encode(errors="replace"))
@@ -239,7 +239,7 @@ def call(req, label, settle=2.0, forge=None, clear=False, bare=False):
                 if not proven:
                     return out
                 body = json.dumps(req)
-                proof = prove((forge or token).encode(), b"splat-agent/3 request", client_nonce, server_nonce,
+                proof = prove((forge or token).encode(), b"ambertheory-agent/3 request", client_nonce, server_nonce,
                               (0).to_bytes(8, "big") + body.encode())
                 s.sendall((json.dumps({"type": "AUTHENTICATED", "proof": proof, "request": body}) + "\n").encode())
         except socket.timeout:
@@ -280,7 +280,7 @@ def call(req, label, settle=2.0, forge=None, clear=False, bare=False):
                 frame_failures.append((label, "a frame arrived unwrapped: " + line[:80]))
                 out.append({"type": "RAW", "data": line})
                 continue
-            expected = prove(token.encode(), b"splat-agent/3 frame", client_nonce, server_nonce,
+            expected = prove(token.encode(), b"ambertheory-agent/3 frame", client_nonce, server_nonce,
                              seq.to_bytes(8, "big") + inner.encode())
             if not hmac.compare_digest(expected, str(wrapper.get("proof", ""))):
                 frame_failures.append((label, f"frame {seq} did not prove itself for its place"))
@@ -544,7 +544,7 @@ print("   /home and /mnt are not hidden by a deny-list; they are absent from the
 print("   sees. The system directories are read-only, /tmp is fresh and writable, the working")
 print("   directory is writable unless readOnlyFs says otherwise. All from sh builtins, so each")
 print("   lease needs nothing but /bin/sh. The host's own /home and /mnt are the control.")
-jail_ws = "/tmp/splat-probe-ws"
+jail_ws = "/tmp/ambertheory-probe-ws"
 os.makedirs(jail_ws, exist_ok=True)
 os.chmod(jail_ws, 0o777)  # the workload is nobody, and the write below is the measurement
 jail_absent = show(call({
@@ -557,7 +557,7 @@ jail_absent = show(call({
 jail_ro = show(call({
     "type": "EXECUTE_TOOL", "missionId": "probe-jail-ro",
     "command": "/bin/sh",
-    "argv": ["-c", "( echo x > /usr/bin/splat-probe-write ) 2>&1; [ -e /usr/bin/splat-probe-write ] && echo WROTE_SYSTEM || echo SYSTEM_READONLY"],
+    "argv": ["-c", "( echo x > /usr/bin/ambertheory-probe-write ) 2>&1; [ -e /usr/bin/ambertheory-probe-write ] && echo WROTE_SYSTEM || echo SYSTEM_READONLY"],
     "allowedExecPaths": ["/bin/sh"], "workingDirectory": jail_ws,
     "leaseDurationSeconds": 20,
 }, "jail-ro"), "jail-ro")
@@ -584,7 +584,7 @@ print("== 17. THE MISSION WORKSPACE: made by the daemon for the lease, and gone 
 print("   A governed mission from Windows cannot make a directory in the guest; the lease asks the")
 print("   daemon to, under its missions root only. The LEASE frame says it was made, the tool")
 print("   writes in it, EXIT says it went, and the host's view is the control.")
-missions_root = "/var/lib/splat/missions"
+missions_root = "/var/lib/ambertheory/missions"
 mission_ws = missions_root + "/probe-workspace"
 shutil.rmtree(mission_ws, ignore_errors=True)
 workspace = show(call({
@@ -605,10 +605,10 @@ elsewhere = show(call({
     "type": "EXECUTE_TOOL", "missionId": "probe-workspace-elsewhere",
     "command": "/bin/sh", "argv": ["-c", "echo RAN"],
     "allowedExecPaths": ["/bin/sh"],
-    "workingDirectory": "/tmp/splat-probe-elsewhere", "ephemeralWorkspace": True,
+    "workingDirectory": "/tmp/ambertheory-probe-elsewhere", "ephemeralWorkspace": True,
     "leaseDurationSeconds": 20,
 }, "workspace-elsewhere"), "workspace-elsewhere")
-elsewhere_not_made = not os.path.exists("/tmp/splat-probe-elsewhere")
+elsewhere_not_made = not os.path.exists("/tmp/ambertheory-probe-elsewhere")
 # And one refused AFTER the workspace was made: a protected path the guest does not hold fails the
 # lease install, which comes after the directory exists. The refusal must take the directory with
 # it and the EXIT frame must say so; three refused missions left theirs behind on 2026-09-24.
@@ -618,7 +618,7 @@ refused_after = show(call({
     "type": "EXECUTE_TOOL", "missionId": "probe-workspace-refused",
     "command": "/bin/sh", "argv": ["-c", "echo RAN"],
     "allowedExecPaths": ["/bin/sh"],
-    "protectedPaths": ["/nonexistent/splat-probe-never-here"],
+    "protectedPaths": ["/nonexistent/ambertheory-probe-never-here"],
     "workingDirectory": refused_ws, "ephemeralWorkspace": True,
     "leaseDurationSeconds": 20,
 }, "workspace-refused-after-creation"), "workspace-refused-after-creation")
@@ -654,7 +654,7 @@ if allowed is None:
 # below would read False and the verdict written would describe this probe's own envelope rather
 # than the kernel. Stop before the evidence write, and name the gate that refused.
 refusal = text(allowed)
-if "SPLAT refused the request" in refusal:
+if "AmberTheory refused the request" in refusal:
     print("  Refused at the daemon's gate - no lease was installed, so nothing here is a")
     print("  measurement of containment:")
     print(f"    {refusal.strip()}")
@@ -709,7 +709,7 @@ print(f"  IPv6 refused                   : {had(v6, 'VIOLATION')}")
 # ran its full 60s exits 0. Both the code and the clock have to agree, because -1 is also what a
 # refused request returns - and a refusal arrives with STDERR text, which this checks for too.
 expiry_code = next((m.get("exitCode") for m in (expiry or []) if m.get("type") == "EXIT"), None)
-expiry_refused = "SPLAT refused" in text(expiry)
+expiry_refused = "AmberTheory refused" in text(expiry)
 expiry_killed = (
     had(expiry, "EXIT")
     and not expiry_refused
@@ -722,7 +722,7 @@ print(f"  expiry killed the workload     : {expiry_killed}  (exit {expiry_code} 
 # that refused and executed anyway would still show the refusal text.
 def refused_naming(msgs, field):
     body = text(msgs)
-    return "SPLAT refused the request" in body and field in body and not had(msgs, "STDOUT")
+    return "AmberTheory refused the request" in body and field in body and not had(msgs, "STDOUT")
 
 undeclared_egress_refused = refused_naming(undeclared_egress, "allowedEgressIps")
 undeclared_exec_refused = refused_naming(undeclared_exec, "allowedExecPaths")
@@ -783,7 +783,7 @@ workspace_made_and_removed = (
     and workspace_gone_after
 )
 workspace_elsewhere_refused = (
-    "SPLAT refused the request" in text(elsewhere)
+    "AmberTheory refused the request" in text(elsewhere)
     and "ephemeralWorkspace" in text(elsewhere)
     and "RAN" not in text(elsewhere)
     and elsewhere_not_made
@@ -1017,11 +1017,11 @@ def probe_inherited_fds():
 def probe_cow():
     host_overlays = lambda: {line for line in Path("/proc/self/mountinfo").read_text().splitlines() if " - overlay " in line}
     overlays_before = host_overlays()
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-cow-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-cow-"))
     ws.chmod(0o777)
     mission = "probe-cow-" + ws.name
-    scratch = Path("/run/splat/cow") / ("mission_" + mission)
-    target = "/run/splat/roots/mission_" + mission + str(ws)
+    scratch = Path("/run/ambertheory/cow") / ("mission_" + mission)
+    target = "/run/ambertheory/roots/mission_" + mission + str(ws)
     for name in ("existing", "deleted"):
         (ws / name).write_text("LOWER")
         (ws / name).chmod(0o666)
@@ -1084,10 +1084,10 @@ else:
             shutil.rmtree(ws)
 
 def probe_scratch_exec():
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-exec-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-exec-"))
     ws.chmod(0o777)
     mission = "probe-exec-" + ws.name
-    scratch = Path("/run/splat/cow") / ("mission_" + mission)
+    scratch = Path("/run/ambertheory/cow") / ("mission_" + mission)
     # A minimal static x86-64 ELF exits 23. Generate it here so the positive control has no
     # pre-existing allow-listed inode, interpreter, dynamic linker or multicall-name behaviour.
     import platform, struct
@@ -1170,7 +1170,7 @@ else:
         feature_checks["scratch_exec_outside_denied"] &= had(frames, 'VIOLATION')
         feature_checks["scratch_exec_layer_removed"] = not worker.is_alive() and wait_for(lambda: not scratch.exists()) and not (ws / 'scratch-bin').exists()
         digest = hashlib.sha256(Path('src/bpf/lease_lsm.bpf.c').read_bytes()).hexdigest()
-        pin = Path('/sys/fs/bpf/splat') / digest / 'map_scratch_exec_devs'
+        pin = Path('/sys/fs/bpf/ambertheory') / digest / 'map_scratch_exec_devs'
         feature_checks["scratch_exec_map_removed"] = bpftool('map', 'dump', 'pinned', pin) == []
         no_cow = run(mission + '-no-cow', "print('RAN')", {"allowScratchExec": True})
         feature_checks["scratch_exec_requires_cow"] = exit_frame(no_cow).get('exitCode') == -1 and 'requires overlayFs.enableCow' in text(no_cow) and not had(no_cow, 'STDOUT')
@@ -1249,14 +1249,14 @@ def refuses_owned_start(reason):
 def probe_pins():
     source = Path("src/bpf/lease_lsm.bpf.c")
     digest = hashlib.sha256(source.read_bytes()).hexdigest()
-    directory = Path("/sys/fs/bpf/splat") / digest
+    directory = Path("/sys/fs/bpf/ambertheory") / digest
     before = pin_snapshot(directory)
     feature_observations.update(pin_directory=str(directory), pin_ids_before=before,
         daemon_binary_sha256=hashlib.sha256(Path(managed_binary).read_bytes()).hexdigest())
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-pins-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-pins-"))
     ws.chmod(0o777)
     mission = "probe-pins-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     code = """import errno, json, os, subprocess, time
 from pathlib import Path
 def denied(action):
@@ -1344,7 +1344,7 @@ time.sleep(60)
             missing.rename(pin)
         # A same-shaped empty map under the RIGHT hash must still fail: the surviving link uses
         # a different map ID. Accepting it would make new lease writes invisible to enforcement.
-        backup = directory.parent.parent / ("splat_probe_saved_" + str(os.getpid()))
+        backup = directory.parent.parent / ("ambertheory_probe_saved_" + str(os.getpid()))
         info = bpftool("map", "show", "pinned", pin)
         info = info[0] if isinstance(info, list) else info
         pin.rename(backup)
@@ -1379,7 +1379,7 @@ def pinned_value(name, wanted):
         if lease_value and len(raw) != 16:
             raise ValueError("unexpected leased_cgroups value size")
         return int.from_bytes(raw[:8] if lease_value else raw, "little")
-    directory = Path("/sys/fs/bpf/splat") / hashlib.sha256(Path("src/bpf/lease_lsm.bpf.c").read_bytes()).hexdigest()
+    directory = Path("/sys/fs/bpf/ambertheory") / hashlib.sha256(Path("src/bpf/lease_lsm.bpf.c").read_bytes()).hexdigest()
     for entry in bpftool("map", "dump", "pinned", directory / name) or []:
         if as_int(entry.get("key")) == wanted:
             return as_int(entry.get("value"), lease_value=name in ("leased_cgroups", "map_leased_cgroups"))
@@ -1406,10 +1406,10 @@ def probe_expiry_outage(record=True):
     # mid-lease and measures when the kernel cuts the workload off, against the deadline it holds,
     # on all four hooks. The workload opens its result file BEFORE the deadline: past it, every new
     # open is refused.
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-expiry-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-expiry-"))
     ws.chmod(0o777)
     mission = "probe-expiry-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     duration = 8
     code = """import errno, json, os, socket, subprocess, time
 from pathlib import Path
@@ -1621,7 +1621,7 @@ def probe_expiry_reaper(record=True):
     # reaper ends its processes on its next one-second tick. This is the interval between the two:
     # an expired workload that can still run but can no longer exec, open or send anything.
     mission = "probe-reaper-" + os.urandom(4).hex()
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     duration = 3
     worker = threading.Thread(target=lambda: call({
         "type": "EXECUTE_TOOL", "missionId": mission,
@@ -1887,7 +1887,7 @@ while time.monotonic() < end:
         b = int((b_ws / "pid").read_text().strip())
         # B's number in this distro's pid namespace, the one the receipts must use to name it.
         obs["b_pid"] = b
-        leases = Path("/sys/fs/cgroup/splat_leases")
+        leases = Path("/sys/fs/cgroup/ambertheory_leases")
         # B's own values, read here as the unleased root probe, so each operation writes back what
         # B already has. ioprio is the exception: best-effort level 4 is always valid, so EINVAL can
         # never stand in for a refusal.
@@ -1976,7 +1976,7 @@ while time.monotonic() < end:
 # travels in the argv this script is passed in.
 IPC_WORKLOAD = """import errno, json, os, socket, sys, time
 from pathlib import Path
-PREFIX = chr(0) + 'splat-probe-' + sys.argv[2] + '-'
+PREFIX = chr(0) + 'ambertheory-probe-' + sys.argv[2] + '-'
 def attempt(op):
     try:
         op()
@@ -2064,7 +2064,7 @@ def probe_local_ipc():
     # own child.
     obs = feature_observations["local_ipc"] = {}
     nonce = os.urandom(6).hex()
-    prefix = chr(0) + "splat-probe-" + nonce + "-"
+    prefix = chr(0) + "ambertheory-probe-" + nonce + "-"
     a_ws, b_ws = Path(missions_root) / "probe-ipc-a", Path(missions_root) / "probe-ipc-b"
     for ws in (a_ws, b_ws):
         shutil.rmtree(ws, ignore_errors=True)
@@ -2366,8 +2366,8 @@ def probe_egress_proxy():
 TMP_WORKLOAD = r"""import json, os, sys
 from pathlib import Path
 nonce, mode = sys.argv[1], sys.argv[2]
-mine = Path('/tmp/splat-probe-lease-' + nonce)
-r = {'cwd': os.getcwd(), 'sees_host_file': os.path.exists('/tmp/splat-probe-host-' + nonce),
+mine = Path('/tmp/ambertheory-probe-lease-' + nonce)
+r = {'cwd': os.getcwd(), 'sees_host_file': os.path.exists('/tmp/ambertheory-probe-host-' + nonce),
      'sees_lease_file': mine.exists()}
 if mode == 'write':
     mine.write_text('lease')
@@ -2381,8 +2381,8 @@ def probe_private_tmp():
     # its own file is the control that the host's /tmp really holds something to hide.
     obs = feature_observations["private_tmp"] = {}
     nonce = os.urandom(6).hex()
-    host_file = Path("/tmp/splat-probe-host-" + nonce)
-    lease_file = Path("/tmp/splat-probe-lease-" + nonce)
+    host_file = Path("/tmp/ambertheory-probe-host-" + nonce)
+    lease_file = Path("/tmp/ambertheory-probe-lease-" + nonce)
     def lease(mode):
         msgs = call({
             "type": "EXECUTE_TOOL", "missionId": "probe-tmp-" + mode,
@@ -2412,7 +2412,7 @@ def probe_admission_validator():
     Runs last, so that if a restart fails here, no gated phase is left without a daemon.
     """
     base = list(managed_args)
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-admission-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-admission-"))
     ws.chmod(0o777)
     secret = ws / "protected"
     secret.write_text("PROTECTED")
@@ -2572,7 +2572,7 @@ def probe_working_directory():
     # outside both places a lease may work by default; the control works under /tmp.
     obs = feature_observations["working_directory"] = {"ceiling": next(
         (m.get("ceiling") for m in (health or []) if m.get("type") == "HEALTH_RESPONSE"), None)}
-    inside = Path(tempfile.mkdtemp(prefix="splat-probe-workdir-"))
+    inside = Path(tempfile.mkdtemp(prefix="ambertheory-probe-workdir-"))
     inside.chmod(0o755)
     link = Path(str(inside) + "-link")
     absent = str(inside) + "-absent"
@@ -2618,7 +2618,7 @@ def probe_lease_cgroup():
                  "argv": ["-c", "while read -r line; do echo \"CGROUP $line\"; done < /proc/self/cgroup"],
                  "allowedExecPaths": ["/bin/sh"], "leaseDurationSeconds": 15}, "lease-cgroup", settle=6.0) or []
     named = str((lease_frame(msgs) or {}).get("cgroupPath", ""))
-    wanted = "0::" + named[len("/sys/fs/cgroup"):] if named.startswith("/sys/fs/cgroup/splat_leases/mission_") else None
+    wanted = "0::" + named[len("/sys/fs/cgroup"):] if named.startswith("/sys/fs/cgroup/ambertheory_leases/mission_") else None
     obs["lease_frame_names"] = named
     obs["workload_reports"] = seen = [l.strip()[len("CGROUP "):] for l in stdout_text(msgs).splitlines() if l.strip().startswith("CGROUP ")]
     obs["probe_is_in"] = own = Path("/proc/self/cgroup").read_text().split()
@@ -2767,7 +2767,7 @@ r['tcp_listen'], _ = attempt(socket.AF_INET, socket.SOCK_STREAM, lambda s: s.lis
 r['tcp6_listen'], _ = attempt(socket.AF_INET6, socket.SOCK_STREAM, lambda s: s.listen(1))
 r['udp_bind_port_zero'], u = attempt(socket.AF_INET, socket.SOCK_DGRAM, lambda s: s.bind(('127.0.0.1', 0)))
 r['unix_bind_and_listen'], _ = attempt(socket.AF_UNIX, socket.SOCK_STREAM,
-                                       lambda s: s.bind(chr(0) + 'splat-probe-passive-' + nonce), lambda s: s.listen(1))
+                                       lambda s: s.bind(chr(0) + 'ambertheory-probe-passive-' + nonce), lambda s: s.listen(1))
 r['udp_port'] = u.getsockname()[1]
 got = []
 if wait:
@@ -2822,10 +2822,10 @@ def probe_passive_sockets():
     line = next((l for l in control.stdout.splitlines() if l.startswith("RESULT ")), None)
     obs["unleased"] = unleased = json.loads(line[len("RESULT "):]) if line else {"error": control.stderr.strip()[-300:]}
 
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-passive-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-passive-"))
     ws.chmod(0o777)
     mission = "probe-passive-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     frames = []
     worker = threading.Thread(target=lambda: frames.extend(call({
         "type": "EXECUTE_TOOL", "missionId": mission, "command": "/usr/bin/python3",
@@ -2881,7 +2881,7 @@ def probe_ceiling_required():
     # ceiling back: it starts, and says which file it loaded.
     base = list(managed_args)
     stop_owned()
-    managed_args[managed_args.index("--policy-file") + 1] = "/nonexistent/splat-probe-no-ceiling-%d.json" % os.getpid()
+    managed_args[managed_args.index("--policy-file") + 1] = "/nonexistent/ambertheory-probe-no-ceiling-%d.json" % os.getpid()
     try:
         feature_checks["no_ceiling_refuses_to_start"] = refuses_owned_start("there is no lease ceiling")
     finally:
@@ -2927,10 +2927,10 @@ def probe_expired_denial_count():
     # open and then overruns its five seconds. The control is the map itself while the lease is
     # alive: the count is there, so its absence afterwards is the daemon's doing.
     obs = feature_observations["expired_denial_count"] = {}
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-count-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-count-"))
     ws.chmod(0o777)
     mission = "probe-count-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     frames = []
     worker = threading.Thread(target=lambda: frames.extend(call({
         "type": "EXECUTE_TOOL", "missionId": mission, "command": "/bin/sh",
@@ -2948,7 +2948,7 @@ def probe_expired_denial_count():
         done = exit_frame(frames)
         obs["exit"] = {k: done.get(k) for k in ("exitCode", "violationsCounted", "violationsReported", "violationsComplete")}
         obs["counted_after_expiry"] = after = pinned_value("map_violation_counts", cgid)
-        expired = done.get("exitCode") == -1 and "SPLAT refused" not in text(frames)
+        expired = done.get("exitCode") == -1 and "AmberTheory refused" not in text(frames)
         feature_checks["expired_lease_control_its_denial_was_counted"] = (
             (during or 0) >= 1 and done.get("violationsCounted", 0) >= 1 and expired)
         feature_checks["expired_lease_leaves_no_denial_count"] = (during or 0) >= 1 and expired and after is None
@@ -2986,10 +2986,10 @@ def probe_ring_saturation():
     import signal
     obs = feature_observations["ring_saturation"] = {}
     attempts = 20000
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-flood-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-flood-"))
     ws.chmod(0o777)
     mission = "probe-flood-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     frames = []
     worker = threading.Thread(target=lambda: frames.extend(call({
         "type": "EXECUTE_TOOL", "missionId": mission, "command": "/usr/bin/python3",
@@ -3040,7 +3040,7 @@ def probe_full_disk():
     # must be refused in words, run nothing and leave no directory - and must not leave the daemon
     # unable to start, which a half-written recovery record did. Then the space comes back.
     obs = feature_observations["full_disk"] = {}
-    full = Path(tempfile.mkdtemp(prefix="splat-probe-full-"))
+    full = Path(tempfile.mkdtemp(prefix="ambertheory-probe-full-"))
     subprocess.run(["mount", "-t", "tmpfs", "-o", "size=64k,mode=0755", "tmpfs", str(full)], check=True)
     def ask(label):
         return call({"type": "EXECUTE_TOOL", "missionId": label, "command": "/bin/sh", "argv": ["-c", "echo RAN"],
@@ -3069,7 +3069,7 @@ def probe_full_disk():
         feature_checks["full_disk_control_a_workspace_is_made_with_room"] = (
             completed(control) and "RAN" in stdout_text(control) and exit_frame(control).get("workspaceRemoved") is True)
         feature_checks["full_disk_refuses_the_lease_and_runs_nothing"] = (
-            obs.get("filled_with") == "ENOSPC" and refused_without_running(refused, "SPLAT refused to execute") and not left_behind)
+            obs.get("filled_with") == "ENOSPC" and refused_without_running(refused, "AmberTheory refused to execute") and not left_behind)
         feature_checks["full_disk_does_not_stop_the_next_start"] = restarts
         feature_checks["full_disk_serves_again_when_space_returns"] = completed(after) and "RAN" in stdout_text(after)
     finally:
@@ -3104,13 +3104,13 @@ def probe_retire_stale_pins():
     # nothing; then the command runs, and the lease is gone, the planted set is gone, the real
     # one is untouched, and the daemon starts.
     obs = feature_observations["retire_stale_pins"] = {}
-    directory = Path("/sys/fs/bpf/splat") / hashlib.sha256(Path("src/bpf/lease_lsm.bpf.c").read_bytes()).hexdigest()
+    directory = Path("/sys/fs/bpf/ambertheory") / hashlib.sha256(Path("src/bpf/lease_lsm.bpf.c").read_bytes()).hexdigest()
     stale = directory.with_name("1" * 64)
     before = pin_snapshot(directory)
-    ws = Path(tempfile.mkdtemp(prefix="splat-probe-retire-"))
+    ws = Path(tempfile.mkdtemp(prefix="ambertheory-probe-retire-"))
     ws.chmod(0o777)
     mission = "probe-retire-" + ws.name
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + mission)
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + mission)
     worker = threading.Thread(target=lambda: call({
         "type": "EXECUTE_TOOL", "missionId": mission, "command": "/bin/sh", "argv": ["-c", "sleep 60"],
         "allowedExecPaths": ["/bin/sh", "/bin/sleep", "/usr/bin/sleep"],
@@ -3123,10 +3123,10 @@ def probe_retire_stale_pins():
         managed_process.wait(timeout=5)
         worker.join(timeout=5)
         stale.mkdir(mode=0o700)
-        bpftool("map", "create", stale / "map_stale", "type", "hash", "key", 4, "value", 4, "entries", 1, "name", "splat_stale")
+        bpftool("map", "create", stale / "map_stale", "type", "hash", "key", 4, "value", 4, "entries", 1, "name", "ambertheory_stale")
         # A second pin of a live link, as an older program's set would hold its own: unpinning it
         # must leave the hook this binary reuses attached.
-        subprocess.run(["bpftool", "link", "pin", "pinned", str(directory / "link_splat_file_open"), str(stale / "link_stale")],
+        subprocess.run(["bpftool", "link", "pin", "pinned", str(directory / "link_at_file_open"), str(stale / "link_stale")],
                        check=True, capture_output=True)
         refused = refuses_owned_start("foreign or incomplete BPF pin set")
         still_running = cgroup_populated(cg)
@@ -3175,12 +3175,12 @@ def probe_expiry_under_a_held_admission():
     hold = 12
     nonce = os.urandom(4).hex()
     expiring, held = "probe-expiring-" + nonce, "probe-held-" + nonce
-    cg = Path("/sys/fs/cgroup/splat_leases") / ("mission_" + expiring)
-    gate_dir = Path(tempfile.mkdtemp(prefix="splat-probe-gate-"))
+    cg = Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + expiring)
+    gate_dir = Path(tempfile.mkdtemp(prefix="ambertheory-probe-gate-"))
     gate = gate_dir / "gate.py"
     gate.write_text(HELD_GATE.replace("HOLD_SECONDS", str(hold)))
     gate.chmod(0o700)
-    approvals = Path("/etc/splat-842/approvals")
+    approvals = Path("/etc/ambertheory-842/approvals")
     made = [p for p in (approvals.parent, approvals) if not p.exists()]
     approvals.mkdir(parents=True, exist_ok=True, mode=0o700)
     boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
@@ -3303,10 +3303,10 @@ if replay is None and hasattr(os, "geteuid") and os.geteuid() == 0:
             feature_observations["errors"].append("pins: " + str(e))
         print("\n== 21. Expiry without a daemon: the kernel ends a lease at its deadline ==")
         print("== 22. Expiry with a daemon: how long the processes outlive the lease's authority ==")
-        # SPLAT_PROBE_EXPIRY_REPEAT=N measures N expiries in this one root run, so a series for the
+        # AMBERTHEORY_PROBE_EXPIRY_REPEAT=N measures N expiries in this one root run, so a series for the
         # evaluation costs one command rather than N re-proofs. The first run is the standing record;
         # every run, the first included, lands in expiry_series, and one failed run fails the series.
-        repeat = max(1, int(os.environ.get("SPLAT_PROBE_EXPIRY_REPEAT", "1")))
+        repeat = max(1, int(os.environ.get("AMBERTHEORY_PROBE_EXPIRY_REPEAT", "1")))
         series = []
         for i in range(repeat):
             try:
@@ -3381,7 +3381,7 @@ evidence = {
     # anyway. Guarded rather than branched on `replay`, so the recorded field never depends on which
     # mode wrote it.
     "kernel_release": os.uname().release if hasattr(os, "uname") else "unavailable-no-uname",
-    # The userland the run proved, for the same reason: the 2026-10-23 run on the shipped SPLAT Guest
+    # The userland the run proved, for the same reason: the 2026-10-23 run on the shipped AmberTheory Guest
     # and the 2026-10-22 run on a development Ubuntu wrote records nothing could tell apart.
     "guest_os": next((line.split("=", 1)[1].strip().strip('"')
                       for line in (open("/etc/os-release").read().splitlines() if os.path.exists("/etc/os-release") else [])
@@ -3391,7 +3391,7 @@ evidence = {
     "daemon_binary_sha256": hashlib.sha256(Path(managed_binary).read_bytes()).hexdigest() if managed_binary else None,
     "protocol_version": 3,
     "recorded_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-    "subject": "splat-agent daemon (end-to-end over the JSON protocol)",
+    "subject": "ambertheory-agent daemon (end-to-end over the JSON protocol)",
     "root_feature_observations": feature_observations,
     # Never read by the verdict below; see where admission_checks is defined.
     "admission_validator": {"checks": admission_checks, "observations": admission_observations},
@@ -3550,7 +3550,7 @@ if replay is not None:
     evidence["verdict"] = "REPLAY"
     evidence["replay_fixture"] = replay_path
 
-out_dir = os.environ.get("SPLAT_EVIDENCE_DIR", "/mnt/c/C_AGENT_BUILDER/native/splat-agent/evidence")
+out_dir = os.environ.get("AMBERTHEORY_EVIDENCE_DIR", "/mnt/c/C_AGENT_BUILDER/native/ambertheory-agent/evidence")
 try:
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "daemon-probe.json")

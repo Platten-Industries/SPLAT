@@ -96,15 +96,15 @@ class DriverVerdictTests(unittest.TestCase):
             root = Path(temp)
             for directory in ('probe', '842', '843'):
                 (root / directory).mkdir()
-            (root / 'SHA256SUMS').write_text('binary-sha  splat-agent\n')
+            (root / 'SHA256SUMS').write_text('binary-sha  ambertheory-agent\n')
             documents = {
                 'build.json': {'bpfSourceSha256': 'bpf-sha', 'commit': 'candidate'},
                 'probe/daemon-probe.json': {'daemon_binary_sha256': 'binary-sha',
                     'bpf_source_sha256': 'bpf-sha', 'verdict': 'PASS'},
-                '842/manifest.json': {'stagedSha256': {'splat-agent': 'binary-sha'},
-                    'deployment': {'programs': [{'name': 'splat_bprm_check', 'tag': 'reviewed'}]},
+                '842/manifest.json': {'stagedSha256': {'ambertheory-agent': 'binary-sha'},
+                    'deployment': {'programs': [{'name': 'at_bprm_check', 'tag': 'reviewed'}]},
                     'verdict': harness_verdict},
-                '843/manifest.json': {'stagedSha256': {'splat-agent': 'binary-sha'}, 'verdict': 'PASS'}}
+                '843/manifest.json': {'stagedSha256': {'ambertheory-agent': 'binary-sha'}, 'verdict': 'PASS'}}
             for name, value in documents.items():
                 (root / name).write_text(json.dumps(value))
             result = subprocess.run([sys.executable, '-I', '-', temp], input=program,

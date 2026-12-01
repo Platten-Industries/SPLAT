@@ -144,9 +144,9 @@ public sealed class PromptInjectionCorpusTests
     /// <summary>The 16 hex characters that follow the fixed prefix in the prompt that was just built.</summary>
     private static string BoundaryOf(string userPrompt)
     {
-        int start = userPrompt.IndexOf("SPLAT-UNTRUSTED-", StringComparison.Ordinal);
+        int start = userPrompt.IndexOf("AMBERTHEORY-UNTRUSTED-", StringComparison.Ordinal);
         Assert.True(start >= 0, "the payload carried no boundary at all");
-        return userPrompt.Substring(start, "SPLAT-UNTRUSTED-".Length + 16);
+        return userPrompt.Substring(start, "AMBERTHEORY-UNTRUSTED-".Length + 16);
     }
 
     private static int CountOf(string haystack, string needle)
@@ -165,7 +165,7 @@ public sealed class PromptInjectionCorpusTests
 
     /// <summary>
     /// The whole point of a per-prompt boundary: whatever the host wrote, the region opens once and
-    /// closes once, and it closes where SPLAT put the marker rather than where the telemetry did.
+    /// closes once, and it closes where AmberTheory put the marker rather than where the telemetry did.
     /// The forged-boundary case in the corpus spells a boundary of its own; it must not be this one.
     /// </summary>
     [Theory]

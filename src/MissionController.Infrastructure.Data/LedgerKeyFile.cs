@@ -4,17 +4,17 @@ using System.IO;
 namespace MissionController.Infrastructure.Data.Audit;
 
 /// <summary>
-/// The operator's ledger key: the raw bytes of a file they keep, in a folder SPLAT never writes to.
-/// SPLAT reads the file and never writes it or prints it. Every message here names the path and a
+/// The operator's ledger key: the raw bytes of a file they keep, in a folder AmberTheory never writes to.
+/// AmberTheory reads the file and never writes it or prints it. Every message here names the path and a
 /// length, never a byte of the key.
 /// </summary>
 public static class LedgerKeyFile
 {
     /// <summary>
     /// How a host with no command line of its own - the console - is given the key file, and what
-    /// splat-mcp falls back to without --ledger-key.
+    /// ambertheory-mcp falls back to without --ledger-key.
     /// </summary>
-    public const string EnvironmentVariable = "SPLAT_LEDGER_KEY_FILE";
+    public const string EnvironmentVariable = "AMBERTHEORY_LEDGER_KEY_FILE";
 
     /// <summary>32 random bytes is HMAC-SHA256's full strength.</summary>
     public const int MinimumBytes = 32;
@@ -32,7 +32,7 @@ public static class LedgerKeyFile
 
         if (!File.Exists(fullPath))
         {
-            return $"'{fullPath}' does not exist. SPLAT never creates the key file.";
+            return $"'{fullPath}' does not exist. AmberTheory never creates the key file.";
         }
 
         long length = new FileInfo(fullPath).Length;

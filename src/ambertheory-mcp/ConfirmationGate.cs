@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MissionController.Core.Interfaces;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// In-memory human-in-the-loop gate. Tokens are single-use, time-bounded, and bound to the

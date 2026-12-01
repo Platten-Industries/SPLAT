@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the turnkey end-user package: dist\Client\ (unpack-and-run) and dist\SPLAT-Client-<commit>.zip.
+    Builds the turnkey end-user package: dist\Client\ (unpack-and-run) and dist\AmberTheory-Client-<commit>.zip.
 
 .DESCRIPTION
     The package a workstation user receives has to start with nothing installed. This publishes the
@@ -14,7 +14,7 @@
     publish time or produces an executable that dies before its window opens. The nearest honest
     equivalent is a self-contained directory published straight into a clean stage.
 
-    Every step is checked, in the same spirit as publish-splat-mcp.ps1: a packaging script that can
+    Every step is checked, in the same spirit as publish-ambertheory-mcp.ps1: a packaging script that can
     announce success while producing nothing is worse than none. A failed test run, a missing
     runtime marker, a symbol left behind, or a published console that cannot open every one of its
     pages each stop this script with a non-zero exit.
@@ -27,7 +27,7 @@
     Replace dist\App with this build once it has passed, verify every file by hash, and remove the
     staging copy. Without it the build stops at dist\Client and dist\App is left alone.
 
-    This is the switch to use on the machine that runs SPLAT: the operator launches dist\App, so a
+    This is the switch to use on the machine that runs AmberTheory: the operator launches dist\App, so a
     stage they then have to copy by hand is a second copy to keep in step and a step to forget. The
     zip is still produced either way - that is the artifact for a different machine.
 
@@ -43,7 +43,7 @@
     desktop; the result is then an unproven package and the summary says so.
 
 .PARAMETER IncludeMcp
-    Also build splat-mcp.exe via publish-splat-mcp.ps1 (needs WSL with cargo) and ship it under
+    Also build ambertheory-mcp.exe via publish-ambertheory-mcp.ps1 (needs WSL with cargo) and ship it under
     Client\Tools\. Off by default because the console has no dependency on it and most client
     workstations have no WSL.
 #>
@@ -83,7 +83,7 @@ $dirty = (& git -C $root status --porcelain -- src 2>$null | Out-String).Trim()
 Write-Host "[1/8] toolchain: dotnet SDK $sdkVersion, commit $commit$(if ($dirty) { ' (src has uncommitted changes)' })" -ForegroundColor Cyan
 . "$PSScriptRoot\code-signing.ps1"
 # Resolved before the test gate, so a broken identity fails in seconds rather than after the suite.
-$signing = Get-SplatSigningProfile
+$signing = Get-AmberTheorySigningProfile
 $signature = 'UNSIGNED'
 
 # ------------------------------------------------------------------------------------------------
@@ -155,9 +155,9 @@ if (Get-ChildItem $appDir -Recurse -Filter '*.pdb') { Fail 'symbol files survive
 
 # Signed before the self-test, so the binaries it opens are the ones that ship.
 if ($signing) {
-    $own = Get-SplatUnsignedOwnBinaries -Directory $appDir -Root $root
+    $own = Get-AmberTheoryUnsignedOwnBinaries -Directory $appDir -Root $root
     if (-not $own) { Fail "a signing identity is configured but $appDir holds none of this repository's binaries unsigned" }
-    $signer = Invoke-SplatCodeSigning -Signing $signing -Path $own
+    $signer = Invoke-AmberTheoryCodeSigning -Signing $signing -Path $own
     $signature = "$($signer.Files) binaries signed by $($signer.Subject) ($($signer.Thumbprint))"
     Write-Host "      $signature" -ForegroundColor Cyan
 }
@@ -176,9 +176,9 @@ if ($SkipSmokeTest) {
     Write-Host '[5/8] self-test: SKIPPED by request - the package is unproven' -ForegroundColor Yellow
 } else {
     Write-Host '[5/8] self-test: launching the published console with --self-test; it opens every page and exits' -ForegroundColor Cyan
-    $crashLog = Join-Path $env:LOCALAPPDATA 'SPLAT\crash.log'
+    $crashLog = Join-Path $env:LOCALAPPDATA 'AmberTheory\crash.log'
     $crashBefore = if (Test-Path $crashLog) { (Get-Item $crashLog).LastWriteTimeUtc } else { [datetime]::MinValue }
-    $report = Join-Path $OutputDir "SPLAT-Client-$commit.self-test.json"
+    $report = Join-Path $OutputDir "AmberTheory-Client-$commit.self-test.json"
     if (Test-Path $report) { Remove-Item $report -Force }
 
     # DOTNET_ROOT cleared: a self-contained app must not be steered to a machine runtime.
@@ -254,16 +254,16 @@ Copy-Item "$PSScriptRoot\README_CLIENT.md" (Join-Path $stage 'README_CLIENT.md')
 & "$PSScriptRoot\write-distribution-license.ps1" -Destination $stage
 & "$PSScriptRoot\write-distribution-license.ps1" -Destination $appDir
 New-Item -ItemType Directory -Path (Join-Path $stage 'config') -Force | Out-Null
-Copy-Item "$PSScriptRoot\splat.env.example" (Join-Path $stage 'config\splat.env.example') -Force
+Copy-Item "$PSScriptRoot\ambertheory.env.example" (Join-Path $stage 'config\ambertheory.env.example') -Force
 New-Item -ItemType Directory -Path (Join-Path $stage 'docs') -Force | Out-Null
-Copy-Item "$root\docs\SPLAT-Field-Guide.html" (Join-Path $stage 'docs\SPLAT-Field-Guide.html') -Force
+Copy-Item "$root\docs\AmberTheory-Field-Guide.html" (Join-Path $stage 'docs\AmberTheory-Field-Guide.html') -Force
 
 if ($IncludeMcp) {
-    Write-Host '      building splat-mcp.exe (WSL + cargo required)' -ForegroundColor Cyan
+    Write-Host '      building ambertheory-mcp.exe (WSL + cargo required)' -ForegroundColor Cyan
     $tools = Join-Path $stage 'Tools'
     New-Item -ItemType Directory -Path $tools -Force | Out-Null
-    & "$PSScriptRoot\publish-splat-mcp.ps1" -Configuration $Configuration -Runtime $Runtime -OutputDir $tools
-    if ($LASTEXITCODE -ne 0) { Fail 'publish-splat-mcp.ps1 failed; the package is not produced half-built' }
+    & "$PSScriptRoot\publish-ambertheory-mcp.ps1" -Configuration $Configuration -Runtime $Runtime -OutputDir $tools
+    if ($LASTEXITCODE -ne 0) { Fail 'publish-ambertheory-mcp.ps1 failed; the package is not produced half-built' }
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -282,7 +282,7 @@ if (-not $appSdk -or -not $netRuntime) { Fail 'the publish manifests do not name
 $fileCount = (Get-ChildItem $appDir -Recurse -File).Count
 $sizeMb = [math]::Round(((Get-ChildItem $appDir -Recurse -File | Measure-Object Length -Sum).Sum / 1MB), 1)
 [System.IO.File]::WriteAllText((Join-Path $stage 'VERSION.txt'), @"
-SPLAT client package
+AmberTheory client package
 license       : MIT OR Apache-2.0 (NOTICE); support and the Corporate edition from Platten Industries (COMMERCIAL.md)
 commit        : $commit$(if ($dirty) { ' (built from a tree with uncommitted src changes)' })
 built         : $((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')) UTC
@@ -310,7 +310,7 @@ $sums = Get-ChildItem $stage -Recurse -File |
 # ------------------------------------------------------------------------------------------------
 Write-Host '[8/8] zipping' -ForegroundColor Cyan
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$zip = Join-Path $OutputDir "SPLAT-Client-$commit.zip"
+$zip = Join-Path $OutputDir "AmberTheory-Client-$commit.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
 $zipHash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -346,7 +346,7 @@ if ($InstallToApp) {
     # and a half-copied App directory is the failure this whole script exists to prevent.
     $running = Get-Process -Name 'MissionController.UI' -ErrorAction SilentlyContinue
     if ($running) {
-        Fail ("SPLAT is running (process $($running.Id -join ', ')), so $appDir cannot be replaced while " +
+        Fail ("AmberTheory is running (process $($running.Id -join ', ')), so $appDir cannot be replaced while " +
               'its files are open. Close the console - let any mission finish first - and run this again. ' +
               "The package is already built and verified at $stage.")
     }

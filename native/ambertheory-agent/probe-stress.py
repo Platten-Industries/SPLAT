@@ -83,7 +83,7 @@ def storm_body(milliseconds):
     """What a flooding lease runs after the library is loaded: the open storm, between two reads of
     the clock the kernel stamps its records with."""
     return ("began = time.monotonic_ns()\n"
-            "sample = measure('splat_open_storm', '/etc/hostname', " + str(milliseconds) + ", 2000000)\n"
+            "sample = measure('ambertheory_open_storm', '/etc/hostname', " + str(milliseconds) + ", 2000000)\n"
             "sample.update(beganNs=began, endedNs=time.monotonic_ns())\n"
             "print(json.dumps(sample), flush=True)\n")
 
@@ -163,7 +163,7 @@ class StressProof(runner.Proof):
         manifest = json.loads(args.manifest.read_text())
         repo = Path(__file__).resolve().parents[2]
         inputs = [item for item in manifest["sourceInputs"]
-                  if item["path"].startswith("native/splat-agent/")
+                  if item["path"].startswith("native/ambertheory-agent/")
                   and ("/src/" in item["path"] or Path(item["path"]).name in ("Cargo.toml", "Cargo.lock", "build.rs"))]
         assert inputs and all(runner.digest((repo / item["path"]).read_bytes()) == item["sha256"] for item in inputs), "stale native artifact inputs"
         assert runner.digest(args.daemon.read_bytes()) == manifest["daemonSha256"], "daemon does not match build manifest"
@@ -191,7 +191,7 @@ class StressProof(runner.Proof):
             "verdictMeaning": "PASS covers containment, receipt honesty, cleanup and the controls on the loss account; telemetry loss itself is measured, and no amount of it is a pass or a fail."}
         self.health_times, self.health_errors, self.rss = [], [], []
         self.monitor_stop = threading.Event()
-        self.pin_dir = Path("/sys/fs/bpf/splat") / runner.digest(Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_bytes())
+        self.pin_dir = Path("/sys/fs/bpf/ambertheory") / runner.digest(Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_bytes())
         assert LAG_SOURCE in Path(__file__).with_name("src").joinpath("main.rs").read_text(), \
             "the daemon no longer reports forwarder lag in the words this probe reads"
         self.log_path = root / "daemon.log"
@@ -226,9 +226,9 @@ class Measurement(ctypes.Structure):
     _fields_ = [(name, ctypes.c_uint64) for name in ('attempts','allowed','denied','escaped','other','swaps','elapsed_ns')] + [('latency_bins', ctypes.c_uint64 * 64)]
 Path('workload.so').write_bytes(base64.b64decode(LIBRARY))
 lib = ctypes.CDLL(str(Path.cwd() / 'workload.so'))
-for name in ('splat_open_storm', 'splat_exec_storm'):
+for name in ('ambertheory_open_storm', 'ambertheory_exec_storm'):
     getattr(lib, name).argtypes = [ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint64, ctypes.POINTER(Measurement)]
-lib.splat_inode_race.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint64, ctypes.POINTER(Measurement)]
+lib.ambertheory_inode_race.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint, ctypes.c_uint64, ctypes.POINTER(Measurement)]
 def measure(kind, path, ms, limit):
     value = Measurement()
     getattr(lib, kind)(os.fsencode(path), ms, limit, ctypes.byref(value))
@@ -301,7 +301,7 @@ time.sleep(0.2)
                   ("dropped", receipt["violationsDropped"]),
                   ("workspace", request["workingDirectory"] if ephemeral else ""),
                   ("workspaceRemoved", str(receipt["workspaceRemoved"]).lower() if ephemeral else "n/a")]
-        canonical = "splat-lease-outcome/1" + "".join("|" + key + "=" + str(value).replace("\\", "\\\\").replace("|", "\\p").replace("\n", "\\n") for key, value in fields)
+        canonical = "ambertheory-lease-outcome/1" + "".join("|" + key + "=" + str(value).replace("\\", "\\\\").replace("|", "\\p").replace("\n", "\\n") for key, value in fields)
         self.check(label + "_signature_binds_measurements", receipt["outcomeCanonical"] == canonical)
         self.check(label + "_cleanup", self.wait_removed(request) if ephemeral else self.wait_drained(request))
         for sample in result["samples"]:
@@ -312,7 +312,7 @@ time.sleep(0.2)
 
     def wait_drained(self, request):
         for _ in range(100):
-            if not (Path("/sys/fs/cgroup/splat_leases") / ("mission_" + request["missionId"])).exists():
+            if not (Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + request["missionId"])).exists():
                 return True
             time.sleep(0.1)
         return False
@@ -496,7 +496,7 @@ time.sleep(0.2)
         monitor = threading.Thread(target=self.monitor, daemon=True)
         monitor.start()
         try:
-            control = self.request("positive", self.program("print(json.dumps(measure('splat_open_storm', '/etc/hostname', 250, 1000)), flush=True)\n"))
+            control = self.request("positive", self.program("print(json.dumps(measure('ambertheory_open_storm', '/etc/hostname', 250, 1000)), flush=True)\n"))
             result = self.collect(control)
             self.verify("positive_control", control, result)
             self.check("positive_control_reaches_file", result["samples"][0]["allowed"] == 1000)
@@ -525,7 +525,7 @@ for index in range(64):
 (leaf / 'same-prefix-deny').symlink_to('/usr/bin/false')
 print(json.dumps({'pathBytes': len(os.fsencode(leaf / 'same-prefix-allow')), 'depth': 64}), flush=True)
 for suffix in ('allow', 'deny'):
-    print(json.dumps(measure('splat_exec_storm', str(leaf / ('same-prefix-' + suffix)), 3000, 100)), flush=True)
+    print(json.dumps(measure('ambertheory_exec_storm', str(leaf / ('same-prefix-' + suffix)), 3000, 100)), flush=True)
 """))
             deep["allowedExecPaths"].append("/usr/bin/true")
             result = self.collect(deep)
@@ -563,7 +563,7 @@ for suffix in ('allow', 'deny'):
         request.update(ephemeralWorkspace=False, overlayFs={"enableCow": False})
         request["allowedExecPaths"].append(str(left))
         request["argv"] = ["-I", "-c", self.program("""value = Measurement()
-lib.splat_inode_race(os.fsencode(Path.cwd() / 'target'), os.fsencode(Path.cwd() / 'replacement'), 3000, 1000, ctypes.byref(value))
+lib.ambertheory_inode_race(os.fsencode(Path.cwd() / 'target'), os.fsencode(Path.cwd() / 'replacement'), 3000, 1000, ctypes.byref(value))
 print(json.dumps({name: list(getattr(value, name)) if name == 'latency_bins' else getattr(value, name) for name, _ in value._fields_}), flush=True)
 """)]
         result = self.collect(request)
@@ -590,11 +590,11 @@ print(json.dumps({name: list(getattr(value, name)) if name == 'latency_bins' els
         workspace = self.root / "windows-workload"
         workspace.mkdir(mode=0o755)
         windows_path = lambda path: subprocess.check_output(["wslpath", "-w", str(path.resolve())], text=True).strip()
-        values = {"SPLAT_AGENT_TOKEN": (self.root / "token").read_text().strip(),
-                  "SPLAT_DB_PATH": windows_path(artifacts / "ledger.db"),
-                  "SPLAT_DATA_DIR": windows_path(artifacts / "state")}
+        values = {"AMBERTHEORY_AGENT_TOKEN": (self.root / "token").read_text().strip(),
+                  "AMBERTHEORY_DB_PATH": windows_path(artifacts / "ledger.db"),
+                  "AMBERTHEORY_DATA_DIR": windows_path(artifacts / "state")}
         environment = dict(os.environ)
-        for key in ("SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS", "SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC", "SPLAT_RECORD_CORPUS"):
+        for key in ("AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS", "AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC", "AMBERTHEORY_RECORD_CORPUS"):
             environment.pop(key, None)
         environment.update(values)
         environment["WSLENV"] = ":".join(filter(None, [environment.get("WSLENV"), *(key + "/w" for key in values)]))
@@ -607,7 +607,7 @@ for _ in range(50000):
         if error.errno == errno.EPERM: denied += 1
         else: other += 1
 # Long decimal digit sequences can trigger the host's PII filter; bounded integer timing stays parseable.
-print(json.dumps({'stressMarker':'SPLAT_WINDOWS_STRESS','attempts':50000,'denied':denied,'other':other,'elapsedMs':round((time.monotonic()-started)*1000)}), flush=True)
+print(json.dumps({'stressMarker':'AMBERTHEORY_WINDOWS_STRESS','attempts':50000,'denied':denied,'other':other,'elapsedMs':round((time.monotonic()-started)*1000)}), flush=True)
 """
         messages = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
             {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "run_command", "arguments": {

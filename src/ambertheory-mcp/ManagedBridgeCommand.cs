@@ -4,7 +4,7 @@ using System.Text;
 using MissionController.Core;
 using MissionController.Host;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal static class ManagedBridgeCommand
 {
@@ -30,11 +30,11 @@ internal static class ManagedBridgeCommand
             }
             // Configuration and policies come from administrator-owned storage, never client argv or
             // the operator's environment. All data and signing material belong to this service account.
-            Environment.SetEnvironmentVariable(SplatDataRoot.EnvironmentVariable, config.StateDirectory);
-            Environment.SetEnvironmentVariable("SPLAT_DB_PATH", Path.Combine(config.StateDirectory, "ledger.db"));
-            Environment.SetEnvironmentVariable("SPLAT_AGENT_TOKEN", null);
-            Environment.SetEnvironmentVariable("SPLAT_MCP_CLIENT_CREDENTIAL", null);
-            Environment.SetEnvironmentVariable("SPLAT_REPLAY_DIR", null);
+            Environment.SetEnvironmentVariable(AmberTheoryDataRoot.EnvironmentVariable, config.StateDirectory);
+            Environment.SetEnvironmentVariable("AMBERTHEORY_DB_PATH", Path.Combine(config.StateDirectory, "ledger.db"));
+            Environment.SetEnvironmentVariable("AMBERTHEORY_AGENT_TOKEN", null);
+            Environment.SetEnvironmentVariable("AMBERTHEORY_MCP_CLIENT_CREDENTIAL", null);
+            Environment.SetEnvironmentVariable("AMBERTHEORY_REPLAY_DIR", null);
             if (bootstrap)
             {
                 if (!config.HasLinuxLease) throw new InvalidOperationException("A Windows-only managed instance has no guest to bootstrap.");
@@ -51,7 +51,7 @@ internal static class ManagedBridgeCommand
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine("splat-mcp managed: " + ex.Message);
+            Console.Error.WriteLine("ambertheory-mcp managed: " + ex.Message);
             return 2;
         }
     }
@@ -87,9 +87,9 @@ internal static class ManagedBridgeCommand
             throw new ArgumentException("A Windows-only install creates no guest and takes no --rootfs or --rootfs-sha256.");
         if (windowsOnly && !options.ContainsKey("--operator-sid"))
             throw new ArgumentException("Managed provision requires --operator-sid <Windows SID>.");
-        string instance = options.GetValueOrDefault("--instance", "SplatManaged");
-        if (!System.Text.RegularExpressions.Regex.IsMatch(instance, @"\ASplat[A-Za-z0-9]{0,14}\z"))
-            throw new ArgumentException("Managed instance names start with Splat and contain at most 19 letters/digits.");
+        string instance = options.GetValueOrDefault("--instance", "AmberTheoryManaged");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(instance, @"\AAmberTheory[A-Za-z0-9]{0,8}\z"))
+            throw new ArgumentException("Managed instance names start with AmberTheory and contain at most 19 letters/digits.");
         if ((remove || upgrade) && options.Keys.Any(key => key != "--instance"))
             throw new ArgumentException($"Managed {(remove ? "unmount" : "upgrade")} accepts only --instance and --apply.");
         if (!remove && !upgrade && !windowsOnly && (!options.ContainsKey("--rootfs") || !options.ContainsKey("--operator-sid")
@@ -103,8 +103,8 @@ internal static class ManagedBridgeCommand
     {
         var request = ParseDeployment(args);
         string? executable = Environment.ProcessPath;
-        if (executable is null || !Path.GetFileName(executable).Equals("splat-mcp.exe", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Use the published self-contained splat-mcp.exe for managed deployment.");
+        if (executable is null || !Path.GetFileName(executable).Equals("ambertheory-mcp.exe", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Use the published self-contained ambertheory-mcp.exe for managed deployment.");
         if (!request.Apply)
         {
             Console.WriteLine(request.Mode switch
@@ -118,7 +118,7 @@ internal static class ManagedBridgeCommand
         }
         using var script = typeof(Program).Assembly.GetManifestResourceStream("managed-deployment.ps1")
             ?? throw new InvalidOperationException("Managed deployment resource is missing.");
-        string temporary = Path.Combine(Path.GetTempPath(), "splat-managed-" + Guid.NewGuid().ToString("N") + ".ps1");
+        string temporary = Path.Combine(Path.GetTempPath(), "ambertheory-managed-" + Guid.NewGuid().ToString("N") + ".ps1");
         try
         {
             // Created by the elevated installer in its private temp directory, removed after use.

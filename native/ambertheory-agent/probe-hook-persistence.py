@@ -6,8 +6,8 @@ Run it as root in the guest, against a daemon this script starts itself:
 
     sudo python3 probe-hook-persistence.py
 
-It needs a built binary at ~/.cache/splat-pin-target/debug/splat-agent - build it with
-`CARGO_TARGET_DIR=$HOME/.cache/splat-pin-target cargo build` from this directory. Everything else it
+It needs a built binary at ~/.cache/ambertheory-pin-target/debug/ambertheory-agent - build it with
+`CARGO_TARGET_DIR=$HOME/.cache/ambertheory-pin-target cargo build` from this directory. Everything else it
 touches is under /tmp: its own bpffs mount, its own state, its own ports. The daemon on 50051 is not
 disturbed.
 
@@ -31,8 +31,8 @@ import subprocess
 import sys
 import time
 
-BIN = os.path.expanduser("~/.cache/splat-pin-target/debug/splat-agent")
-ROOT = "/tmp/splat-midlease"
+BIN = os.path.expanduser("~/.cache/ambertheory-pin-target/debug/ambertheory-agent")
+ROOT = "/tmp/ambertheory-midlease"
 BPFFS = ROOT + "/bpffs"
 STATE = ROOT + "/state"
 # The workload is jailed in a mount namespace, so a file it writes is not a file this script can
@@ -70,11 +70,11 @@ def execute_tool(port, token, request, settle=3.0):
     challenge = json.loads(first)
     assert challenge.get("type") == "CHALLENGE", challenge
     server_nonce = bytes.fromhex(challenge["serverNonce"])
-    expected = prove(token.encode(), b"splat-agent/3 daemon", client_nonce, server_nonce)
+    expected = prove(token.encode(), b"ambertheory-agent/3 daemon", client_nonce, server_nonce)
     assert hmac.compare_digest(expected, challenge["serverProof"]), "the daemon did not prove the token"
 
     body = json.dumps(dict(request, protocolVersion=3))
-    proof = prove(token.encode(), b"splat-agent/3 request", client_nonce, server_nonce,
+    proof = prove(token.encode(), b"ambertheory-agent/3 request", client_nonce, server_nonce,
                   (0).to_bytes(8, "big") + body.encode())
     sock.sendall((json.dumps({"type": "AUTHENTICATED", "proof": proof, "request": body}) + "\n").encode())
     return sock
@@ -84,7 +84,7 @@ def start_daemon(port, pinned):
     args = [BIN, "--listen", f"127.0.0.1:{port}",
             "--auth-token-file", f"{STATE}/agent.token",
             "--outcome-key-file", f"{STATE}/outcome.pem"]
-    args += ["--bpf-pin-root", f"{BPFFS}/splat"] if pinned else ["--no-bpf-pin"]
+    args += ["--bpf-pin-root", f"{BPFFS}/ambertheory"] if pinned else ["--no-bpf-pin"]
     log = open(f"{STATE}/daemon.log", "w")
     proc = subprocess.Popen(args, stdout=log, stderr=subprocess.STDOUT)
     for _ in range(150):
@@ -130,7 +130,7 @@ def run(pinned, port):
         "leaseDurationSeconds": 120,
     })
 
-    cgroup = f"/sys/fs/cgroup/splat_leases/mission_{mission}"
+    cgroup = f"/sys/fs/cgroup/ambertheory_leases/mission_{mission}"
     for _ in range(50):
         if os.path.isdir(cgroup):
             break

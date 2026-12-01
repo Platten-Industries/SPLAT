@@ -1,10 +1,10 @@
 ﻿[package]
-name = "splat-agent"
+name = "ambertheory-agent"
 version = "0.2.0"
 edition = "2021"
 authors = ["Platten Industries LLC"]
 license = "MIT OR Apache-2.0"
-description = "SPLAT Layer-2 Resident eBPF Daemon & Kernel Containment Substrate"
+description = "AmberTheory Layer-2 Resident eBPF Daemon & Kernel Containment Substrate"
 
 [dependencies]
 anyhow = "1.0"
@@ -32,7 +32,7 @@ libbpf-cargo = "0.24"
 [features]
 # Links libelf, zlib and zstd into the binary instead of beside it. The default dynamic link is right on
 # the machine that built the daemon and wrong everywhere else: a guest without libelf installed cannot
-# start it. packaging/publish-splat-mcp.ps1 builds with this feature for the copy splat-mcp.exe carries
+# start it. packaging/publish-ambertheory-mcp.ps1 builds with this feature for the copy ambertheory-mcp.exe carries
 # (roadmap 1.9), and the feature does not build on its own. That script also sets:
 #
 #   LIBBPF_SYS_LIBRARY_PATH    where libelf.a and libz.a live: libbpf-sys links them statically only

@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 
-function Get-SplatGuestBuild {
+function Get-AmberTheoryGuestBuild {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Directory, [string]$RootfsPath)
     $directoryPath = (Resolve-Path -LiteralPath $Directory -ErrorAction Stop).Path.TrimEnd('\')
@@ -10,21 +10,21 @@ function Get-SplatGuestBuild {
     # below are included; unrelated files beside a build must never enter an installer.
     $entries = @(Get-Item -LiteralPath $directoryPath -Force) + @(Get-ChildItem -LiteralPath $directoryPath -Recurse -Force -ErrorAction Stop)
     if ($entries | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) { throw 'Guest build contains a reparse point.' }
-    if (-not $RootfsPath) { $RootfsPath = Join-Path $directoryPath 'splat-guest.tar.xz' }
+    if (-not $RootfsPath) { $RootfsPath = Join-Path $directoryPath 'ambertheory-guest.tar.xz' }
     $rootfs = Get-Item -LiteralPath $RootfsPath -ErrorAction Stop
     if ($rootfs.PSIsContainer -or ($rootfs.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Guest rootfs must be a regular file.' }
-    $required = @('BUILD.json', 'PACKAGES.tsv', 'SOURCES.tsv', 'THIRD-PARTY-LICENSES.txt', 'splat-guest.tar.xz.sha256')
+    $required = @('BUILD.json', 'PACKAGES.tsv', 'SOURCES.tsv', 'THIRD-PARTY-LICENSES.txt', 'ambertheory-guest.tar.xz.sha256')
     foreach ($relative in $required) {
         $file = Get-Item -LiteralPath (Join-Path $directoryPath $relative) -ErrorAction Stop
         if ($file.PSIsContainer -or $file.Length -eq 0) { throw "Missing guest record: $relative" }
     }
     $build = Get-Content -LiteralPath (Join-Path $directoryPath 'BUILD.json') -Raw | ConvertFrom-Json
-    if ($build.name -ne 'SPLAT Guest' -or $build.snapshot -notmatch '^\d{8}T\d{6}Z$' -or
+    if ($build.name -ne 'AmberTheory Guest' -or $build.snapshot -notmatch '^\d{8}T\d{6}Z$' -or
         $build.sha256 -notmatch '^[a-f0-9]{64}$' -or [string]::IsNullOrWhiteSpace($build.base)) { throw 'Invalid guest BUILD.json.' }
     $hash = (Get-FileHash -LiteralPath $rootfs.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-    $checksum = (Get-Content -LiteralPath (Join-Path $directoryPath 'splat-guest.tar.xz.sha256') -Raw).Trim()
+    $checksum = (Get-Content -LiteralPath (Join-Path $directoryPath 'ambertheory-guest.tar.xz.sha256') -Raw).Trim()
     if ($hash -ne $build.sha256 -or $rootfs.Length -ne $build.xzBytes -or
-        $checksum -cne "$hash  splat-guest.tar.xz") { throw 'Guest archive differs from its build record or checksum.' }
+        $checksum -cne "$hash  ambertheory-guest.tar.xz") { throw 'Guest archive differs from its build record or checksum.' }
 
     $sources = @{}
     foreach ($line in [IO.File]::ReadAllLines((Join-Path $directoryPath 'SOURCES.tsv'))) {
@@ -76,7 +76,7 @@ function Get-SplatGuestBuild {
         sourceStatus = $(if ($sourceFiles.Count) { 'FILES_INCLUDED_COMPLETENESS_UNVERIFIED' } else { 'NOT_INCLUDED' }) }
 }
 
-function Copy-SplatGuestBuild {
+function Copy-AmberTheoryGuestBuild {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Build, [Parameter(Mandatory)][string]$Destination)
     $target = [IO.Path]::GetFullPath($Destination).TrimEnd('\')

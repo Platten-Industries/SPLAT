@@ -16,7 +16,7 @@ namespace MissionController.Infrastructure.Data.Catalog;
 /// </summary>
 public static partial class GovernedTemplateCatalog
 {
-    public const string CancellationPilotFixturePath = "/usr/local/lib/splat/pilot/workload_fixture.py";
+    public const string CancellationPilotFixturePath = "/usr/local/lib/ambertheory/pilot/workload_fixture.py";
 
     // The fixture ends inside its lease: a control that outlives the proof exits 0 on its own, so
     // "survived" can never be a lease deadline killing it afterwards.

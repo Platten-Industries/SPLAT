@@ -5,7 +5,7 @@ using System.Text.Json;
 using System.IO.Pipelines;
 using Microsoft.Data.Sqlite;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class FalconChecks
 {

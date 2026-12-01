@@ -1,4 +1,4 @@
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class ConfigurationFiles
 {

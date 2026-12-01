@@ -6,12 +6,12 @@ using System.Text;
 using System.Text.Json;
 using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
-using Splat.CourseLab;
+using AmberTheory.CourseLab;
 
 var mode = args.Length == 0 ? "all" : args[0];
 if (args.Length > 1 || mode is not ("all" or "representation" or "executor"))
 {
-    Console.Error.WriteLine("Usage: Splat.CourseLab [all|representation|executor]");
+    Console.Error.WriteLine("Usage: AmberTheory.CourseLab [all|representation|executor]");
     return 2;
 }
 
@@ -47,7 +47,7 @@ if (mode is "all" or "representation")
 if (mode is "all" or "executor")
 {
     var stopped = new ConcurrentQueue<Activity>();
-    using var source = new ActivitySource("Splat.CourseLab.Contract");
+    using var source = new ActivitySource("AmberTheory.CourseLab.Contract");
     using var listener = new ActivityListener
     {
         ShouldListenTo = candidate => ReferenceEquals(candidate, source),
@@ -148,23 +148,23 @@ if (mode is "all" or "executor")
 
     var spans = stopped.ToArray();
     Check(spans.Length == 7, "Each observed invocation needs one completed span.");
-    var outcomes = spans.Select(span => span.GetTagItem("splat.outcome")).ToArray();
+    var outcomes = spans.Select(span => span.GetTagItem("ambertheory.outcome")).ToArray();
     Check(outcomes.Count(value => Equals(value, "success")) == 3 &&
         outcomes.Contains("failure") && outcomes.Contains("timeout") &&
         outcomes.Contains("cancelled") && outcomes.Contains("exception"),
         "Outcome categories must distinguish failure, timeout, cancellation and exceptions.");
-    Check(spans.Count(span => Equals(span.GetTagItem("splat.mission_id"),
+    Check(spans.Count(span => Equals(span.GetTagItem("ambertheory.mission_id"),
         otherLease.MissionId.ToString("D"))) == 1, "Concurrent mission identity must not bleed.");
-    Check(spans.All(span => span.GetTagItem("splat.wall_ms") is double elapsed && elapsed >= 0),
+    Check(spans.All(span => span.GetTagItem("ambertheory.wall_ms") is double elapsed && elapsed >= 0),
         "Completed spans must record elapsed wall time.");
-    string[] allowedTags = ["splat.mission_id", "splat.exit_code", "splat.timed_out",
-        "splat.outcome", "splat.wall_ms"];
+    string[] allowedTags = ["ambertheory.mission_id", "ambertheory.exit_code", "ambertheory.timed_out",
+        "ambertheory.outcome", "ambertheory.wall_ms"];
     Check(spans.SelectMany(span => span.TagObjects).All(tag => allowedTags.Contains(tag.Key)),
         "Only the explicit metadata allow-list may enter tracing.");
     Check(!string.Join("|", spans.SelectMany(span => span.TagObjects).Select(tag => tag.Value))
         .Contains("LAB_PRIVATE", StringComparison.Ordinal), "Private payloads must not enter tracing.");
 
-    using var unobservedSource = new ActivitySource("Splat.CourseLab.NoListener");
+    using var unobservedSource = new ActivitySource("AmberTheory.CourseLab.NoListener");
     var unobserved = new ScriptedExecutor((_, _, _, _, _, _, _) => Task.FromResult(expected));
     Check(ReferenceEquals(expected, await new MeasuredLeasedExecutor(unobserved, unobservedSource)
         .ExecuteLeasedAsync(lease, "fixture-only", argv)), "No listener must still allow execution.");

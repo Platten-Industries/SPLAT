@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 
-function Get-SplatSourceInventory {
+function Get-AmberTheorySourceInventory {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Root, [switch]$BuildInputsOnly)
     $Root = [IO.Path]::GetFullPath($Root).TrimEnd('\')
@@ -38,7 +38,7 @@ function Get-SplatSourceInventory {
     }
 }
 
-function Assert-SplatSourceInventory {
+function Assert-AmberTheorySourceInventory {
     [CmdletBinding()]
     param([Parameter(Mandatory)][object[]]$Expected, [Parameter(Mandatory)][object[]]$Actual)
     $before = @{}; $after = @{}
@@ -58,7 +58,7 @@ function Assert-SplatSourceInventory {
     }
 }
 
-function Write-SplatSourceArchive {
+function Write-AmberTheorySourceArchive {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Path,
         [Parameter(Mandatory)][object[]]$Inventory)

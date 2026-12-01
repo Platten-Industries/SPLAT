@@ -8,7 +8,7 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::Path;
 use anyhow::{bail, Context, Result};
 
-pub const SCRATCH_BASE: &str = "/run/splat/cow";
+pub const SCRATCH_BASE: &str = "/run/ambertheory/cow";
 
 pub fn validate_policy(lower: &Path, protected: &[String], executable: &[String]) -> Result<()> {
     let lower = fs::canonicalize(lower).context("resolve overlay workingDirectory")?;

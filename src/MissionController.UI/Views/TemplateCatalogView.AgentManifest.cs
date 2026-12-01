@@ -19,7 +19,7 @@ public sealed partial class TemplateCatalogView
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 260,
             MaxLength = 131072,
-            Header = "SPLAT agent manifest (JSON)"
+            Header = "AmberTheory agent manifest (JSON)"
         };
         var errorText = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var content = new StackPanel { Spacing = 12 };
@@ -86,7 +86,7 @@ public sealed partial class TemplateCatalogView
                             : "\nFiles: existing jail and protected-file deny-list")))
                         + "\n\nEach step requests its own Linux lease at launch; the daemon must be enforcing. "
                         + "An explicit execution policy additionally requires a supporting guest; unavailable grants refuse launch. "
-                        + "Model requests use SPLAT's separate connection. Saving does not run the agent.",
+                        + "Model requests use AmberTheory's separate connection. Saving does not run the agent.",
                     IsTextSelectionEnabled = true,
                     TextWrapping = TextWrapping.Wrap
                 }
@@ -111,7 +111,7 @@ public sealed partial class TemplateCatalogView
             await studio.LoadAsync();
             studio.SelectedProject = studio.Projects.First(p => p.ProjectId == imported.Project.ProjectId);
             message = $"Saved '{imported.Project.Name}' with {imported.Templates.Count} checkups. Open Project Studio to review parameters and run it."
-                + $"\n\nConnect an external agent using:\nsplat-mcp --agent {AgentManifestApproval.AgentIdOf(imported)} --agent-version {AgentManifestApproval.Hash(imported)}";
+                + $"\n\nConnect an external agent using:\nambertheory-mcp --agent {AgentManifestApproval.AgentIdOf(imported)} --agent-version {AgentManifestApproval.Hash(imported)}";
         }
         catch (Exception ex)
         {

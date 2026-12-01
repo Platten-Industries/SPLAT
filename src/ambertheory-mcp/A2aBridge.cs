@@ -10,7 +10,7 @@ using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed partial class A2aBridge : IAsyncDisposable
 {
@@ -116,17 +116,17 @@ internal sealed partial class A2aBridge : IAsyncDisposable
 
     internal object Card(A2aCaller caller) => new
     {
-        name = _config.AgentId, description = "Approved SPLAT template execution with task-scoped results.",
+        name = _config.AgentId, description = "Approved AmberTheory template execution with task-scoped results.",
         version = _config.AgentVersion,
         supportedInterfaces = new[] { new { url = $"https://127.0.0.1:{_config.Port}/a2a", protocolBinding = "JSONRPC", protocolVersion = "1.0" } },
         capabilities = new { streaming = false, pushNotifications = false, extendedAgentCard = false,
             extensions = new[] { new { uri = A2aConfiguration.Extension, required = true,
                 description = "One structured data part selects an approved skill and its declared string parameters. One message creates one task." } } },
         defaultInputModes = new[] { "application/json" }, defaultOutputModes = new[] { "text/plain" },
-        securitySchemes = new { splat = new { httpAuthSecurityScheme = new { scheme = "Bearer", bearerFormat = "Opaque" } } },
-        securityRequirements = new[] { new { schemes = new { splat = new { list = Array.Empty<string>() } } } },
+        securitySchemes = new { ambertheory = new { httpAuthSecurityScheme = new { scheme = "Bearer", bearerFormat = "Opaque" } } },
+        securityRequirements = new[] { new { schemes = new { ambertheory = new { list = Array.Empty<string>() } } } },
         skills = caller.Skills.Select(s => new { id = s, name = s,
-            description = "Runs the operator-approved template for this skill.", tags = new[] { "splat", "governed" } }).ToArray()
+            description = "Runs the operator-approved template for this skill.", tags = new[] { "ambertheory", "governed" } }).ToArray()
     };
 
     internal async Task<object> DispatchAsync(A2aCaller caller, string method, JsonElement parameters, CancellationToken ct)
@@ -140,8 +140,8 @@ internal sealed partial class A2aBridge : IAsyncDisposable
             || parameters.ValueKind != JsonValueKind.Object || !parameters.TryGetProperty("id", out var target)
             || target.ValueKind != JsonValueKind.String || target.GetString() != scope))
             throw new A2aException(-32000, "This credential reads and cancels one task only.", 403);
-        if (method == "splat/RegisterSensor") return await RegisterSensorAsync(caller, parameters, ct);
-        if (method == "splat/DelegateTask") return await DelegateAsync(caller, parameters, ct);
+        if (method == "ambertheory/RegisterSensor") return await RegisterSensorAsync(caller, parameters, ct);
+        if (method == "ambertheory/DelegateTask") return await DelegateAsync(caller, parameters, ct);
         if (method == "SendMessage") return new { task = await SendAsync(caller, parameters, ct) };
         if (method == "GetTask" || method == "CancelTask")
         {
@@ -543,7 +543,7 @@ internal sealed partial class A2aBridge : IAsyncDisposable
             record.Dispatched, record.CancellationEvidence, record.ReceiptRecovered,
             executionContext = record.AdmittedLease?.ExecutionContext, failure = record.Failure,
             // Lets an out-of-band sensor's alert be attributed to this task by the cgroup it fired in,
-            // which SPLAT states, rather than by a PID the caller would have to guess at.
+            // which AmberTheory states, rather than by a PID the caller would have to guess at.
             leaseCgroup = record.AdmittedLease is { } admitted ? LinuxLeaseSubstrate.LeaseCgroupPath(admitted.MissionId) : null,
             // Admission evidence a cancellation proof pins before any receipt exists: the exact context
             // bytes and requested-policy digest this host sent, and what the guest says it installed.

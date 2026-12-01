@@ -5,7 +5,7 @@ using System.IO;
 namespace MissionController.Core;
 
 /// <summary>How the data root was chosen. Printed by <c>doctor</c>, so an operator can see it.</summary>
-public enum SplatDataRootKind
+public enum AmberTheoryDataRootKind
 {
     /// <summary>Under the user's local application data. What an installed copy does.</summary>
     Host,
@@ -13,23 +13,23 @@ public enum SplatDataRootKind
     /// <summary>Beside the executable, because a portable marker said so. What the drive does.</summary>
     Portable,
 
-    /// <summary>Wherever <c>SPLAT_DATA_DIR</c> named. What a launcher or a test does.</summary>
+    /// <summary>Wherever <c>AMBERTHEORY_DATA_DIR</c> named. What a launcher or a test does.</summary>
     Environment,
 }
 
 /// <summary>Where the data is, and the one-line answer to "why there".</summary>
-public sealed record SplatDataLocation(string Root, SplatDataRootKind Kind, string Reason)
+public sealed record AmberTheoryDataLocation(string Root, AmberTheoryDataRootKind Kind, string Reason)
 {
     public override string ToString() => $"{Root} ({Kind.ToString().ToLowerInvariant()}: {Reason})";
 }
 
 /// <summary>
-/// Every file SPLAT owns on the host, named once, under one root.
+/// Every file AmberTheory owns on the host, named once, under one root.
 ///
 /// Before this existed the two hosts computed their own paths: eleven expressions of
 /// <c>SpecialFolder.LocalApplicationData</c> across Core, Data, Windows, the console and
-/// <c>splat-mcp</c>, splitting the product's own data over two sibling roots with two different brand
-/// names - <c>SPLAT\</c> for the ledger and the workspace, <c>MissionController\</c> for the database,
+/// <c>ambertheory-mcp</c>, splitting the product's own data over two sibling roots with two different brand
+/// names - <c>AmberTheory\</c> for the ledger and the workspace, <c>MissionController\</c> for the database,
 /// the vault and the jails - and computing the jail root twice, in the manager that makes jails and
 /// again in the view model that lists them. Two copies of one path is a bug with a delay on it.
 ///
@@ -38,10 +38,10 @@ public sealed record SplatDataLocation(string Root, SplatDataRootKind Kind, stri
 /// it was mounted on. Nothing here is a preference - the layout under the root is fixed - so moving
 /// the data is a matter of naming a root, and every path follows.
 /// </summary>
-public static class SplatDataRoot
+public static class AmberTheoryDataRoot
 {
     /// <summary>Names the root outright. Absolute only; see <see cref="Resolve"/>.</summary>
-    public const string EnvironmentVariable = "SPLAT_DATA_DIR";
+    public const string EnvironmentVariable = "AMBERTHEORY_DATA_DIR";
 
     /// <summary>
     /// The file that says "this copy keeps its data beside itself". A marker rather than an inferred
@@ -49,33 +49,33 @@ public static class SplatDataRoot
     /// mode, and a person who copies the kit off the drive onto their desktop must get the same
     /// behaviour as the drive, not a different one.
     /// </summary>
-    public const string PortableMarkerFileName = "splat.portable";
+    public const string PortableMarkerFileName = "ambertheory.portable";
 
     /// <summary>The directory the portable marker means when it names none.</summary>
     public const string PortableDefaultDirectoryName = "data";
 
-    private static readonly Lazy<SplatDataLocation> Resolved = new(() =>
+    private static readonly Lazy<AmberTheoryDataLocation> Resolved = new(() =>
         Resolve(AppContext.BaseDirectory, Environment.GetEnvironmentVariable(EnvironmentVariable)));
 
     /// <summary>Where this process keeps its data. Resolved once: a root that moved mid-run would
     /// leave half a mission in one place and half in another.</summary>
-    public static SplatDataLocation Current => Resolved.Value;
+    public static AmberTheoryDataLocation Current => Resolved.Value;
 
     /// <summary>The paths under <see cref="Current"/>.</summary>
-    public static SplatDataLayout Layout { get; } = new(Current.Root);
+    public static AmberTheoryDataLayout Layout { get; } = new(Current.Root);
 
     /// <summary>
     /// Chooses the root from the two things that can say where it goes, in order: the environment
     /// variable, then a portable marker beside the executable or one directory above it (the kit puts
-    /// <c>splat-mcp.exe</c> in <c>splat\</c> and the console in <c>splat\app\</c>, so both find the
+    /// <c>ambertheory-mcp.exe</c> in <c>ambertheory\</c> and the console in <c>ambertheory\app\</c>, so both find the
     /// same marker). Otherwise the host's local application data.
     ///
-    /// A relative <c>SPLAT_DATA_DIR</c> throws rather than being resolved against the working
+    /// A relative <c>AMBERTHEORY_DATA_DIR</c> throws rather than being resolved against the working
     /// directory. The console is started from its own folder and an MCP host starts
-    /// <c>splat-mcp</c> from wherever it pleases, so one relative value means two different roots -
+    /// <c>ambertheory-mcp</c> from wherever it pleases, so one relative value means two different roots -
     /// which is the exact failure this type exists to end, arriving through its own front door.
     /// </summary>
-    public static SplatDataLocation Resolve(string executableDirectory, string? configuredRoot)
+    public static AmberTheoryDataLocation Resolve(string executableDirectory, string? configuredRoot)
     {
         if (!string.IsNullOrWhiteSpace(configuredRoot))
         {
@@ -83,13 +83,13 @@ public static class SplatDataRoot
             {
                 throw new InvalidOperationException(
                     $"{EnvironmentVariable} is '{configuredRoot}', which is relative. It must be an absolute " +
-                    "path: the console and splat-mcp run with different working directories, so a relative " +
+                    "path: the console and ambertheory-mcp run with different working directories, so a relative " +
                     "value names a different folder in each and the two would keep separate ledgers.");
             }
 
-            return new SplatDataLocation(
+            return new AmberTheoryDataLocation(
                 Path.GetFullPath(configuredRoot),
-                SplatDataRootKind.Environment,
+                AmberTheoryDataRootKind.Environment,
                 $"{EnvironmentVariable} names it");
         }
 
@@ -97,9 +97,9 @@ public static class SplatDataRoot
         if (marker is not null)
         {
             string markerDirectory = Path.GetDirectoryName(marker) ?? executableDirectory;
-            return new SplatDataLocation(
+            return new AmberTheoryDataLocation(
                 Path.GetFullPath(Path.Combine(markerDirectory, ReadPortableDirectoryName(marker))),
-                SplatDataRootKind.Portable,
+                AmberTheoryDataRootKind.Portable,
                 $"{PortableMarkerFileName} beside {markerDirectory}");
         }
 
@@ -107,16 +107,16 @@ public static class SplatDataRoot
         if (string.IsNullOrEmpty(localApplicationData))
         {
             // An account with no profile directory - a service account, or a stripped container. Falling
-            // back to a relative "SPLAT" would put the ledger wherever the process happened to start.
-            return new SplatDataLocation(
+            // back to a relative "AmberTheory" would put the ledger wherever the process happened to start.
+            return new AmberTheoryDataLocation(
                 Path.GetFullPath(Path.Combine(executableDirectory, PortableDefaultDirectoryName)),
-                SplatDataRootKind.Portable,
+                AmberTheoryDataRootKind.Portable,
                 "this account has no local application data, so the data goes beside the executable");
         }
 
-        return new SplatDataLocation(
-            Path.Combine(localApplicationData, "SPLAT"),
-            SplatDataRootKind.Host,
+        return new AmberTheoryDataLocation(
+            Path.Combine(localApplicationData, "AmberTheory"),
+            AmberTheoryDataRootKind.Host,
             "installed copy, no marker and no environment variable");
     }
 
@@ -125,7 +125,7 @@ public static class SplatDataRoot
     ///
     /// Until 2026-09-25 the database, the vault and the jails lived under
     /// <c>%LOCALAPPDATA%\MissionController</c> while the ledger and the MCP workspace lived under
-    /// <c>%LOCALAPPDATA%\SPLAT</c>. Unifying the root without moving those would hand an existing
+    /// <c>%LOCALAPPDATA%\AmberTheory</c>. Unifying the root without moving those would hand an existing
     /// operator an empty history and a vault with no key in it, and they would have to be told why.
     /// Silence is the failure mode here, so this returns what it moved and the hosts print it.
     ///
@@ -135,12 +135,12 @@ public static class SplatDataRoot
     /// Portable copies adopt nothing. A drive that silently swallowed the host's ledger the first time
     /// it was plugged in would be a data-exfiltration tool with a friendly icon.
     /// </summary>
-    public static IReadOnlyList<string> AdoptLegacyHostLayout(SplatDataLocation location, string? legacyRoot = null)
+    public static IReadOnlyList<string> AdoptLegacyHostLayout(AmberTheoryDataLocation location, string? legacyRoot = null)
     {
         ArgumentNullException.ThrowIfNull(location);
 
         var moved = new List<string>();
-        if (location.Kind != SplatDataRootKind.Host)
+        if (location.Kind != AmberTheoryDataRootKind.Host)
         {
             return moved;
         }
@@ -226,13 +226,13 @@ public static class SplatDataRoot
 /// shape without touching the machine's real one.
 ///
 /// The two databases are not a mistake being preserved: the console's <c>missioncontroller.db</c> and
-/// <c>splat-mcp</c>'s <c>audit_ledger.db</c> are two real chains with different histories, and merging
+/// <c>ambertheory-mcp</c>'s <c>audit_ledger.db</c> are two real chains with different histories, and merging
 /// them is a migration with its own decision to make, not a rename. Putting them under one root at
 /// least makes the split visible in one folder instead of two roots apart.
 /// </summary>
-public sealed class SplatDataLayout
+public sealed class AmberTheoryDataLayout
 {
-    public SplatDataLayout(string root)
+    public AmberTheoryDataLayout(string root)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(root);
 
@@ -255,7 +255,7 @@ public sealed class SplatDataLayout
     /// <summary>The console's database: missions, findings, memory and its ledger.</summary>
     public string Database { get; }
 
-    /// <summary>The ledger <c>splat-mcp</c> writes when no <c>SPLAT_DB_PATH</c> points it elsewhere.</summary>
+    /// <summary>The ledger <c>ambertheory-mcp</c> writes when no <c>AMBERTHEORY_DB_PATH</c> points it elsewhere.</summary>
     public string LedgerDatabase { get; }
 
     public string Vault { get; }
@@ -275,8 +275,8 @@ public sealed class SplatDataLayout
     public string MissionRunRecords { get; }
 
     /// <summary>
-    /// Every change a mount made to this host, written by `splat-mcp provision --apply` and played
-    /// backwards by `splat-mcp unmount`. It lives under the data root rather than in the guest
+    /// Every change a mount made to this host, written by `ambertheory-mcp provision --apply` and played
+    /// backwards by `ambertheory-mcp unmount`. It lives under the data root rather than in the guest
     /// because the guest is most of what unmounting takes apart - and in portable mode that root is
     /// the drive, which is where the design wants it: the drive becomes the record of every machine
     /// it was mounted on.

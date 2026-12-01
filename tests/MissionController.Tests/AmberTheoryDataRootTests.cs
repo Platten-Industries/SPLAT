@@ -8,20 +8,20 @@ using Xunit;
 namespace MissionController.Tests;
 
 /// <summary>
-/// The one root every SPLAT file hangs off, and the guard that keeps it the only one.
+/// The one root every AmberTheory file hangs off, and the guard that keeps it the only one.
 ///
-/// Before <see cref="SplatDataRoot"/> the two hosts each computed their own paths - eleven
+/// Before <see cref="AmberTheoryDataRoot"/> the two hosts each computed their own paths - eleven
 /// expressions of the same idea, over two differently named roots - and the console's jail page
 /// computed the jail directory a second time, beside the manager that makes them. The tests here are
 /// mostly about the things a second expression of a path gets wrong: which of the three ways of
 /// naming a root wins, what an existing installation's data does when the root moves, and whether
 /// anything in the tree still computes a data path on its own.
 /// </summary>
-public class SplatDataRootTests
+public class AmberTheoryDataRootTests
 {
     private static string NewTempDirectory()
     {
-        string path = Path.Combine(Path.GetTempPath(), "splat-data-root-tests", Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(Path.GetTempPath(), "ambertheory-data-root-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(path);
         return path;
     }
@@ -30,12 +30,12 @@ public class SplatDataRootTests
     public void TheEnvironmentVariable_WinsOverAMarkerBesideTheExecutable()
     {
         string executable = NewTempDirectory();
-        File.WriteAllText(Path.Combine(executable, SplatDataRoot.PortableMarkerFileName), string.Empty);
+        File.WriteAllText(Path.Combine(executable, AmberTheoryDataRoot.PortableMarkerFileName), string.Empty);
         string named = Path.Combine(NewTempDirectory(), "elsewhere");
 
-        var location = SplatDataRoot.Resolve(executable, named);
+        var location = AmberTheoryDataRoot.Resolve(executable, named);
 
-        Assert.Equal(SplatDataRootKind.Environment, location.Kind);
+        Assert.Equal(AmberTheoryDataRootKind.Environment, location.Kind);
         Assert.Equal(named, location.Root);
     }
 
@@ -46,21 +46,21 @@ public class SplatDataRootTests
     {
         // An empty variable that meant "the empty path" would open a database beside whatever the
         // working directory happened to be, which is the same rule SqliteStorageContext already used.
-        var location = SplatDataRoot.Resolve(NewTempDirectory(), configured);
+        var location = AmberTheoryDataRoot.Resolve(NewTempDirectory(), configured);
 
-        Assert.NotEqual(SplatDataRootKind.Environment, location.Kind);
+        Assert.NotEqual(AmberTheoryDataRootKind.Environment, location.Kind);
     }
 
     [Fact]
     public void ARelativeEnvironmentValue_IsRefused()
     {
         // Not resolved against the working directory: the console starts in its own folder and an MCP
-        // host starts splat-mcp wherever it pleases, so one relative value would name two roots and
+        // host starts ambertheory-mcp wherever it pleases, so one relative value would name two roots and
         // the hosts would keep separate ledgers without either of them saying anything.
         var ex = Assert.Throws<InvalidOperationException>(
-            () => SplatDataRoot.Resolve(NewTempDirectory(), @"data\splat"));
+            () => AmberTheoryDataRoot.Resolve(NewTempDirectory(), @"data\ambertheory"));
 
-        Assert.Contains(SplatDataRoot.EnvironmentVariable, ex.Message, StringComparison.Ordinal);
+        Assert.Contains(AmberTheoryDataRoot.EnvironmentVariable, ex.Message, StringComparison.Ordinal);
         Assert.Contains("absolute", ex.Message, StringComparison.Ordinal);
     }
 
@@ -68,29 +68,29 @@ public class SplatDataRootTests
     public void AMarkerBesideTheExecutable_PutsTheDataBesideIt()
     {
         string executable = NewTempDirectory();
-        File.WriteAllText(Path.Combine(executable, SplatDataRoot.PortableMarkerFileName), string.Empty);
+        File.WriteAllText(Path.Combine(executable, AmberTheoryDataRoot.PortableMarkerFileName), string.Empty);
 
-        var location = SplatDataRoot.Resolve(executable, null);
+        var location = AmberTheoryDataRoot.Resolve(executable, null);
 
-        Assert.Equal(SplatDataRootKind.Portable, location.Kind);
-        Assert.Equal(Path.Combine(executable, SplatDataRoot.PortableDefaultDirectoryName), location.Root);
+        Assert.Equal(AmberTheoryDataRootKind.Portable, location.Kind);
+        Assert.Equal(Path.Combine(executable, AmberTheoryDataRoot.PortableDefaultDirectoryName), location.Root);
     }
 
     [Fact]
     public void AMarkerOneDirectoryAbove_IsFound()
     {
-        // The kit's own layout: splat-mcp.exe sits in splat\ and the console in splat\app\, and both
+        // The kit's own layout: ambertheory-mcp.exe sits in ambertheory\ and the console in ambertheory\app\, and both
         // have to find the one data directory rather than making two.
         string kit = NewTempDirectory();
         string console = Path.Combine(kit, "app");
         Directory.CreateDirectory(console);
-        File.WriteAllText(Path.Combine(kit, SplatDataRoot.PortableMarkerFileName), string.Empty);
+        File.WriteAllText(Path.Combine(kit, AmberTheoryDataRoot.PortableMarkerFileName), string.Empty);
 
-        var fromConsole = SplatDataRoot.Resolve(console, null);
-        var fromServer = SplatDataRoot.Resolve(kit, null);
+        var fromConsole = AmberTheoryDataRoot.Resolve(console, null);
+        var fromServer = AmberTheoryDataRoot.Resolve(kit, null);
 
         Assert.Equal(fromServer.Root, fromConsole.Root);
-        Assert.Equal(Path.Combine(kit, SplatDataRoot.PortableDefaultDirectoryName), fromConsole.Root);
+        Assert.Equal(Path.Combine(kit, AmberTheoryDataRoot.PortableDefaultDirectoryName), fromConsole.Root);
     }
 
     [Fact]
@@ -101,9 +101,9 @@ public class SplatDataRootTests
         string top = NewTempDirectory();
         string deep = Path.Combine(top, "one", "two");
         Directory.CreateDirectory(deep);
-        File.WriteAllText(Path.Combine(top, SplatDataRoot.PortableMarkerFileName), string.Empty);
+        File.WriteAllText(Path.Combine(top, AmberTheoryDataRoot.PortableMarkerFileName), string.Empty);
 
-        Assert.NotEqual(SplatDataRootKind.Portable, SplatDataRoot.Resolve(deep, null).Kind);
+        Assert.NotEqual(AmberTheoryDataRootKind.Portable, AmberTheoryDataRoot.Resolve(deep, null).Kind);
     }
 
     [Fact]
@@ -111,10 +111,10 @@ public class SplatDataRootTests
     {
         string kit = NewTempDirectory();
         File.WriteAllLines(
-            Path.Combine(kit, SplatDataRoot.PortableMarkerFileName),
-            new[] { "# written by Mount SPLAT", "evidence" });
+            Path.Combine(kit, AmberTheoryDataRoot.PortableMarkerFileName),
+            new[] { "# written by Mount AmberTheory", "evidence" });
 
-        var location = SplatDataRoot.Resolve(kit, null);
+        var location = AmberTheoryDataRoot.Resolve(kit, null);
 
         Assert.Equal(Path.Combine(kit, "evidence"), location.Root);
     }
@@ -122,11 +122,11 @@ public class SplatDataRootTests
     [Fact]
     public void WithNoMarkerAndNoVariable_TheRootIsUnderLocalApplicationData()
     {
-        var location = SplatDataRoot.Resolve(NewTempDirectory(), null);
+        var location = AmberTheoryDataRoot.Resolve(NewTempDirectory(), null);
 
-        Assert.Equal(SplatDataRootKind.Host, location.Kind);
+        Assert.Equal(AmberTheoryDataRootKind.Host, location.Kind);
         Assert.Equal(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SPLAT"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AmberTheory"),
             location.Root);
     }
 
@@ -134,7 +134,7 @@ public class SplatDataRootTests
     public void EveryPathInTheLayout_IsUnderTheRoot()
     {
         string root = NewTempDirectory();
-        var layout = new SplatDataLayout(root);
+        var layout = new AmberTheoryDataLayout(root);
 
         var paths = new[]
         {
@@ -154,14 +154,14 @@ public class SplatDataRootTests
     public void Adoption_MovesAnOlderInstallationsDatabaseAndVault()
     {
         string legacy = NewTempDirectory();
-        string root = Path.Combine(NewTempDirectory(), "SPLAT");
+        string root = Path.Combine(NewTempDirectory(), "AmberTheory");
         Directory.CreateDirectory(Path.Combine(legacy, "Data"));
         File.WriteAllText(Path.Combine(legacy, "Data", "missioncontroller.db"), "chain");
         Directory.CreateDirectory(Path.Combine(legacy, "Vault"));
         File.WriteAllText(Path.Combine(legacy, "Vault", "anthropic.key"), "protected");
 
-        var host = new SplatDataLocation(root, SplatDataRootKind.Host, "test");
-        var moved = SplatDataRoot.AdoptLegacyHostLayout(host, legacy);
+        var host = new AmberTheoryDataLocation(root, AmberTheoryDataRootKind.Host, "test");
+        var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(host, legacy);
 
         Assert.Equal(2, moved.Count);
         Assert.Equal("chain", File.ReadAllText(Path.Combine(root, "Data", "missioncontroller.db")));
@@ -169,7 +169,7 @@ public class SplatDataRootTests
         Assert.False(Directory.Exists(Path.Combine(legacy, "Data")));
 
         // Idempotent: the second host to start finds nothing left to do and says nothing.
-        Assert.Empty(SplatDataRoot.AdoptLegacyHostLayout(host, legacy));
+        Assert.Empty(AmberTheoryDataRoot.AdoptLegacyHostLayout(host, legacy));
     }
 
     [Fact]
@@ -184,8 +184,8 @@ public class SplatDataRootTests
         Directory.CreateDirectory(Path.Combine(root, "Data"));
         File.WriteAllText(Path.Combine(root, "Data", "missioncontroller.db"), "live");
 
-        var moved = SplatDataRoot.AdoptLegacyHostLayout(
-            new SplatDataLocation(root, SplatDataRootKind.Host, "test"), legacy);
+        var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(
+            new AmberTheoryDataLocation(root, AmberTheoryDataRootKind.Host, "test"), legacy);
 
         Assert.Empty(moved);
         Assert.Equal("live", File.ReadAllText(Path.Combine(root, "Data", "missioncontroller.db")));
@@ -193,9 +193,9 @@ public class SplatDataRootTests
     }
 
     [Theory]
-    [InlineData(SplatDataRootKind.Portable)]
-    [InlineData(SplatDataRootKind.Environment)]
-    public void Adoption_DoesNothingForACopyThatWasToldWhereToLive(SplatDataRootKind kind)
+    [InlineData(AmberTheoryDataRootKind.Portable)]
+    [InlineData(AmberTheoryDataRootKind.Environment)]
+    public void Adoption_DoesNothingForACopyThatWasToldWhereToLive(AmberTheoryDataRootKind kind)
     {
         // A drive that silently swallowed the host's ledger the first time it was plugged in would be
         // an exfiltration tool with a friendly icon.
@@ -204,7 +204,7 @@ public class SplatDataRootTests
         File.WriteAllText(Path.Combine(legacy, "Data", "missioncontroller.db"), "host history");
         string root = NewTempDirectory();
 
-        var moved = SplatDataRoot.AdoptLegacyHostLayout(new SplatDataLocation(root, kind, "test"), legacy);
+        var moved = AmberTheoryDataRoot.AdoptLegacyHostLayout(new AmberTheoryDataLocation(root, kind, "test"), legacy);
 
         Assert.Empty(moved);
         Assert.True(File.Exists(Path.Combine(legacy, "Data", "missioncontroller.db")));
@@ -217,7 +217,7 @@ public class SplatDataRootTests
     /// jail directory computed twice; nothing stopped a twelfth being written, and a data root that
     /// most of the product ignores is worse than none, because the parts that obey it look portable.
     ///
-    /// Only paths SPLAT owns are in scope. Windows' own directories - System, Windows, the user
+    /// Only paths AmberTheory owns are in scope. Windows' own directories - System, Windows, the user
     /// profile for <c>.wslconfig</c> - are not data and are not matched here.
     /// </summary>
     [Fact]
@@ -228,14 +228,14 @@ public class SplatDataRootTests
             .EnumerateFiles(Path.Combine(root, "src"), "*.cs", SearchOption.AllDirectories)
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Where(file => !string.Equals(Path.GetFileName(file), "SplatDataRoot.cs", StringComparison.Ordinal))
+            .Where(file => !string.Equals(Path.GetFileName(file), "AmberTheoryDataRoot.cs", StringComparison.Ordinal))
             .Where(file => Regex.IsMatch(File.ReadAllText(file), @"SpecialFolder\.LocalApplicationData"))
             .Select(file => Path.GetRelativePath(root, file))
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            "These files compute a data path instead of asking SplatDataRoot for one, so a portable " +
+            "These files compute a data path instead of asking AmberTheoryDataRoot for one, so a portable " +
             "copy would leave their files on the host: " + string.Join(", ", offenders));
     }
 

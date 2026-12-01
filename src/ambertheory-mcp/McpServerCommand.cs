@@ -7,7 +7,7 @@ using MissionController.Infrastructure.Data.Compliance;
 using MissionController.Host;
 using MissionController.Infrastructure.Data.Catalog;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// What the command line asked for, decided before the server builds anything.
@@ -24,21 +24,21 @@ public abstract record McpServerCommand
     public const int UsageExitCode = 2;
 
     public static string Usage => $"""
-        Usage: splat-mcp [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
-               splat-mcp import-agent [--cancellation-pilot] <reviewed-manifest.json>
-               splat-mcp --agent <id> --agent-version <approved-contract-sha256>
-               splat-mcp a2a --configuration <approved-a2a.json>
-               splat-mcp doctor [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
-               splat-mcp provision [--apply] [--egress <a.b.c.d:port,...>]
-               splat-mcp unmount [--apply] [--manifest <file>]
-               splat-mcp new-run-record-key <file>
-               splat-mcp managed --configuration <administrator-owned bridge.json>
-               splat-mcp provision --managed --rootfs <clean archive> --rootfs-sha256 <publisher hash> --operator-sid <SID[,SID]> [--instance SplatManaged] [--egress <list>] [--apply]
-               splat-mcp provision --managed --upgrade [--instance SplatManaged] [--apply]
-               splat-mcp unmount --managed [--instance SplatManaged] [--apply]
-               splat-mcp audit --managed --configuration <bridge.json> --probe <owner evidence> --output <file>
+        Usage: ambertheory-mcp [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
+               ambertheory-mcp import-agent [--cancellation-pilot] <reviewed-manifest.json>
+               ambertheory-mcp --agent <id> --agent-version <approved-contract-sha256>
+               ambertheory-mcp a2a --configuration <approved-a2a.json>
+               ambertheory-mcp doctor [--workspace <dir>] [--egress <a.b.c.d:port,...>] [--ledger-key <file>] [--run-record-key <file>]
+               ambertheory-mcp provision [--apply] [--egress <a.b.c.d:port,...>]
+               ambertheory-mcp unmount [--apply] [--manifest <file>]
+               ambertheory-mcp new-run-record-key <file>
+               ambertheory-mcp managed --configuration <administrator-owned bridge.json>
+               ambertheory-mcp provision --managed --rootfs <clean archive> --rootfs-sha256 <publisher hash> --operator-sid <SID[,SID]> [--instance AmberTheoryManaged] [--egress <list>] [--apply]
+               ambertheory-mcp provision --managed --upgrade [--instance AmberTheoryManaged] [--apply]
+               ambertheory-mcp unmount --managed [--instance AmberTheoryManaged] [--apply]
+               ambertheory-mcp audit --managed --configuration <bridge.json> --probe <owner evidence> --output <file>
 
-        Serves SPLAT's governed tools to an MCP client: JSON-RPC, one message per line, on stdin
+        Serves AmberTheory's governed tools to an MCP client: JSON-RPC, one message per line, on stdin
         and stdout. Diagnostics go to stderr, never stdout.
 
           doctor              Report what this host will and will not enforce - kernel,
@@ -52,7 +52,7 @@ public abstract record McpServerCommand
                               the unit, the daemon, the lease ceiling, the token, and only the
                               config lines the mount appended. Reports only, until --apply. It
                               refuses without a manifest rather than deleting whatever looks
-                              like SPLAT, and names anything it could not restore.
+                              like AmberTheory, and names anything it could not restore.
           retain              Apply the retention policy to the two databases: overwrite mission
                               payload columns past their window, drop semantic index rows whole,
                               and cryptographically erase audit detail while the chain's
@@ -71,7 +71,7 @@ public abstract record McpServerCommand
                               to, as IPv4 a.b.c.d:port separated by commas. A caller may ask
                               for some of them and never for others. Without it, neither tool
                               gets any network. With provision, the same list is written into
-                              the guest's lease ceiling (/etc/splat/policy.json), which bounds
+                              the guest's lease ceiling (/etc/ambertheory/policy.json), which bounds
                               every lease from inside the guest, whoever holds the token.
           --egress-host <list> The only hostnames a run_command or run_code lease may reach by
                               name, as name[:port] or *.suffix[:port] separated by commas; the
@@ -179,7 +179,7 @@ public abstract record McpServerCommand
                 if (!provision && !unmount && !retain)
                 {
                     return new UsageError(
-                        "--apply is only for `splat-mcp provision`, `splat-mcp unmount` and `splat-mcp retain`.");
+                        "--apply is only for `ambertheory-mcp provision`, `ambertheory-mcp unmount` and `ambertheory-mcp retain`.");
                 }
 
                 if (!given.TryAdd("--apply", string.Empty))
@@ -192,7 +192,7 @@ public abstract record McpServerCommand
 
             if (option == "--manifest" && !unmount)
             {
-                return new UsageError("--manifest is only for `splat-mcp unmount`.");
+                return new UsageError("--manifest is only for `ambertheory-mcp unmount`.");
             }
 
             if (option is "--agent" or "--agent-version" && (doctor || provision || unmount || retain))

@@ -115,7 +115,7 @@ mod tests {
     #[ignore = "root component proof; only private temporary workspace fixtures are changed"]
     fn root_workload_cleanup_releases_only_removed_workspaces() {
         assert_eq!(unsafe { libc::geteuid() }, 0);
-        let base = std::env::temp_dir().join(format!("splat-workload-cleanup-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory-workload-cleanup-{}", std::process::id()));
         std::fs::create_dir(&base).unwrap();
         let recovery = crate::secret_recovery::Registry::recover(&base).unwrap();
         let pool = crate::identities::IdentityPool::for_test(1);

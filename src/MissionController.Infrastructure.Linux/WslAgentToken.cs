@@ -11,7 +11,7 @@ namespace MissionController.Infrastructure.Linux;
 ///
 /// Every request to the daemon proves it — leases and health checks alike — and since protocol 3 none
 /// carries it: <see cref="WslAgentSession"/> proves possession instead. It lives at
-/// <c>/etc/splat/agent.token</c>, mode 0600 and root-owned, which stops an unprivileged process INSIDE
+/// <c>/etc/ambertheory/agent.token</c>, mode 0600 and root-owned, which stops an unprivileged process INSIDE
 /// the guest from reading it, and a process that takes the daemon's port while the daemon is down is sent
 /// a nonce, never the token. It does not stop another Windows process running as this same user, and the
 /// daemon's own header says so.
@@ -22,7 +22,7 @@ namespace MissionController.Infrastructure.Linux;
 public sealed class WslAgentToken
 {
     /// <summary>Where the daemon writes its secret on first run.</summary>
-    public const string DefaultPath = "/etc/splat/agent.token";
+    public const string DefaultPath = "/etc/ambertheory/agent.token";
 
     /// <summary>The token every caller on this host shares, fetched at most once.</summary>
     public static WslAgentToken Default { get; } = new();
@@ -50,7 +50,7 @@ public sealed class WslAgentToken
         Path = authTokenPath;
         _cached = !string.IsNullOrWhiteSpace(authToken)
             ? authToken
-            : Environment.GetEnvironmentVariable("SPLAT_AGENT_TOKEN");
+            : Environment.GetEnvironmentVariable("AMBERTHEORY_AGENT_TOKEN");
     }
 
     /// <param name="fetch">
@@ -114,7 +114,7 @@ public sealed class WslAgentToken
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             // And stdin, which this child has no use for. Without the redirect it INHERITS the
-            // host's stdin - and in splat-mcp that is the JSON-RPC channel: wsl.exe pumps
+            // host's stdin - and in ambertheory-mcp that is the JSON-RPC channel: wsl.exe pumps
             // whatever it finds there into the guest, eating bytes the client had already sent.
             // Recorded on 2026-09-11 by the last-hop probe, whose sixth request reached the
             // server as a lone "{" and came back as a parse error.

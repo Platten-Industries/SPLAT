@@ -79,7 +79,7 @@ public sealed record MissionSubstrate(
     IProcessLauncher Launcher);
 
 /// <summary>
-/// Chooses the substrate a template's tool runs on. Composed by each host: the console and splat-mcp
+/// Chooses the substrate a template's tool runs on. Composed by each host: the console and ambertheory-mcp
 /// hand the engine a selector that serves <see cref="ToolSubstrate.LinuxLease"/> templates through the
 /// WSL2 bridge, so the same engine, scrub, judge and ledger run a mission on either substrate.
 /// </summary>
@@ -891,7 +891,7 @@ public interface IAgentBrain
 
 /// <summary>
 /// Governed Multi-Agent Crew Orchestration Engine.
-/// Executes sequential and hierarchical multi-agent teams under strict SPLAT kernel sandboxing,
+/// Executes sequential and hierarchical multi-agent teams under strict AmberTheory kernel sandboxing,
 /// in-memory DLP sanitization, anti-deadlock cycle detection, and cryptographic audit ledgers.
 /// </summary>
 public interface IGovernedCrewEngine

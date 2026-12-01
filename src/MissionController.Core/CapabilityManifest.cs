@@ -29,7 +29,7 @@ public enum ToolEnforcement
     /// <summary>The Windows sensor sandbox: job object, restricted token, ACL jail, AppContainer.</summary>
     WindowsSensorSandbox,
 
-    /// <summary>A check inside SPLAT's own process. Real, and not an operating-system boundary.</summary>
+    /// <summary>A check inside AmberTheory's own process. Real, and not an operating-system boundary.</summary>
     ControlPlaneOnly,
 }
 
@@ -52,11 +52,11 @@ public sealed record WindowsSensorCensus(int Templates, int NetworkDenied, int N
 }
 
 /// <summary>
-/// One statement of what SPLAT enforces, read by everything that claims it: <c>splat-mcp doctor</c>,
+/// One statement of what AmberTheory enforces, read by everything that claims it: <c>ambertheory-mcp doctor</c>,
 /// the description of every MCP tool, and the tests.
 ///
 /// F24 is the finding that these were three separate copies — the CLI said one thing, the tool
-/// descriptions another, and <c>native/splat-agent/SUPPORTED_POLICY.md</c> a third — so a boundary
+/// descriptions another, and <c>native/ambertheory-agent/SUPPORTED_POLICY.md</c> a third — so a boundary
 /// could move and leave two of them behind. The tests bind this file to the substrate's document and
 /// to the server's own tool list, which is what makes it one contract rather than a fourth copy.
 ///

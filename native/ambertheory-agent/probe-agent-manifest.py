@@ -14,7 +14,7 @@ from pathlib import Path
 import subprocess
 import uuid
 
-spec = importlib.util.spec_from_file_location("splat_agent_proof_runner", Path(__file__).with_name("probe-secrets.py"))
+spec = importlib.util.spec_from_file_location("ambertheory_agent_proof_runner", Path(__file__).with_name("probe-secrets.py"))
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 
@@ -29,7 +29,7 @@ class AgentProof(runner.Proof):
         # The production host's default endpoint and workspace root are exercised unchanged.
         self.port = 50051
         self.command[self.command.index("--listen") + 1] = "127.0.0.1:50051"
-        self.command[self.command.index("--missions-root") + 1] = "/var/lib/splat/missions"
+        self.command[self.command.index("--missions-root") + 1] = "/var/lib/ambertheory/missions"
         self.observations = {}
         self.clients = []
         self.artifacts = args.client_root.resolve() / ("agent-proof-" + uuid.uuid4().hex)
@@ -38,10 +38,10 @@ class AgentProof(runner.Proof):
     def invoke(self, arguments, messages=None):
         env = dict(os.environ)
         # The secret travels in the child's private environment, never argv, stdout or evidence.
-        env["SPLAT_AGENT_TOKEN"] = (self.root / "token").read_text().strip()
-        env["SPLAT_DB_PATH"] = windows_path(self.artifacts / "registry.db")
-        env["SPLAT_DATA_DIR"] = windows_path(self.artifacts / "state")
-        env["WSLENV"] = ":".join(filter(None, [env.get("WSLENV"), "SPLAT_AGENT_TOKEN/w", "SPLAT_DB_PATH/w", "SPLAT_DATA_DIR/w"]))
+        env["AMBERTHEORY_AGENT_TOKEN"] = (self.root / "token").read_text().strip()
+        env["AMBERTHEORY_DB_PATH"] = windows_path(self.artifacts / "registry.db")
+        env["AMBERTHEORY_DATA_DIR"] = windows_path(self.artifacts / "state")
+        env["WSLENV"] = ":".join(filter(None, [env.get("WSLENV"), "AMBERTHEORY_AGENT_TOKEN/w", "AMBERTHEORY_DB_PATH/w", "AMBERTHEORY_DATA_DIR/w"]))
         payload = "" if messages is None else "".join(json.dumps(m) + "\n" for m in messages)
         result = subprocess.run([str(self.args.mcp_exe.resolve()), *arguments], input=payload,
             capture_output=True, text=True, encoding="utf-8-sig", timeout=150, env=env)

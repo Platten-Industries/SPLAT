@@ -16,7 +16,7 @@ using MissionController.Infrastructure.Data.Compliance;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal static class A2aServer
 {
@@ -27,18 +27,18 @@ internal static class A2aServer
         if (args.Length == 0 || args[0] != "a2a") return null;
         if (args.Length != 3 || args[1] != "--configuration")
         {
-            Console.Error.WriteLine("Usage: splat-mcp a2a --configuration <approved-a2a.json>");
+            Console.Error.WriteLine("Usage: ambertheory-mcp a2a --configuration <approved-a2a.json>");
             return 2;
         }
         try
         {
             var config = A2aConfiguration.Load(Path.GetFullPath(args[2]));
             using var certificate = LoadCertificate(config.CertificateFile,
-                Environment.GetEnvironmentVariable("SPLAT_A2A_CERT_PASSWORD"));
+                Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_CERT_PASSWORD"));
             if (!certificate.HasPrivateKey || certificate.NotAfter.ToUniversalTime() <= DateTime.UtcNow
                 || certificate.NotBefore.ToUniversalTime() > DateTime.UtcNow)
                 throw new InvalidOperationException("A current HTTPS certificate with a private key is required.");
-            string db = Environment.GetEnvironmentVariable("SPLAT_DB_PATH") ?? SplatDataRoot.Layout.LedgerDatabase;
+            string db = Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") ?? AmberTheoryDataRoot.Layout.LedgerDatabase;
             // Prevent a second host from declaring a live peer's working tasks interrupted.
             string lockPath = Path.GetFullPath(db) + ".a2a-" + config.AgentId + ".lock";
             Directory.CreateDirectory(Path.GetDirectoryName(lockPath)!);
@@ -62,14 +62,14 @@ internal static class A2aServer
                     revocationManager: revocations, identityProvider: new StaticOperatorIdentityProvider(caller.Identity)), revocations,
                 receiptLookup: executor);
             await using var app = CreateApplication(config, bridge, certificate);
-            Console.Error.WriteLine($"splat-mcp: A2A 1.0 on https://127.0.0.1:{config.Port}/a2a; approved agent {config.AgentId}@{config.AgentVersion}");
+            Console.Error.WriteLine($"ambertheory-mcp: A2A 1.0 on https://127.0.0.1:{config.Port}/a2a; approved agent {config.AgentId}@{config.AgentVersion}");
             await app.RunAsync();
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
             or ArgumentException or JsonException or CryptographicException or A2aException)
         {
-            Console.Error.WriteLine("splat-mcp: A2A startup refused: " + ex.Message);
+            Console.Error.WriteLine("ambertheory-mcp: A2A startup refused: " + ex.Message);
             return 2;
         }
     }
@@ -117,7 +117,7 @@ internal static class A2aServer
             if (http.Request.Headers.Authorization.Count != 1
                 || bridge.Authenticate(http.Request.Headers.Authorization.ToString()) is not { } caller)
             {
-                http.Response.Headers.WWWAuthenticate = "Bearer realm=\"splat-a2a\"";
+                http.Response.Headers.WWWAuthenticate = "Bearer realm=\"ambertheory-a2a\"";
                 throw new A2aException(-32000, "Authentication required.", 401);
             }
             await bridge.CheckCallerAsync(caller, http.RequestAborted);
@@ -134,7 +134,7 @@ internal static class A2aServer
                 throw new A2aException(-32009, "A2A-Version 1.0 is required.");
             if (!http.Request.Headers["A2A-Extensions"].ToString().Split(',').Select(s => s.Trim())
                 .Contains(A2aConfiguration.Extension, StringComparer.Ordinal))
-                throw new A2aException(-32008, "The SPLAT template-lease extension is required.");
+                throw new A2aException(-32008, "The AmberTheory template-lease extension is required.");
             using var body = new MemoryStream();
             var buffer = new byte[8192];
             using var readBudget = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);

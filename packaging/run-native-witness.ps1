@@ -9,7 +9,7 @@ param([string]$Distro='Ubuntu', [switch]$DryRun)
 $ErrorActionPreference='Stop'
 $repoRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $stamp=[DateTime]::UtcNow.ToString('yyyyMMddTHHmmss')
-$stage=Join-Path ([IO.Path]::GetTempPath()) "splat-native-witness-$stamp"
+$stage=Join-Path ([IO.Path]::GetTempPath()) "ambertheory-native-witness-$stamp"
 $evidenceDir=Join-Path $repoRoot "private\native-witness-$stamp"
 New-Item -ItemType Directory -Path $stage | Out-Null
 function WslPath([string]$path) {

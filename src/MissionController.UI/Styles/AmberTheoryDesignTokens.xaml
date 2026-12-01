@@ -3,154 +3,154 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        SPLAT's visual language is intentionally restrained: dark navy surfaces
+        AmberTheory's visual language is intentionally restrained: dark navy surfaces
         keep dense telemetry readable, while cyan/violet/green are reserved for
         action, intelligence, and healthy-control states. Keeping these values
         in theme dictionaries prevents individual screens from drifting.
     -->
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
-            <SolidColorBrush x:Key="SplatPageBackgroundBrush" Color="#0B1220" />
-            <SolidColorBrush x:Key="SplatSurfaceBrush" Color="#111B2E" />
-            <SolidColorBrush x:Key="SplatSurfaceElevatedBrush" Color="#17243A" />
-            <SolidColorBrush x:Key="SplatSurfaceMutedBrush" Color="#0F192A" />
-            <SolidColorBrush x:Key="SplatBorderBrush" Color="#263853" />
-            <SolidColorBrush x:Key="SplatBorderStrongBrush" Color="#375271" />
-            <SolidColorBrush x:Key="SplatTextPrimaryBrush" Color="#F4F7FB" />
-            <SolidColorBrush x:Key="SplatTextSecondaryBrush" Color="#A9B7CA" />
-            <SolidColorBrush x:Key="SplatTextTertiaryBrush" Color="#71839D" />
-            <SolidColorBrush x:Key="SplatAccentBrush" Color="#4CC2FF" />
-            <SolidColorBrush x:Key="SplatAccentStrongBrush" Color="#7AD8FF" />
-            <SolidColorBrush x:Key="SplatAccentSubtleBrush" Color="#194CC2FF" />
-            <SolidColorBrush x:Key="SplatAccentBorderBrush" Color="#8057C8F5" />
-            <SolidColorBrush x:Key="SplatOnAccentBrush" Color="#03131E" />
-            <SolidColorBrush x:Key="SplatVioletBrush" Color="#D29BFF" />
-            <SolidColorBrush x:Key="SplatSuccessBrush" Color="#6CCB5F" />
-            <SolidColorBrush x:Key="SplatWarningBrush" Color="#FFB020" />
-            <SolidColorBrush x:Key="SplatDangerBrush" Color="#FF6B7A" />
-            <SolidColorBrush x:Key="SplatCodeSurfaceBrush" Color="#09111E" />
-            <SolidColorBrush x:Key="SplatCodeTextBrush" Color="#C4E9FF" />
-            <SolidColorBrush x:Key="SplatFocusBrush" Color="#8057C8F5" />
-            <SolidColorBrush x:Key="SplatOverlayBrush" Color="#990B1220" />
+            <SolidColorBrush x:Key="AmberTheoryPageBackgroundBrush" Color="#0B1220" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceBrush" Color="#111B2E" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceElevatedBrush" Color="#17243A" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceMutedBrush" Color="#0F192A" />
+            <SolidColorBrush x:Key="AmberTheoryBorderBrush" Color="#263853" />
+            <SolidColorBrush x:Key="AmberTheoryBorderStrongBrush" Color="#375271" />
+            <SolidColorBrush x:Key="AmberTheoryTextPrimaryBrush" Color="#F4F7FB" />
+            <SolidColorBrush x:Key="AmberTheoryTextSecondaryBrush" Color="#A9B7CA" />
+            <SolidColorBrush x:Key="AmberTheoryTextTertiaryBrush" Color="#71839D" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#4CC2FF" />
+            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#7AD8FF" />
+            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#194CC2FF" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#8057C8F5" />
+            <SolidColorBrush x:Key="AmberTheoryOnAccentBrush" Color="#03131E" />
+            <SolidColorBrush x:Key="AmberTheoryVioletBrush" Color="#D29BFF" />
+            <SolidColorBrush x:Key="AmberTheorySuccessBrush" Color="#6CCB5F" />
+            <SolidColorBrush x:Key="AmberTheoryWarningBrush" Color="#FFB020" />
+            <SolidColorBrush x:Key="AmberTheoryDangerBrush" Color="#FF6B7A" />
+            <SolidColorBrush x:Key="AmberTheoryCodeSurfaceBrush" Color="#09111E" />
+            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#C4E9FF" />
+            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#8057C8F5" />
+            <SolidColorBrush x:Key="AmberTheoryOverlayBrush" Color="#990B1220" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="SplatPageBackgroundBrush" Color="#F3F6FA" />
-            <SolidColorBrush x:Key="SplatSurfaceBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="SplatSurfaceElevatedBrush" Color="#F8FAFD" />
-            <SolidColorBrush x:Key="SplatSurfaceMutedBrush" Color="#EAF0F7" />
-            <SolidColorBrush x:Key="SplatBorderBrush" Color="#D5DFEA" />
-            <SolidColorBrush x:Key="SplatBorderStrongBrush" Color="#A9BBD0" />
-            <SolidColorBrush x:Key="SplatTextPrimaryBrush" Color="#182337" />
-            <SolidColorBrush x:Key="SplatTextSecondaryBrush" Color="#526174" />
-            <SolidColorBrush x:Key="SplatTextTertiaryBrush" Color="#718096" />
-            <SolidColorBrush x:Key="SplatAccentBrush" Color="#087DAA" />
-            <SolidColorBrush x:Key="SplatAccentStrongBrush" Color="#006184" />
-            <SolidColorBrush x:Key="SplatAccentSubtleBrush" Color="#18087DAA" />
-            <SolidColorBrush x:Key="SplatAccentBorderBrush" Color="#80087DAA" />
-            <SolidColorBrush x:Key="SplatOnAccentBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="SplatVioletBrush" Color="#7142A5" />
-            <SolidColorBrush x:Key="SplatSuccessBrush" Color="#2A7D27" />
-            <SolidColorBrush x:Key="SplatWarningBrush" Color="#9A5F00" />
-            <SolidColorBrush x:Key="SplatDangerBrush" Color="#B3263B" />
-            <SolidColorBrush x:Key="SplatCodeSurfaceBrush" Color="#E8EEF5" />
-            <SolidColorBrush x:Key="SplatCodeTextBrush" Color="#173149" />
-            <SolidColorBrush x:Key="SplatFocusBrush" Color="#80087DAA" />
-            <SolidColorBrush x:Key="SplatOverlayBrush" Color="#99F3F6FA" />
+            <SolidColorBrush x:Key="AmberTheoryPageBackgroundBrush" Color="#F3F6FA" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceElevatedBrush" Color="#F8FAFD" />
+            <SolidColorBrush x:Key="AmberTheorySurfaceMutedBrush" Color="#EAF0F7" />
+            <SolidColorBrush x:Key="AmberTheoryBorderBrush" Color="#D5DFEA" />
+            <SolidColorBrush x:Key="AmberTheoryBorderStrongBrush" Color="#A9BBD0" />
+            <SolidColorBrush x:Key="AmberTheoryTextPrimaryBrush" Color="#182337" />
+            <SolidColorBrush x:Key="AmberTheoryTextSecondaryBrush" Color="#526174" />
+            <SolidColorBrush x:Key="AmberTheoryTextTertiaryBrush" Color="#718096" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBrush" Color="#087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryAccentStrongBrush" Color="#006184" />
+            <SolidColorBrush x:Key="AmberTheoryAccentSubtleBrush" Color="#18087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryAccentBorderBrush" Color="#80087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryOnAccentBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AmberTheoryVioletBrush" Color="#7142A5" />
+            <SolidColorBrush x:Key="AmberTheorySuccessBrush" Color="#2A7D27" />
+            <SolidColorBrush x:Key="AmberTheoryWarningBrush" Color="#9A5F00" />
+            <SolidColorBrush x:Key="AmberTheoryDangerBrush" Color="#B3263B" />
+            <SolidColorBrush x:Key="AmberTheoryCodeSurfaceBrush" Color="#E8EEF5" />
+            <SolidColorBrush x:Key="AmberTheoryCodeTextBrush" Color="#173149" />
+            <SolidColorBrush x:Key="AmberTheoryFocusBrush" Color="#80087DAA" />
+            <SolidColorBrush x:Key="AmberTheoryOverlayBrush" Color="#99F3F6FA" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <x:Double x:Key="SplatCornerRadiusSmall">4</x:Double>
-    <x:Double x:Key="SplatCornerRadiusMedium">8</x:Double>
-    <x:Double x:Key="SplatCornerRadiusLarge">12</x:Double>
-    <Thickness x:Key="SplatCardPadding">16</Thickness>
-    <Thickness x:Key="SplatCompactCardPadding">12</Thickness>
+    <x:Double x:Key="AmberTheoryCornerRadiusSmall">4</x:Double>
+    <x:Double x:Key="AmberTheoryCornerRadiusMedium">8</x:Double>
+    <x:Double x:Key="AmberTheoryCornerRadiusLarge">12</x:Double>
+    <Thickness x:Key="AmberTheoryCardPadding">16</Thickness>
+    <Thickness x:Key="AmberTheoryCompactCardPadding">12</Thickness>
 
-    <Style x:Key="SplatPageStyle" TargetType="Page">
-        <Setter Property="Background" Value="{ThemeResource SplatPageBackgroundBrush}" />
+    <Style x:Key="AmberTheoryPageStyle" TargetType="Page">
+        <Setter Property="Background" Value="{ThemeResource AmberTheoryPageBackgroundBrush}" />
     </Style>
 
-    <Style x:Key="SplatPageTitleStyle" TargetType="TextBlock">
+    <Style x:Key="AmberTheoryPageTitleStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextPrimaryBrush}" />
     </Style>
 
-    <Style x:Key="SplatPageSubtitleStyle" TargetType="TextBlock">
+    <Style x:Key="AmberTheoryPageSubtitleStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
-    <Style x:Key="SplatCardStyle" TargetType="Border">
-        <Setter Property="Background" Value="{ThemeResource SplatSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatBorderBrush}" />
+    <Style x:Key="AmberTheoryCardStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource AmberTheorySurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource SplatCornerRadiusMedium}" />
-        <Setter Property="Padding" Value="{StaticResource SplatCardPadding}" />
+        <Setter Property="CornerRadius" Value="{StaticResource AmberTheoryCornerRadiusMedium}" />
+        <Setter Property="Padding" Value="{StaticResource AmberTheoryCardPadding}" />
     </Style>
 
-    <Style x:Key="SplatSubtleCardStyle" TargetType="Border" BasedOn="{StaticResource SplatCardStyle}">
-        <Setter Property="Background" Value="{ThemeResource SplatSurfaceMutedBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatBorderBrush}" />
-        <Setter Property="CornerRadius" Value="{StaticResource SplatCornerRadiusSmall}" />
-        <Setter Property="Padding" Value="{StaticResource SplatCompactCardPadding}" />
+    <Style x:Key="AmberTheorySubtleCardStyle" TargetType="Border" BasedOn="{StaticResource AmberTheoryCardStyle}">
+        <Setter Property="Background" Value="{ThemeResource AmberTheorySurfaceMutedBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryBorderBrush}" />
+        <Setter Property="CornerRadius" Value="{StaticResource AmberTheoryCornerRadiusSmall}" />
+        <Setter Property="Padding" Value="{StaticResource AmberTheoryCompactCardPadding}" />
     </Style>
 
-    <Style x:Key="SplatPageSectionLabelStyle" TargetType="TextBlock">
+    <Style x:Key="AmberTheoryPageSectionLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextTertiaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextTertiaryBrush}" />
     </Style>
 
-    <Style x:Key="SplatMetricValueStyle" TargetType="TextBlock">
+    <Style x:Key="AmberTheoryMetricValueStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="16" />
         <Setter Property="FontWeight" Value="Bold" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextPrimaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextPrimaryBrush}" />
     </Style>
 
-    <Style x:Key="SplatMetricUnitStyle" TargetType="TextBlock">
+    <Style x:Key="AmberTheoryMetricUnitStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="13" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextSecondaryBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextSecondaryBrush}" />
         <Setter Property="VerticalAlignment" Value="Bottom" />
     </Style>
 
-    <Style x:Key="SplatMutedTextStyle" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextSecondaryBrush}" />
+    <Style x:Key="AmberTheoryMutedTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextSecondaryBrush}" />
     </Style>
 
-    <Style x:Key="SplatCodeTextStyle" TargetType="TextBox">
+    <Style x:Key="AmberTheoryCodeTextStyle" TargetType="TextBox">
         <Setter Property="FontFamily" Value="Consolas, Cascadia Code" />
         <Setter Property="FontSize" Value="12" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatCodeTextBrush}" />
-        <Setter Property="Background" Value="{ThemeResource SplatCodeSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatBorderBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryCodeTextBrush}" />
+        <Setter Property="Background" Value="{ThemeResource AmberTheoryCodeSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="10" />
     </Style>
 
     <Style x:Key="LuminousAccentButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{ThemeResource SplatAccentBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatOnAccentBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatAccentBorderBrush}" />
+        <Setter Property="Background" Value="{ThemeResource AmberTheoryAccentBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryOnAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryAccentBorderBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource SplatCornerRadiusSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource AmberTheoryCornerRadiusSmall}" />
         <Setter Property="Padding" Value="14,8" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
-    <Style x:Key="SplatSecondaryButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{ThemeResource SplatSurfaceElevatedBrush}" />
-        <Setter Property="Foreground" Value="{ThemeResource SplatTextPrimaryBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatBorderStrongBrush}" />
+    <Style x:Key="AmberTheorySecondaryButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource AmberTheorySurfaceElevatedBrush}" />
+        <Setter Property="Foreground" Value="{ThemeResource AmberTheoryTextPrimaryBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryBorderStrongBrush}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="{StaticResource SplatCornerRadiusSmall}" />
+        <Setter Property="CornerRadius" Value="{StaticResource AmberTheoryCornerRadiusSmall}" />
         <Setter Property="Padding" Value="12,7" />
     </Style>
 
-    <Style x:Key="SplatStatusBarStyle" TargetType="Grid">
-        <Setter Property="Background" Value="{ThemeResource SplatSurfaceMutedBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource SplatBorderBrush}" />
+    <Style x:Key="AmberTheoryStatusBarStyle" TargetType="Grid">
+        <Setter Property="Background" Value="{ThemeResource AmberTheorySurfaceMutedBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource AmberTheoryBorderBrush}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
 

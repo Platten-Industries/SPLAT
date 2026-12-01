@@ -149,7 +149,7 @@ public sealed partial class MainWindow : Window
         {
             (JobSandboxLabel, JobSandboxDot, "JOB SANDBOX READY", "JOB SANDBOX FAILED", () => Task.Run(() =>
             {
-                using var job = new Win32JobSandbox($"splat-selfcheck-{Guid.NewGuid():N}");
+                using var job = new Win32JobSandbox($"ambertheory-selfcheck-{Guid.NewGuid():N}");
                 return true;
             })),
             (JailLabel, JailDot, "ACL JAIL READY", "ACL JAIL FAILED", () => Task.Run(async () =>
@@ -188,7 +188,7 @@ public sealed partial class MainWindow : Window
 
     private static void Paint(Ellipse dot, bool passed)
     {
-        if (Application.Current.Resources.TryGetValue(passed ? "SplatSuccessBrush" : "SplatDangerBrush", out object? brush)
+        if (Application.Current.Resources.TryGetValue(passed ? "AmberTheorySuccessBrush" : "AmberTheoryDangerBrush", out object? brush)
             && brush is Brush fill)
         {
             dot.Fill = fill;
@@ -203,13 +203,13 @@ public sealed partial class MainWindow : Window
 
         if (appWindow != null)
         {
-            appWindow.Title = "SPLAT — Autonomous AI Agent Fleet & System Appliance";
+            appWindow.Title = "AmberTheory — Autonomous AI Agent Fleet & System Appliance";
             appWindow.Resize(new SizeInt32(1280, 840));
 
             // The taskbar button, alt-tab and the window corner read the WINDOW's icon. The
             // <ApplicationIcon> baked into the executable covers Explorer and a pinned shortcut and
             // nothing else, so without this the running app still showed the WinUI placeholder.
-            string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "splat.ico");
+            string icon = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "ambertheory.ico");
             if (System.IO.File.Exists(icon))
             {
                 try

@@ -31,11 +31,11 @@ namespace MissionController.Tests;
 /// </summary>
 internal static class MissionFixtureExporter
 {
-    /// <summary>Set to <c>1</c> to export before the replay test runs. The database is the console's, or <c>SPLAT_DB_PATH</c>.</summary>
-    public const string EnvironmentVariable = "SPLAT_EXPORT_MISSION_FIXTURES";
+    /// <summary>Set to <c>1</c> to export before the replay test runs. The database is the console's, or <c>AMBERTHEORY_DB_PATH</c>.</summary>
+    public const string EnvironmentVariable = "AMBERTHEORY_EXPORT_MISSION_FIXTURES";
 
     /// <summary>Only missions indexed on or after this UTC date (yyyy-MM-dd) are exported. Today when unset.</summary>
-    public const string SinceVariable = "SPLAT_EXPORT_MISSION_FIXTURES_SINCE";
+    public const string SinceVariable = "AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE";
 
     public const string RecordedByLabel = "export from the console database: the accepted answer, replayed as the first attempt";
 

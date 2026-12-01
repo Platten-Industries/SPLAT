@@ -8,20 +8,20 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Retention;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// Runs the retention policy.
 ///
 /// <see cref="DataRetentionService"/> was written, tested and then constructed by nothing but its own
-/// tests. A retention policy no host applies is not a policy, it is a class - and "SPLAT erases raw
+/// tests. A retention policy no host applies is not a policy, it is a class - and "AmberTheory erases raw
 /// telemetry after seven days" was a sentence about code that had never run outside a test. This is
 /// the host that runs it.
 ///
 /// It is a command rather than a timer, deliberately. The sweep overwrites mission payloads and
 /// cryptographically erases audit detail: there is no undo, and starting it on a schedule nobody
 /// chose is how an operator loses evidence they were still using. Whoever wants it periodic points a
-/// scheduled task at `splat-mcp retain --apply`, the same way the substrate re-proof is scheduled,
+/// scheduled task at `ambertheory-mcp retain --apply`, the same way the substrate re-proof is scheduled,
 /// and the decision stays a person's.
 /// </summary>
 public static class RetentionSweep
@@ -34,12 +34,12 @@ public static class RetentionSweep
         ArgumentNullException.ThrowIfNull(retain);
         ArgumentNullException.ThrowIfNull(output);
 
-        string dbPath = Environment.GetEnvironmentVariable("SPLAT_DB_PATH")
-            ?? SplatDataRoot.Layout.LedgerDatabase;
+        string dbPath = Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH")
+            ?? AmberTheoryDataRoot.Layout.LedgerDatabase;
 
         output.WriteLine(retain.Apply
-            ? "SPLAT retention - erasing what the policy no longer keeps"
-            : "SPLAT retention - what would be erased (nothing is changed; add --apply)");
+            ? "AmberTheory retention - erasing what the policy no longer keeps"
+            : "AmberTheory retention - what would be erased (nothing is changed; add --apply)");
         output.WriteLine();
         output.WriteLine($"  database   {dbPath}");
 

@@ -16,7 +16,7 @@ public sealed class DpapiCredentialVault : ICredentialVault
 
     public DpapiCredentialVault(string? vaultDirectory = null)
     {
-        _vaultDirectory = vaultDirectory ?? SplatDataRoot.Layout.Vault;
+        _vaultDirectory = vaultDirectory ?? AmberTheoryDataRoot.Layout.Vault;
         Directory.CreateDirectory(_vaultDirectory);
     }
 

@@ -4,7 +4,7 @@
 <#
 .SYNOPSIS
     The v1 proof run in one command: the hostname egress proxy, the local IPC hooks and private
-    /tmp proven under root, on this PC and inside a freshly installed SPLAT Guest on a clean second
+    /tmp proven under root, on this PC and inside a freshly installed AmberTheory Guest on a clean second
     machine, from an installer built and signed from this commit.
 
 .DESCRIPTION
@@ -12,17 +12,17 @@
     that passed is not repeated, and a stage that failed is. Exit 0 only when every stage passed.
 
       1 preflight  This commit is the one proven: tracked tree clean, signing identity configured,
-                   Inno Setup, the guest build, and the second machine reachable with no SPLAT
+                   Inno Setup, the guest build, and the second machine reachable with no AmberTheory
                    Community installed there.
       2 reprove    packaging\reprove-substrate.ps1 in this PC's default WSL distribution: a root
                    daemon built from this tree, probe-daemon.sh (sections 19c IPC, 19d egress proxy,
                    19e private /tmp included) and the last-hop probe. Rewrites the canonical
                    evidence, which is what turns DocumentationDriftTests green for this BPF source.
       3 client     build-client-dist.ps1, signed. It runs the whole suite and refuses a red tree.
-      4 mcp        publish-splat-mcp.ps1, signed: splat-mcp.exe and the daemon the installer ships.
-      5 installer  build-community-installer.ps1 with the SPLAT Guest build, signed; the Setup's
+      4 mcp        publish-ambertheory-mcp.ps1, signed: ambertheory-mcp.exe and the daemon the installer ships.
+      5 installer  build-community-installer.ps1 with the AmberTheory Guest build, signed; the Setup's
                    Authenticode status must read Valid.
-      6 remote     On the second machine: its own Ubuntu splat-agent is disabled and WSL shut down,
+      6 remote     On the second machine: its own Ubuntu ambertheory-agent is disabled and WSL shut down,
                    so no foreign BPF program sits on the shared kernel; then
                    prove-lite-guest-release.ps1 runs in its desktop session. That script stops at
                    five points for a person to click in the installer and the console, by design,
@@ -31,9 +31,9 @@
                    restart that machine and sign in; this run relaunches it when it is back.
       7 report     The remote records fetched back and checked: release PASS, Setup signed Valid,
                    the guest's probe PASS on this tree's BPF source with every 19c/19d/19e check
-                   true. The guest's probe record is copied into native\splat-agent\evidence.
+                   true. The guest's probe record is copied into native\ambertheory-agent\evidence.
 
-    It changes this PC (the installed splat-agent unit is stopped and restarted by reprove) and
+    It changes this PC (the installed ambertheory-agent unit is stopped and restarted by reprove) and
     the second machine (an install, a guest import, a reboot, an uninstall, its Ubuntu unit
     disabled for the run and its enablement put back afterwards). Nothing is committed or pushed.
 
@@ -42,7 +42,7 @@
     machine's name never lands in the repository.
 
 .PARAMETER SigningMetadata
-    The Azure Artifact Signing metadata.json. Defaults to SPLAT_SIGNING_METADATA.
+    The Azure Artifact Signing metadata.json. Defaults to AMBERTHEORY_SIGNING_METADATA.
 
 .PARAMETER Stage
     Run one stage again, whatever its recorded verdict.
@@ -53,7 +53,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RemoteHost,
-    [string]$SigningMetadata = $env:SPLAT_SIGNING_METADATA,
+    [string]$SigningMetadata = $env:AMBERTHEORY_SIGNING_METADATA,
     [string]$GuestBuildDirectory,
     [string]$CompilerPath = (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe'),
     [string]$RemoteUbuntu = 'Ubuntu',
@@ -63,8 +63,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-if (-not $GuestBuildDirectory) { $GuestBuildDirectory = Join-Path $root 'dist\splat-guest\20261014T000000Z-r2' }
-$crate = Join-Path $root 'native\splat-agent'
+if (-not $GuestBuildDirectory) { $GuestBuildDirectory = Join-Path $root 'dist\ambertheory-guest\20261014T000000Z-r2' }
+$crate = Join-Path $root 'native\ambertheory-agent'
 $bpfSource = Join-Path $crate 'src\bpf\lease_lsm.bpf.c'
 $ssh = Join-Path $env:SystemRoot 'System32\OpenSSH\ssh.exe'
 $scp = Join-Path $env:SystemRoot 'System32\OpenSSH\scp.exe'
@@ -83,8 +83,8 @@ $v1Checks = @(
 $commit = (& git -C $root rev-parse HEAD).Trim()
 $RunDirectory = Join-Path $root ('dist\v1-proof\' + $commit.Substring(0, 12))
 New-Item -ItemType Directory -Path $RunDirectory -Force | Out-Null
-$remoteDir = 'splat-v1-proof'
-$taskName = 'SPLAT v1 proof'
+$remoteDir = 'ambertheory-v1-proof'
+$taskName = 'AmberTheory v1 proof'
 
 function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 function Get-StagePath([string]$Name) { Join-Path $RunDirectory ('stage-{0}-{1}.json' -f ([array]::IndexOf($stageNames, $Name) + 1), $Name) }
@@ -164,18 +164,18 @@ $stageBody['preflight'] = {
     Note 'bpfSourceSha256' (Get-Sha256 $bpfSource)
     $dirty = @(& git -C $root status --porcelain --untracked-files=no)
     Check 'tracked tree clean, so the proof names a commit' ($dirty.Count -eq 0) ($dirty -join '; ')
-    Check 'signing metadata configured' ([bool]$SigningMetadata -and (Test-Path -LiteralPath $SigningMetadata -PathType Leaf)) 'set SPLAT_SIGNING_METADATA or pass -SigningMetadata'
+    Check 'signing metadata configured' ([bool]$SigningMetadata -and (Test-Path -LiteralPath $SigningMetadata -PathType Leaf)) 'set AMBERTHEORY_SIGNING_METADATA or pass -SigningMetadata'
     Check 'Azure CLI present for the signing sign-in' ([bool](Get-Command az -ErrorAction SilentlyContinue))
     Check 'Inno Setup compiler present' (Test-Path -LiteralPath $CompilerPath -PathType Leaf) $CompilerPath
     $build = Read-Json (Join-Path $GuestBuildDirectory 'BUILD.json')
-    Check 'SPLAT Guest build present' ([bool]$build) $GuestBuildDirectory
+    Check 'AmberTheory Guest build present' ([bool]$build) $GuestBuildDirectory
     if ($build) { Note 'guestArchiveSha256' $build.sha256 }
     $probe = Invoke-Remote @'
-$key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{FE65C0A1-120A-4DFD-B251-CF9533C0BEE0}_is1'
+$key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{BC70D39D-EC65-5358-A8E5-4EECF0F794FB}_is1'
 "REACHED installed=$([bool](Test-Path $key)) user=$([bool](Get-CimInstance Win32_ComputerSystem).UserName)"
 '@
     Check 'second machine reachable over ssh' ($probe.Output -match 'REACHED') $probe.Output
-    Check 'no SPLAT Community installed there: a clean install' ($probe.Output -match 'installed=False')
+    Check 'no AmberTheory Community installed there: a clean install' ($probe.Output -match 'installed=False')
 }
 
 $stageBody['reprove'] = {
@@ -191,7 +191,7 @@ $stageBody['reprove'] = {
 
 $stageBody['client'] = {
     Assert-SameCommit
-    $env:SPLAT_SIGNING_METADATA = $SigningMetadata
+    $env:AMBERTHEORY_SIGNING_METADATA = $SigningMetadata
     $code = Invoke-Child (Join-Path $PSScriptRoot 'build-client-dist.ps1') @('-OutputDir', (Join-Path $RunDirectory 'client'))
     Check 'build-client-dist.ps1 exited 0 (suite green, signed, self-test passed)' ($code -eq 0) "exit $code"
     # The application is one level down, in App. Named one level up, with the check skipped when the
@@ -203,20 +203,20 @@ $stageBody['client'] = {
 
 $stageBody['mcp'] = {
     Assert-SameCommit
-    $env:SPLAT_SIGNING_METADATA = $SigningMetadata
+    $env:AMBERTHEORY_SIGNING_METADATA = $SigningMetadata
     $out = Join-Path $RunDirectory 'mcp'
-    $code = Invoke-Child (Join-Path $PSScriptRoot 'publish-splat-mcp.ps1') @('-OutputDir', $out)
-    Check 'publish-splat-mcp.ps1 exited 0' ($code -eq 0) "exit $code"
-    $exe = Join-Path $out 'splat-mcp.exe'
+    $code = Invoke-Child (Join-Path $PSScriptRoot 'publish-ambertheory-mcp.ps1') @('-OutputDir', $out)
+    Check 'publish-ambertheory-mcp.ps1 exited 0' ($code -eq 0) "exit $code"
+    $exe = Join-Path $out 'ambertheory-mcp.exe'
     if (Test-Path -LiteralPath $exe) {
-        Check 'splat-mcp.exe signed Valid' ((Get-AuthenticodeSignature -LiteralPath $exe).Status -eq 'Valid')
-        Note 'daemonSha256' (Get-Sha256 (Join-Path $out 'splat-agent'))
+        Check 'ambertheory-mcp.exe signed Valid' ((Get-AuthenticodeSignature -LiteralPath $exe).Status -eq 'Valid')
+        Note 'daemonSha256' (Get-Sha256 (Join-Path $out 'ambertheory-agent'))
     }
 }
 
 $stageBody['installer'] = {
     Assert-SameCommit
-    $env:SPLAT_SIGNING_METADATA = $SigningMetadata
+    $env:AMBERTHEORY_SIGNING_METADATA = $SigningMetadata
     $mcp = Join-Path $RunDirectory 'mcp'
     $out = Join-Path $RunDirectory 'installer'
     # build-community-installer.ps1 refuses an existing output directory; a failed attempt leaves one.
@@ -225,11 +225,11 @@ $stageBody['installer'] = {
         # The application directory itself, as dist\App is: the installer refuses a payload whose
         # root does not hold the console.
         '-WindowsPayload', (Join-Path $RunDirectory 'client\Client\App'),
-        '-McpBinary', (Join-Path $mcp 'splat-mcp.exe'), '-DaemonBinary', (Join-Path $mcp 'splat-agent'),
+        '-McpBinary', (Join-Path $mcp 'ambertheory-mcp.exe'), '-DaemonBinary', (Join-Path $mcp 'ambertheory-agent'),
         '-McpBuildManifest', (Join-Path $mcp 'MCP-BUILD-MANIFEST.json'),
         '-CompilerPath', $CompilerPath, '-OutputDir', $out, '-GuestBuildDirectory', $GuestBuildDirectory)
     Check 'build-community-installer.ps1 exited 0' ($code -eq 0) "exit $code"
-    $setup = Get-ChildItem -LiteralPath $out -Filter 'SPLAT-Community-*-Setup.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+    $setup = Get-ChildItem -LiteralPath $out -Filter 'AmberTheory-Community-*-Setup.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
     Check 'installer built' ([bool]$setup)
     if ($setup) {
         $signature = Get-AuthenticodeSignature -LiteralPath $setup.FullName
@@ -242,8 +242,8 @@ $stageBody['installer'] = {
 
 $stageBody['remote'] = {
     Assert-SameCommit
-    $setup = Get-ChildItem -LiteralPath (Join-Path $RunDirectory 'installer') -Filter 'SPLAT-Community-*-Setup.exe' | Select-Object -First 1
-    # Ubuntu's own splat-agent shares the WSL kernel with the guest under test: its pinned programs
+    $setup = Get-ChildItem -LiteralPath (Join-Path $RunDirectory 'installer') -Filter 'AmberTheory-Community-*-Setup.exe' | Select-Object -First 1
+    # Ubuntu's own ambertheory-agent shares the WSL kernel with the guest under test: its pinned programs
     # would sit on the same hooks, and the probe would be measuring two daemons. Its enablement is
     # recorded once, so a resumed run never records the state this run itself made.
     $prep = Invoke-Remote (@'
@@ -251,8 +251,8 @@ New-Item -ItemType Directory -Path "$env:USERPROFILE\__DIR__\crate\src\bpf" -For
 $state = "$env:USERPROFILE\__DIR__\ubuntu-unit.txt"
 $names = @(wsl.exe --list --quiet | ForEach-Object { $_.Replace([string][char]0, '').Trim() })
 if ($names -contains '__UBUNTU__') {
-    if (-not (Test-Path $state)) { (wsl.exe -d __UBUNTU__ -u root -e systemctl is-enabled splat-agent 2>$null | Out-String).Trim() | Set-Content $state }
-    wsl.exe -d __UBUNTU__ -u root -e systemctl disable --now splat-agent 2>$null | Out-Null
+    if (-not (Test-Path $state)) { (wsl.exe -d __UBUNTU__ -u root -e systemctl is-enabled ambertheory-agent 2>$null | Out-String).Trim() | Set-Content $state }
+    wsl.exe -d __UBUNTU__ -u root -e systemctl disable --now ambertheory-agent 2>$null | Out-Null
 } elseif (-not (Test-Path $state)) { 'absent' | Set-Content $state }
 wsl.exe --shutdown
 "PREPARED unit=$(Get-Content $state)"
@@ -264,11 +264,11 @@ wsl.exe --shutdown
     # so the release script's own `exit` still lets this record the code it ended with.
     [IO.File]::WriteAllText($runner, @'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$installer = Get-ChildItem $here -Filter 'SPLAT-Community-*-Setup.exe' | Select-Object -First 1
+$installer = Get-ChildItem $here -Filter 'AmberTheory-Community-*-Setup.exe' | Select-Object -First 1
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'prove-lite-guest-release.ps1') -Installer $installer.FullName -CrateDirectory (Join-Path $here 'crate')
 $code = $LASTEXITCODE
 [IO.File]::WriteAllText((Join-Path $here 'exit.txt'), "$code")
-Write-Host "SPLAT v1 proof: the release run ended with exit $code. This window can be closed."
+Write-Host "AmberTheory v1 proof: the release run ended with exit $code. This window can be closed."
 '@, $utf8)
     Send-Remote $setup.FullName "$remoteDir/"
     Send-Remote "$($setup.FullName).sha256" "$remoteDir/"
@@ -335,10 +335,10 @@ if (Test-Path $file) { "EXIT=$((Get-Content $file -Raw).Trim()) boot=$boot user=
 $dir = "$env:USERPROFILE\__DIR__"
 $zip = "$dir\release-evidence.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
-Compress-Archive -Path "$env:LOCALAPPDATA\SPLAT-proof\lite-guest-release\*" -DestinationPath $zip
+Compress-Archive -Path "$env:LOCALAPPDATA\AmberTheory-proof\lite-guest-release\*" -DestinationPath $zip
 Unregister-ScheduledTask -TaskName '__TASK__' -Confirm:$false -ErrorAction SilentlyContinue
 $state = Get-Content "$dir\ubuntu-unit.txt" -ErrorAction SilentlyContinue
-if ($state -eq 'enabled') { wsl.exe -d __UBUNTU__ -u root -e systemctl enable splat-agent 2>$null | Out-Null }
+if ($state -eq 'enabled') { wsl.exe -d __UBUNTU__ -u root -e systemctl enable ambertheory-agent 2>$null | Out-Null }
 "FETCHABLE unit=$state"
 '@).Replace('__DIR__', $remoteDir).Replace('__TASK__', $taskName).Replace('__UBUNTU__', $RemoteUbuntu)
     Check 'release records packed; Ubuntu unit enablement put back' ($fetch.Output -match 'FETCHABLE') $fetch.Output
@@ -365,7 +365,7 @@ $stageBody['report'] = {
         $missing = @($v1Checks | Where-Object { $record.results.$_ -ne $true })
         Check 'guest: every v1 check held (19c IPC, 19d egress proxy, 19e private /tmp)' ($missing.Count -eq 0) ($missing -join ', ')
         if ($missing.Count -eq 0 -and $record.verdict -eq 'PASS') {
-            $target = Join-Path $crate ('evidence\' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '-splat-guest-release')
+            $target = Join-Path $crate ('evidence\' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '-ambertheory-guest-release')
             New-Item -ItemType Directory -Path $target -Force | Out-Null
             Copy-Item -LiteralPath (Join-Path $local 'probe-evidence\daemon-probe.json') -Destination $target -Force
             Copy-Item -LiteralPath (Join-Path $local 'lite-guest-release.json') -Destination $target -Force
@@ -407,6 +407,6 @@ foreach ($name in $stageNames) {
 Write-Host ''
 Write-Host "V1 PROOF RUN: PASS on $($commit.Substring(0, 12))" -ForegroundColor Green
 Write-Host "   records : $RunDirectory"
-Write-Host '   evidence: native\splat-agent\evidence\daemon-probe.json, last-hop-probe.json, and the guest record beside them'
+Write-Host '   evidence: native\ambertheory-agent\evidence\daemon-probe.json, last-hop-probe.json, and the guest record beside them'
 Stop-KeepAwake
 exit 0

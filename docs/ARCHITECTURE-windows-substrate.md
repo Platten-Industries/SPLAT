@@ -5,7 +5,7 @@
 
 # Windows substrate — what a sensor tool process experiences
 
-Every tool SPLAT launches on Windows — a mission's sensor, a remediation, a Copilot tool call —
+Every tool AmberTheory launches on Windows — a mission's sensor, a remediation, a Copilot tool call —
 goes through the same launcher and the same four primitives. They are standard defense in depth,
 close to the Chromium sandbox recipe, and the [README](../README.md) says plainly that this half is
 not the moat. What is worth knowing precisely is **which of them apply to a given tool**, because
@@ -43,7 +43,7 @@ two rules on anyone adding to that file:
 
 1. **Jail.** `ProvisionJailAsync` creates `<data root>\Jails\{missionId}`
    with a protected DACL — inheritance from the parent severed — granting full control to the
-   operator and to SYSTEM, and `Modify` to SPLAT's AppContainer SID. It becomes the tool's working
+   operator and to SYSTEM, and `Modify` to AmberTheory's AppContainer SID. It becomes the tool's working
    directory.
 2. **Job object.** The constructor arms `KILL_ON_JOB_CLOSE`, `DIE_ON_UNHANDLED_EXCEPTION` and an
    active-process ceiling before any caller can touch it, so a job is never briefly escapable. The
@@ -136,7 +136,7 @@ it is covered with the other entry points in
 
 | What | Where |
 | --- | --- |
-| The overhead of the governed launch path against the same tool run bare | [`src/splat-bench`](../src/splat-bench), evidence in [`src/splat-bench/evidence`](../src/splat-bench/evidence). `DocumentationDriftTests` refuses a latency promise the recorded run does not support |
+| The overhead of the governed launch path against the same tool run bare | [`src/ambertheory-bench`](../src/ambertheory-bench), evidence in [`src/ambertheory-bench/evidence`](../src/ambertheory-bench/evidence). `DocumentationDriftTests` refuses a latency promise the recorded run does not support |
 | Network denial, and the WMI wall that comes with it | `SensorNetworkContainmentTests` — needs a PowerShell host |
 | Token reduction | `EgressAndPrivilegeHardeningTests` |
 | Job clamps and the launcher | `HardeningSubsystemTests`, `ProcessLauncherTests` |
@@ -144,7 +144,7 @@ it is covered with the other entry points in
 
 ## What this substrate does not do
 
-This table is the Windows counterpart to the Linux [supported-policy contract](../native/splat-agent/SUPPORTED_POLICY.md#not-policed-and-not-claimed-to-be).
+This table is the Windows counterpart to the Linux [supported-policy contract](../native/ambertheory-agent/SUPPORTED_POLICY.md#not-policed-and-not-claimed-to-be).
 It describes the operator-account Windows sensor path, not the in-progress managed WSL bridge.
 Source references establish implementation limits; named tests establish only the behavior their
 assertions exercise. None of these rows claims an independent security assessment.
@@ -156,13 +156,13 @@ subsystems. These figures are checked against `CapabilityManifest.CensusOf` by
 
 | Gap | Consequence | Evidence and limits of that evidence |
 | --- | --- | --- |
-| **Destination pinning on Windows** | A network-capable tool is not restricted to its declared FQDN or port by SPLAT. `IEgressFirewall` guards the control plane's model requests, not a child tool's sockets. | [MissionExecutionEngine](../src/MissionController.Core/MissionExecutionEngine.cs) passes a network-denial boolean to [SuspendedProcessLauncher](../src/MissionController.Infrastructure.Windows/SuspendedProcessLauncher.cs); neither installs a destination filter. [CapabilityManifestTests](../tests/MissionController.Tests/CapabilityManifestTests.cs) binds the census. Source-confirmed gap; no WFP/broker enforcement is claimed. |
+| **Destination pinning on Windows** | A network-capable tool is not restricted to its declared FQDN or port by AmberTheory. `IEgressFirewall` guards the control plane's model requests, not a child tool's sockets. | [MissionExecutionEngine](../src/MissionController.Core/MissionExecutionEngine.cs) passes a network-denial boolean to [SuspendedProcessLauncher](../src/MissionController.Infrastructure.Windows/SuspendedProcessLauncher.cs); neither installs a destination filter. [CapabilityManifestTests](../tests/MissionController.Tests/CapabilityManifestTests.cs) binds the census. Source-confirmed gap; no WFP/broker enforcement is claimed. |
 | **Network denial for local-subsystem templates** | The AppContainer is omitted where it prevents the sensor reading Windows services. Those tools retain a network stack even when their task needs no external connection. | [SensorNetworkContainmentTests](../tests/MissionController.Tests/SensorNetworkContainmentTests.cs), `Containment_AlsoBlocksWmi_WhichIsWhyWmiTemplatesAreExempt`, measures the WMI wall; [NetworkToolsUnderDenialTests](../tests/MissionController.Tests/NetworkToolsUnderDenialTests.cs) compares declared-denied templates inside and outside the container. A passing network test establishes only the endpoints and controls it actually exercised. |
 | **Filesystem confinement outside AppContainer** | The jail protects its scratch directory from other principals; it does not prevent the tool accessing other files allowed to its token. The restricted token retains the operator's user SID. | [NtAclJailManager](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) grants the operator full control. [HardeningSubsystemTests](../tests/MissionController.Tests/HardeningSubsystemTests.cs) measures ACL inheritance removal, not read confinement. [RestrictedTokenProvider](../src/MissionController.Infrastructure.Windows/RestrictedTokenProvider.cs) reduces privileges, admin membership and integrity without creating a new user. |
-| **AppContainer filesystem proof** | The container's filesystem access depends on Windows ACLs and its shared `SPLAT.Sensor.Contained` SID; SPLAT does not claim a separately measured per-mission filesystem boundary for this path. | [SensorAppContainer](../src/MissionController.Infrastructure.Windows/SensorAppContainer.cs) reuses one profile; [NtAclJailManager](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) grants that SID access to jails. Network-denial measurements do not prove filesystem isolation; a dedicated filesystem/cross-mission negative probe is absent. |
-| **Job-object UI limits** | SPLAT sets no clipboard or window-messaging restrictions for the operator's desktop. A job's resource limits do not establish those UI restrictions; other Windows access checks may still apply. | [Win32JobSandbox](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) sets extended and CPU limits, not `JobObjectBasicUIRestrictions`; [WindowStationAccess](../src/MissionController.Infrastructure.Windows/WindowStationAccess.cs) grants launch access to the current desktop. The [roadmap](ROADMAP.md#open-not-scheduled) leaves UI limits open. Source review only: no clipboard/window-message negative probe or UI-limit run-record readback is claimed. |
+| **AppContainer filesystem proof** | The container's filesystem access depends on Windows ACLs and its shared `AmberTheory.Sensor.Contained` SID; AmberTheory does not claim a separately measured per-mission filesystem boundary for this path. | [SensorAppContainer](../src/MissionController.Infrastructure.Windows/SensorAppContainer.cs) reuses one profile; [NtAclJailManager](../src/MissionController.Infrastructure.Windows/NtAclJailManager.cs) grants that SID access to jails. Network-denial measurements do not prove filesystem isolation; a dedicated filesystem/cross-mission negative probe is absent. |
+| **Job-object UI limits** | AmberTheory sets no clipboard or window-messaging restrictions for the operator's desktop. A job's resource limits do not establish those UI restrictions; other Windows access checks may still apply. | [Win32JobSandbox](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) sets extended and CPU limits, not `JobObjectBasicUIRestrictions`; [WindowStationAccess](../src/MissionController.Infrastructure.Windows/WindowStationAccess.cs) grants launch access to the current desktop. The [roadmap](ROADMAP.md#open-not-scheduled) leaves UI limits open. Source review only: no clipboard/window-message negative probe or UI-limit run-record readback is claimed. |
 | **Job objects as file/socket policy** | CPU, memory, process-count and lifetime clamps do not select files, executable identities or network destinations. Those require separate controls. | [Win32JobSandbox](../src/MissionController.Infrastructure.Windows/Win32JobSandbox.cs) shows the information classes applied and queried. [EgressAndPrivilegeHardeningTests](../tests/MissionController.Tests/EgressAndPrivilegeHardeningTests.cs), `JobSandbox_NeverPermitsBreakaway_SoChildrenCannotLeaveContainment`, checks job membership flags, not file/socket mediation. |
-| **Resistance to the operator** | A same-account process can access the operator's own files and user-scoped secrets; a local administrator is outside the containment boundary. Token reduction of a child does not isolate SPLAT from its host operator. | [DpapiCredentialVault](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs) uses `CurrentUser` protection; [EgressAndPrivilegeHardeningTests](../tests/MissionController.Tests/EgressAndPrivilegeHardeningTests.cs) checks the child's reduced token. The [threat model](THREAT-MODEL.md#who-may-drive-the-lease-daemon) separately records the owner-root WSL limit. These controls do not establish protection from a malicious operator. |
+| **Resistance to the operator** | A same-account process can access the operator's own files and user-scoped secrets; a local administrator is outside the containment boundary. Token reduction of a child does not isolate AmberTheory from its host operator. | [DpapiCredentialVault](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs) uses `CurrentUser` protection; [EgressAndPrivilegeHardeningTests](../tests/MissionController.Tests/EgressAndPrivilegeHardeningTests.cs) checks the child's reduced token. The [threat model](THREAT-MODEL.md#who-may-drive-the-lease-daemon) separately records the owner-root WSL limit. These controls do not establish protection from a malicious operator. |
 
 The documentation test keeps this table and its evidence links present, derives the census from
 the current catalog, and requires the UI-limits row while that roadmap item remains open. Closing

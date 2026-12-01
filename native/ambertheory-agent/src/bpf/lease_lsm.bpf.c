@@ -1,7 +1,8 @@
-// SPLAT kernel canary: BPF-LSM policy that enforces a per-cgroup capability
+// SPDX-License-Identifier: MIT OR Apache-2.0 OR GPL-2.0-or-later
+// AmberTheory kernel canary: BPF-LSM policy that enforces a per-cgroup capability
 // lease.
 //
-// This is the seed of Layer 3 in the SPLAT architecture. It proves the ONE
+// This is the seed of Layer 3 in the AmberTheory architecture. It proves the ONE
 // claim the whole pitch rests on: an unconstrained agent process that steps
 // outside its declared lease is stopped by the kernel with -EPERM, not by a
 // user-space check it could skip.
@@ -55,7 +56,7 @@
 #include <bpf/bpf_tracing.h>
 
 char LICENSE[] SEC("license") =
-    "GPL"; // BPF-LSM + ringbuf helpers require a GPL-compatible license.
+    "Dual MIT/GPL"; // BPF-LSM + ringbuf helpers require a GPL-compatible license.
 
 #define AF_UNSPEC 0
 #define AF_UNIX 1
@@ -99,7 +100,7 @@ struct lease_ipv4_key {
   __u16 _pad;
 };
 
-enum splat_hook {
+enum ambertheory_hook {
   HOOK_EXEC = 1,
   HOOK_OPEN = 2,
   HOOK_CONNECT = 3,
@@ -138,7 +139,7 @@ struct violation_event {
   __u64 seq; // taken from `counters` BEFORE the reservation, so a number never
              // delivered was dropped
   __u32 pid;    // the denied process, as its own pid namespace numbers it
-  __u32 hook;   // enum splat_hook
+  __u32 hook;   // enum ambertheory_hook
   __u32 detail; // exec/open: inode number (low 32 bits); connect: destination
                 // IPv4 (network byte order); task hooks: the target process,
                 // numbered as `pid` is; AF_UNIX hooks: the peer socket's inode
@@ -149,7 +150,7 @@ struct violation_event {
   char comm[16];
 };
 
-enum splat_counter {
+enum ambertheory_counter {
   COUNTER_NEXT_SEQ =
       0, // the next sequence number; every denial takes one, delivered or not
   COUNTER_DROPPED =
@@ -398,7 +399,7 @@ lease_inode_key_of(__u64 cgid, struct inode *inode) {
 }
 
 SEC("lsm/bprm_check_security")
-int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm, int ret) {
+int BPF_PROG(at_bprm_check, struct linux_binprm *bprm, int ret) {
   if (ret !=
       0) // An earlier LSM already denied; never override a deny into an allow.
     return ret;
@@ -444,7 +445,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm, int ret) {
 }
 
 SEC("lsm/file_open")
-int BPF_PROG(splat_file_open, struct file *file, int ret) {
+int BPF_PROG(at_file_open, struct file *file, int ret) {
   if (ret != 0)
     return ret;
 
@@ -471,7 +472,7 @@ int BPF_PROG(splat_file_open, struct file *file, int ret) {
 }
 
 SEC("lsm/socket_connect")
-int BPF_PROG(splat_socket_connect, struct socket *sock,
+int BPF_PROG(at_socket_connect, struct socket *sock,
              struct sockaddr *address, int addrlen, int ret) {
   if (ret != 0)
     return ret;
@@ -500,7 +501,7 @@ int BPF_PROG(splat_socket_connect, struct socket *sock,
   // This hook used to pass every address family but AF_INET and AF_INET6, so a
   // socket of any other kind - AF_VSOCK, which reaches the Windows host from
   // inside a WSL2 guest, among them - connected unjudged. A lease can no longer
-  // create one (splat_socket_create); one that reached it some other way has no
+  // create one (at_socket_create); one that reached it some other way has no
   // allow-list to be judged against either, and is refused here.
   //
   // IPv6 is DENIED outright, not waved through. There is no v6 allow-list - the
@@ -557,7 +558,7 @@ int BPF_PROG(splat_socket_connect, struct socket *sock,
 // socket_connect already judged at connect time; judging it again here would
 // deny nothing new and cost a lookup per datagram on an already-approved path.
 SEC("lsm/socket_sendmsg")
-int BPF_PROG(splat_socket_sendmsg, struct socket *sock, struct msghdr *msg,
+int BPF_PROG(at_socket_sendmsg, struct socket *sock, struct msghdr *msg,
              int size, int ret) {
   if (ret != 0)
     return ret;
@@ -682,7 +683,7 @@ static __always_inline int guard_cross_cgroup(struct task_struct *target,
 // process never reach the hook (same_thread_group returns first), and they
 // share a cgroup, so the set allowed is the same.
 SEC("lsm/ptrace_access_check")
-int BPF_PROG(splat_ptrace_access, struct task_struct *child, unsigned int mode,
+int BPF_PROG(at_ptrace_access, struct task_struct *child, unsigned int mode,
              int ret) {
   if (ret != 0)
     return ret;
@@ -694,7 +695,7 @@ int BPF_PROG(splat_ptrace_access, struct task_struct *child, unsigned int mode,
 // kernel sends for itself (SIGCHLD to the daemon, anything SEND_SIG_PRIV)
 // never comes here, so a lease's exit still reaches its parent.
 SEC("lsm/task_kill")
-int BPF_PROG(splat_task_kill, struct task_struct *p,
+int BPF_PROG(at_task_kill, struct task_struct *p,
              struct kernel_siginfo *info, int sig, const struct cred *cred,
              int ret) {
   if (ret != 0)
@@ -722,7 +723,7 @@ int BPF_PROG(splat_task_kill, struct task_struct *p,
 // can call this hook too, but with the joiner's OLD cgroup as the actor, so
 // the daemon's pre-exec child is still unleased when it joins.
 SEC("lsm/task_setscheduler")
-int BPF_PROG(splat_task_setsched, struct task_struct *p, int ret) {
+int BPF_PROG(at_task_setsched, struct task_struct *p, int ret) {
   if (ret != 0)
     return ret;
   return guard_cross_cgroup(p, HOOK_SETSCHED);
@@ -733,7 +734,7 @@ int BPF_PROG(splat_task_setsched, struct task_struct *p, int ret) {
 // writer's own cgroup and allowed; hidepid is what keeps another lease's
 // /proc/<pid> out of reach.
 SEC("lsm/task_setnice")
-int BPF_PROG(splat_task_setnice, struct task_struct *p, int nice, int ret) {
+int BPF_PROG(at_task_setnice, struct task_struct *p, int nice, int ret) {
   if (ret != 0)
     return ret;
   return guard_cross_cgroup(p, HOOK_SETNICE);
@@ -741,7 +742,7 @@ int BPF_PROG(splat_task_setnice, struct task_struct *p, int nice, int ret) {
 
 // ioprio_set() on another task.
 SEC("lsm/task_setioprio")
-int BPF_PROG(splat_task_setioprio, struct task_struct *p, int ioprio,
+int BPF_PROG(at_task_setioprio, struct task_struct *p, int ioprio,
              int ret) {
   if (ret != 0)
     return ret;
@@ -752,7 +753,7 @@ int BPF_PROG(splat_task_setioprio, struct task_struct *p, int ioprio,
 // is handed credentials rather than a task, so it cannot be keyed on the
 // target's cgroup; this hook can.
 SEC("lsm/task_setrlimit")
-int BPF_PROG(splat_task_setrlimit, struct task_struct *p,
+int BPF_PROG(at_task_setrlimit, struct task_struct *p,
              unsigned int resource, struct rlimit *new_rlim, int ret) {
   if (ret != 0)
     return ret;
@@ -816,7 +817,7 @@ static __always_inline int guard_unix_peer(struct sock *peer, __u32 hook) {
 // under its state lock; this program does not sleep. socketpair(2) never comes
 // here.
 SEC("lsm/unix_stream_connect")
-int BPF_PROG(splat_unix_connect, struct sock *sock, struct sock *other,
+int BPF_PROG(at_unix_connect, struct sock *sock, struct sock *other,
              struct sock *newsk, int ret) {
   if (ret != 0)
     return ret;
@@ -827,7 +828,7 @@ int BPF_PROG(splat_unix_connect, struct sock *sock, struct sock *other,
 // `other` is never tested for NULL - the verifier would delete the branch, as
 // it did in task_kill - and its sock is read with a probe read, not trusted.
 SEC("lsm/unix_may_send")
-int BPF_PROG(splat_unix_send, struct socket *sock, struct socket *other,
+int BPF_PROG(at_unix_send, struct socket *sock, struct socket *other,
              int ret) {
   if (ret != 0)
     return ret;
@@ -874,7 +875,7 @@ static __always_inline int lease_may_create(int family, int type,
 // The shapes every process on the host uses are passed before any lookup, so
 // the cost to the rest of the system is a few comparisons per socket.
 SEC("lsm/socket_create")
-int BPF_PROG(splat_socket_create, int family, int type, int protocol, int kern,
+int BPF_PROG(at_socket_create, int family, int type, int protocol, int kern,
              int ret) {
   if (ret != 0)
     return ret;
@@ -933,7 +934,7 @@ static __always_inline __u64 leased_inet_socket(struct socket *sock,
 // position, which sockaddr_in and sockaddr_in6 share, and never by the family
 // the caller wrote: inet_bind reads an AF_UNSPEC address as IPv4.
 SEC("lsm/socket_bind")
-int BPF_PROG(splat_socket_bind, struct socket *sock, struct sockaddr *address,
+int BPF_PROG(at_socket_bind, struct socket *sock, struct sockaddr *address,
              int addrlen, int ret) {
   if (ret != 0)
     return ret;
@@ -953,7 +954,7 @@ int BPF_PROG(splat_socket_bind, struct socket *sock, struct sockaddr *address,
 }
 
 SEC("lsm/socket_listen")
-int BPF_PROG(splat_socket_listen, struct socket *sock, int backlog, int ret) {
+int BPF_PROG(at_socket_listen, struct socket *sock, int backlog, int ret) {
   if (ret != 0)
     return ret;
   __u16 family = 0;
@@ -965,7 +966,7 @@ int BPF_PROG(splat_socket_listen, struct socket *sock, int backlog, int ret) {
 }
 
 SEC("lsm/socket_accept")
-int BPF_PROG(splat_socket_accept, struct socket *sock, struct socket *newsock,
+int BPF_PROG(at_socket_accept, struct socket *sock, struct socket *newsock,
              int ret) {
   if (ret != 0)
     return ret;
@@ -994,7 +995,7 @@ int BPF_PROG(splat_socket_accept, struct socket *sock, struct socket *newsock,
 // needs its sandbox turned off, and rootless container tools do not run.
 // unshare(2) and clone(2) with CLONE_NEWUSER both come here, as the creator.
 SEC("lsm/userns_create")
-int BPF_PROG(splat_userns_create, const struct cred *cred, int ret) {
+int BPF_PROG(at_userns_create, const struct cred *cred, int ret) {
   if (ret != 0)
     return ret;
   __u64 cgid = bpf_get_current_cgroup_id();

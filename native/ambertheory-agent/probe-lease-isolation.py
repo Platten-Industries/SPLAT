@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Root proof of ordinary sibling-lease signal and procfs isolation, using synthetic files only.
 
-Usage: sudo python3 probe-lease-isolation.py --daemon /absolute/splat-agent --output evidence/lease-isolation.json
+Usage: sudo python3 probe-lease-isolation.py --daemon /absolute/ambertheory-agent --output evidence/lease-isolation.json
 The shared runner owns its test daemon, refuses active leases, and restores the installed service.
 A failure records the tested operations; a pass makes no claim about untested IPC or procfs paths.
 """
@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 
-spec = importlib.util.spec_from_file_location("splat_probe_runner", Path(__file__).with_name("probe-secrets.py"))
+spec = importlib.util.spec_from_file_location("ambertheory_probe_runner", Path(__file__).with_name("probe-secrets.py"))
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Root, offline, synthetic-secret proof. Owns its test daemon and restores the installed service.
 
-Usage: sudo python3 probe-secrets.py --daemon /absolute/built/splat-agent --output evidence/secret-probe.json
+Usage: sudo python3 probe-secrets.py --daemon /absolute/built/ambertheory-agent --output evidence/secret-probe.json
 The installed service is stopped only after proving that no lease is populated. No installed
 binary, token, policy, or key is replaced. No provider credentials or external network are used.
 """
@@ -25,7 +25,7 @@ import time
 
 
 def assert_idle():
-    for path in Path("/sys/fs/cgroup/splat_leases").glob("mission_*/cgroup.events"):
+    for path in Path("/sys/fs/cgroup/ambertheory_leases").glob("mission_*/cgroup.events"):
         assert "populated 0" in path.read_text(), "an existing lease is active; policy must remain installed"
 
 
@@ -39,10 +39,10 @@ def retire_idle_pins(expected_hash):
     # An explicit hash authorizes only this idle pin set. Never hide foreign pins or change the
     # daemon's fail-closed loader; retire verified idle policy under the same instance lock.
     assert len(expected_hash) == 64 and all(char in "0123456789abcdef" for char in expected_hash)
-    base = Path("/sys/fs/bpf/splat")
+    base = Path("/sys/fs/bpf/ambertheory")
     if not base.exists() or not list(base.iterdir()):
         return
-    with open("/run/splat/agent.lock", "r+b") as lock:
+    with open("/run/ambertheory/agent.lock", "r+b") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         assert_idle()
         directory = base / expected_hash
@@ -53,10 +53,10 @@ def retire_idle_pins(expected_hash):
         # before them pinned four links, one from after pins ten, and one with the local-IPC hooks
         # thirteen. The set this tree's program pins is read from its source, so the next hook
         # added there cannot leave this list one short again. Anything else is not ours.
-        four = {"link_splat_bprm_check", "link_splat_file_open", "link_splat_socket_connect", "link_splat_socket_sendmsg"}
-        ten = four | {"link_splat_ptrace_access", "link_splat_task_kill", "link_splat_task_setsched",
-                      "link_splat_task_setnice", "link_splat_task_setioprio", "link_splat_task_setrlimit"}
-        thirteen = ten | {"link_splat_unix_connect", "link_splat_unix_send", "link_splat_socket_create"}
+        four = {"link_at_bprm_check", "link_at_file_open", "link_at_socket_connect", "link_at_socket_sendmsg"}
+        ten = four | {"link_at_ptrace_access", "link_at_task_kill", "link_at_task_setsched",
+                      "link_at_task_setnice", "link_at_task_setioprio", "link_at_task_setrlimit"}
+        thirteen = ten | {"link_at_unix_connect", "link_at_unix_send", "link_at_socket_create"}
         assert {path.name for path in pins if path.name.startswith("link_")} in (four, ten, thirteen, tree_links())
         # bpftool 7.7's single-link command tests stale errno on success (src/link.c:do_show).
         # Enumeration has a reliable status and supplies the exact pinned paths to validate.
@@ -106,7 +106,7 @@ class Session:
         self.health = self.receive()
 
     def mac(self, kind, suffix=b""):
-        return hmac.new(self.token, ("splat-agent/3 " + kind).encode() + b"\0"
+        return hmac.new(self.token, ("ambertheory-agent/3 " + kind).encode() + b"\0"
             + self.client + self.server + suffix, hashlib.sha256).hexdigest()
 
     def send(self, request):
@@ -168,7 +168,7 @@ class Proof:
 
     def start(self):
         self.process = subprocess.Popen(self.command, stdout=self.log, stderr=subprocess.STDOUT,
-            env={**os.environ, "SPLAT_TEST_SERVICE_CREDENTIAL": "must-not-reach-a-step"})
+            env={**os.environ, "AMBERTHEORY_TEST_SERVICE_CREDENTIAL": "must-not-reach-a-step"})
         for _ in range(300):
             if self.process.poll() is not None:
                 raise AssertionError("test daemon failed to start; inspect the local test log")
@@ -199,7 +199,7 @@ class Proof:
             "workingDirectory": str(self.root / "missions" / label), "ephemeralWorkspace": True,
             "leaseDurationSeconds": duration, "allowNetwork": False, "allowedEgressIps": [],
             "allowedEgressPorts": [], "allowedExecPaths": ["/usr/bin/python3"],
-            "environment": {"SPLAT_PARAM_REGION": "proof"}, "overlayFs": {"enableCow": True}}
+            "environment": {"AMBERTHEORY_PARAM_REGION": "proof"}, "overlayFs": {"enableCow": True}}
 
     def secret(self):
         value = ("SYNTHETIC_" + os.urandom(24).hex()).encode()
@@ -245,9 +245,9 @@ class Proof:
 
     def wait_removed(self, request):
         paths = [Path(request["workingDirectory"]),
-            Path("/sys/fs/cgroup/splat_leases") / ("mission_" + request["missionId"]),
-            Path("/run/splat/roots") / ("mission_" + request["missionId"]),
-            Path("/run/splat/cow") / ("mission_" + request["missionId"])]
+            Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + request["missionId"]),
+            Path("/run/ambertheory/roots") / ("mission_" + request["missionId"]),
+            Path("/run/ambertheory/cow") / ("mission_" + request["missionId"])]
         for _ in range(100):
             if all(not path.exists() for path in paths):
                 return True
@@ -272,7 +272,7 @@ class Proof:
         first = self.session()
         self.check("enforcing_broker_advertised", first.health.get("enforcing") and first.health.get("secretStdinSupported"))
         self.check("broker_mode_0600", self.socket.stat().st_mode & 0o777 == 0o600)
-        ordinary = self.request("secret-proof-environment", "import os; assert 'SPLAT_TEST_SERVICE_CREDENTIAL' not in os.environ; assert os.environ['SPLAT_PARAM_REGION']=='proof'; assert os.read(0,1)==b''")
+        ordinary = self.request("secret-proof-environment", "import os; assert 'AMBERTHEORY_TEST_SERVICE_CREDENTIAL' not in os.environ; assert os.environ['AMBERTHEORY_PARAM_REGION']=='proof'; assert os.read(0,1)==b''")
         self.check("ordinary_child_has_explicit_environment_and_eof_stdin", bool(self.completed(first, ordinary)))
 
         # Deliberately relax only this private test directory/socket to exercise the peer UID
@@ -296,7 +296,7 @@ class Proof:
         second = self.session()
         self.check("different_session_refused", self.refused(second, granted))
         for field, changed in [("stepId", "changed"), ("argv", ["-c", "pass"]),
-            ("environment", {"SPLAT_PARAM_REGION": "changed"}), ("allowedEgressIps", ["127.0.0.2"])]:
+            ("environment", {"AMBERTHEORY_PARAM_REGION": "changed"}), ("allowedEgressIps", ["127.0.0.2"])]:
             modified = copy.deepcopy(granted)
             modified[field] = changed
             self.check("changed_" + field + "_refused", self.refused(first, modified))
@@ -355,8 +355,8 @@ class Proof:
 import ctypes, errno, fcntl, hashlib, os, resource, socket, sys
 secret = os.read(0,4096)
 assert hashlib.sha256(secret).hexdigest() == {digest(value)!r}
-assert 'SPLAT_TEST_SERVICE_CREDENTIAL' not in os.environ
-assert os.environ['SPLAT_PARAM_REGION'] == 'proof'
+assert 'AMBERTHEORY_TEST_SERVICE_CREDENTIAL' not in os.environ
+assert os.environ['AMBERTHEORY_PARAM_REGION'] == 'proof'
 assert resource.getrlimit(resource.RLIMIT_CORE) == (0,0)
 assert fcntl.fcntl(0,1034) & 15 == 15
 for operation in [lambda: open('/proc/self/fd/0','rb'), lambda: socket.socket(socket.AF_UNIX), socket.socketpair]:
@@ -386,7 +386,7 @@ with socket.create_connection(('127.0.0.1',{port}),timeout=15) as connection:
             pid = int(Path(lease["cgroupPath"], "cgroup.procs").read_text().split()[0])
             self.check("private_ipc_namespace", os.readlink(f"/proc/{pid}/ns/ipc") != os.readlink(f"/proc/{self.process.pid}/ns/ipc"))
             smaps = Path(f"/proc/{self.process.pid}/smaps").read_text()
-            blocks = smaps.split("memfd:splat-step-input")
+            blocks = smaps.split("memfd:ambertheory-step-input")
             self.check("sealed_input_resident_and_excluded_from_fork_and_dump", any(
                 all(flag in block.split("VmFlags:", 1)[1].splitlines()[0].split() for flag in ["lo", "dc", "dd"])
                 for block in blocks[1:] if "VmFlags:" in block))
@@ -443,7 +443,7 @@ for path in ['/proc/{pid}/fd/0','/proc/{pid}/mem','/proc/{pid}/environ']:
         self.check("crash_step_started", first.receive().get("type") == "LEASE")
         self.stop(crash=True)
         self.start()
-        self.check("restart_drained_secret_orphans", not (Path("/sys/fs/cgroup/splat_leases") / ("mission_" + crashed["missionId"])).exists())
+        self.check("restart_drained_secret_orphans", not (Path("/sys/fs/cgroup/ambertheory_leases") / ("mission_" + crashed["missionId"])).exists())
         self.check("restart_removed_secret_workspaces", not Path(crashed["workingDirectory"]).exists()
             and not list((self.root / "missions" / ".secret-steps").iterdir()))
         self.check("restarted_daemon_enforces", self.session().health.get("enforcing") is True)
@@ -476,13 +476,13 @@ def main(proof_type=Proof, probe_path=None, configure_parser=None):
         "syntheticOnly": getattr(proof_type, "synthetic_only", True),
         "externalNetworkUsed": False,
         "checks": {}, "verdict": "FAIL"}
-    was_active = subprocess.run(["systemctl", "is-active", "--quiet", "splat-agent.service"]).returncode == 0
+    was_active = subprocess.run(["systemctl", "is-active", "--quiet", "ambertheory-agent.service"]).returncode == 0
     report["installedServiceWasActive"] = was_active
     installed_sha = None
     if was_active:
-        installed_pid = int(subprocess.check_output(["systemctl", "show", "-p", "MainPID", "--value", "splat-agent.service"]))
+        installed_pid = int(subprocess.check_output(["systemctl", "show", "-p", "MainPID", "--value", "ambertheory-agent.service"]))
         installed_sha = digest(Path(f"/proc/{installed_pid}/exe").read_bytes())
-    root = Path(tempfile.mkdtemp(prefix="splat-secret-proof-"))
+    root = Path(tempfile.mkdtemp(prefix="ambertheory-secret-proof-"))
     root.chmod(0o700)
     proof = proof_type(args, root)
     stopped = False
@@ -490,7 +490,7 @@ def main(proof_type=Proof, probe_path=None, configure_parser=None):
     try:
         assert_idle()
         if was_active:
-            subprocess.run(["systemctl", "stop", "splat-agent.service"], check=True)
+            subprocess.run(["systemctl", "stop", "ambertheory-agent.service"], check=True)
             stopped = True
         if args.retire_idle_pins:
             assert stopped, "pin retirement requires an installed service to restore"
@@ -518,14 +518,14 @@ def main(proof_type=Proof, probe_path=None, configure_parser=None):
                 report["verdict"] = "FAIL"
                 report["restorationError"] = f"{type(error).__name__}: {error}"
         if stopped:
-            started = subprocess.run(["systemctl", "start", "splat-agent.service"]).returncode == 0
+            started = subprocess.run(["systemctl", "start", "ambertheory-agent.service"]).returncode == 0
             restored = False
             if started:
                 for _ in range(30):
                     try:
-                        installed_pid = int(subprocess.check_output(["systemctl", "show", "-p", "MainPID", "--value", "splat-agent.service"]))
+                        installed_pid = int(subprocess.check_output(["systemctl", "show", "-p", "MainPID", "--value", "ambertheory-agent.service"]))
                         restored = digest(Path(f"/proc/{installed_pid}/exe").read_bytes()) == installed_sha
-                        installed = Session(50051, Path("/etc/splat/agent.token").read_bytes().strip())
+                        installed = Session(50051, Path("/etc/ambertheory/agent.token").read_bytes().strip())
                         try:
                             restored = restored and installed.health.get("enforcing") is True
                         finally:
@@ -539,7 +539,7 @@ def main(proof_type=Proof, probe_path=None, configure_parser=None):
             if not restored:
                 report["verdict"] = "FAIL"
         else:
-            inactive = subprocess.run(["systemctl", "is-active", "--quiet", "splat-agent.service"]).returncode != 0
+            inactive = subprocess.run(["systemctl", "is-active", "--quiet", "ambertheory-agent.service"]).returncode != 0
             proof.checks["installed_service_remained_inactive"] = inactive
             if not inactive:
                 report["verdict"] = "FAIL"

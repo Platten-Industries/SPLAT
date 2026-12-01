@@ -17,7 +17,7 @@ this completes the daemon part of roadmap 5.2, not the whole row or caller ident
 ## Enable the broker
 
 The service operator creates a canonical root-owned directory with mode 0700 and supplies
-`--secret-socket /run/splat/secrets/input.sock`. The socket is mode 0600. Both ends check the
+`--secret-socket /run/ambertheory/secrets/input.sock`. The socket is mode 0600. Both ends check the
 connected peer's native Linux UID is zero. A non-root daemon or `--mock-bpf` cannot enable it.
 There is no shared-token-only fallback for submitting secret bytes.
 
@@ -66,7 +66,7 @@ run the issuer under the service-owned distro identity described by the caller-i
 The daemon's issuer mode supports the same transfer:
 
 ```text
-splat-agent --secret-socket /run/splat/secrets/input.sock --issue-secret /private/binding.json
+ambertheory-agent --secret-socket /run/ambertheory/secrets/input.sock --issue-secret /private/binding.json
 ```
 
 Its stdin is the raw payload, terminated by EOF; stdout is only the opaque grant acknowledgement.
@@ -81,7 +81,7 @@ stdin is refused. The service supplies its own issuance deadline while writing s
 
 All workloads now clear the inherited service environment. Fixed defaults are `PATH=/usr/bin:/bin`,
 `LANG=C.UTF-8`, `HOME=/tmp`, `TMPDIR=/tmp`. Optional `environment` adds at most 16 string entries:
-`LANG`, `LC_ALL`, `TZ`, `TERM`, or names beginning `SPLAT_PARAM_`. Names contain only uppercase ASCII
+`LANG`, `LC_ALL`, `TZ`, `TERM`, or names beginning `AMBERTHEORY_PARAM_`. Names contain only uppercase ASCII
 letters, digits and underscores and are at most 64 bytes; values are at most 1024 bytes and contain
 no NUL. These are public business inputs. Loader, interpreter, proxy, PATH and HOME overrides are
 refused. Ordinary workloads receive EOF on stdin.
@@ -132,7 +132,7 @@ The existing `workloadUid` is the reserved identity. A normally completed teardo
 When the guest signing key is available, `EXIT` also carries `secretOutcomeCanonical` and
 `secretOutcomeSignature`. Verify the exact UTF-8 canonical string using the existing
 `outcomePublicKey` (base64 PKCS#1 RSA public-key DER), RSA PKCS#1 v1.5 with SHA-256, and the pinned
-guest key identity. Its JSON contains `type: "splat-secret-step/1"`, `stepId`, `requestSha256`,
+guest key identity. Its JSON contains `type: "ambertheory-secret-step/1"`, `stepId`, `requestSha256`,
 `secretStdinClosed`, `environmentMode`, `processOutput`, and the original `outcomeCanonical`.
 The request digest covers serde_json's compact parsed object with sorted keys, excluding only
 `secretGrant`; it never hashes the secret. Verify the included outcome matches the ordinary

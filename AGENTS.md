@@ -1,6 +1,6 @@
 # Working rules for agents in this repository
 
-SPLAT is a Windows WinUI 3 / .NET 10 agent-execution substrate with a Rust BPF-LSM daemon in a WSL2
+AmberTheory is a Windows WinUI 3 / .NET 10 agent-execution substrate with a Rust BPF-LSM daemon in a WSL2
 guest. Read `README.md` for what it is. This file is what an agent needs that it cannot guess, and
 most of it exists because somebody already lost a day to it.
 
@@ -45,13 +45,13 @@ that re-derives it, and each has a test that fails if you type it instead:
 
 | Fact | Re-derive with |
 | :--- | :--- |
-| Advertised test count (4 documents, 4 spellings) | `SPLAT_SYNC_TEST_COUNT=1 dotnet test --filter TheAdvertisedTestCount_MatchesTheSuite` |
-| `docs/TUTORIAL.md` (generated from the Field Guide HTML) | `SPLAT_SYNC_TUTORIAL=1 dotnet test --filter FieldGuideTutorial` |
+| Advertised test count (4 documents, 4 spellings) | `AMBERTHEORY_SYNC_TEST_COUNT=1 dotnet test --filter TheAdvertisedTestCount_MatchesTheSuite` |
+| `docs/TUTORIAL.md` (generated from the Field Guide HTML) | `AMBERTHEORY_SYNC_TUTORIAL=1 dotnet test --filter FieldGuideTutorial` |
 | Template census (ROADMAP + Field Guide) | Fix the catalog or the prose; `CapabilityManifestTests` counts it |
 | Published Field Guide artifact hash | `packaging/build-field-guide-artifact.ps1`, publish, then `-RecordPublished` |
 
-Other switches the suite honours: `SPLAT_EXPORT_MISSION_FIXTURES`, `SPLAT_BLESS_MISSION_FIXTURES`,
-`SPLAT_DB_PATH`, `SPLAT_LEDGER_KEY_FILE`, `SPLAT_RUN_RECORD_KEY_FILE`.
+Other switches the suite honours: `AMBERTHEORY_EXPORT_MISSION_FIXTURES`, `AMBERTHEORY_BLESS_MISSION_FIXTURES`,
+`AMBERTHEORY_DB_PATH`, `AMBERTHEORY_LEDGER_KEY_FILE`, `AMBERTHEORY_RUN_RECORD_KEY_FILE`.
 
 ## This is a shared working tree
 
@@ -79,14 +79,14 @@ A second agent works in this same checkout, and its work is frequently uncommitt
 
 ## What "proven" means here
 
-Kernel claims are backed by `native/splat-agent/evidence/daemon-probe.json`, which carries the
+Kernel claims are backed by `native/ambertheory-agent/evidence/daemon-probe.json`, which carries the
 SHA-256 of the BPF source it exercised. `DocumentationDriftTests` fails the build if the README
 claims enforcement while that hash does not match what ships, so a proof cannot outlive the program
 it proved. Re-run with `packaging/reprove-substrate.ps1`; `packaging/reprove-if-stale.ps1` fires it
 when the BPF source or the daemon's own source has moved ahead of the evidence, and refuses to prove
-over uncommitted work under `native/splat-agent` or `src`.
+over uncommitted work under `native/ambertheory-agent` or `src`.
 
-`native/splat-agent/SUPPORTED_POLICY.md` enumerates what SPLAT does **not** enforce. It is attached
+`native/ambertheory-agent/SUPPORTED_POLICY.md` enumerates what AmberTheory does **not** enforce. It is attached
 to commercial agreements as an exhibit. Do not weaken, trim or soften a row in it without a
 measurement that earns the change.
 

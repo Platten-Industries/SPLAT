@@ -5,7 +5,7 @@ using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Dlp;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public partial class McpServerHandler
 {
@@ -115,7 +115,7 @@ public partial class McpServerHandler
                 JsonSerializer.Serialize(authority) + " " + ex.Message, actor, ct);
             return new McpToolCallResult { IsError = true, Content = new List<McpContentItem>
             {
-                new() { Type = "text", Text = "[SPLAT POLICY] " + Scrub(ex.Message) },
+                new() { Type = "text", Text = "[AMBERTHEORY POLICY] " + Scrub(ex.Message) },
                 new() { Type = "text", Text = JsonSerializer.Serialize(new { agentContract = authority }) }
             } };
         }

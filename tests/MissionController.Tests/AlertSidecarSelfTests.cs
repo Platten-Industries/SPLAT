@@ -1,5 +1,5 @@
 extern alias sidecar;
-using sidecar::Splat.AlertSidecar;
+using sidecar::AmberTheory.AlertSidecar;
 
 namespace MissionController.Tests;
 

@@ -100,7 +100,7 @@ impl StepSecret {
     }
 
     pub fn receipt(&self, step_id: &str, outcome: &str) -> String {
-        serde_json::json!({"type":"splat-secret-step/1", "stepId":step_id,
+        serde_json::json!({"type":"ambertheory-secret-step/1", "stepId":step_id,
             "requestSha256":auth::hex(&self.request_digest), "outcomeCanonical":outcome,
             "secretStdinClosed":true, "environmentMode":"explicit", "processOutput":"discarded"}).to_string()
     }
@@ -406,7 +406,7 @@ mod tests {
     fn session(value: u8) -> Session { Session { client_nonce: [value; 32], server_nonce: [value + 1; 32], prove_frames: true } }
     fn request() -> Value { json!({"type":"EXECUTE_TOOL", "protocolVersion":3, "missionId":"mission-1", "stepId":"publish-1",
         "ephemeralWorkspace":true, "leaseDurationSeconds":30, "command":"/usr/bin/python3", "argv":["-I", "step.py"],
-        "workingDirectory":"/var/lib/splat/missions/mission-1", "allowedExecPaths":["/usr/bin/python3"], "allowNetwork":true,
+        "workingDirectory":"/var/lib/ambertheory/missions/mission-1", "allowedExecPaths":["/usr/bin/python3"], "allowNetwork":true,
         "allowedEgressIps":["192.0.2.7"], "allowedEgressPorts":[443]}) }
     fn deposit(broker: &Broker, session: &Session, now: Instant) -> String {
         let mut bytes = SecretBytes::new(16).unwrap();
@@ -428,7 +428,7 @@ mod tests {
         for (field, value) in [("stepId", json!("other")), ("missionId", json!("other")),
             ("command", json!("/bin/sh")), ("argv", json!(["different"])),
             ("allowedEgressIps", json!(["192.0.2.8"])), ("allowedEgressPorts", json!([80])),
-            ("leaseDurationSeconds", json!(60)), ("environment", json!({"SPLAT_PARAM_X":"changed"}))] {
+            ("leaseDurationSeconds", json!(60)), ("environment", json!({"AMBERTHEORY_PARAM_X":"changed"}))] {
             let mut changed = approved.clone(); changed[field] = value;
             assert!(broker.take(&session, &changed, now).is_err(), "{field}");
         }
@@ -535,7 +535,7 @@ mod tests {
         let now = Instant::now();
         let mut approved = request(); approved["secretGrant"] = json!(deposit(&broker, &session, now));
         let mut secret = broker.take(&session, &approved, now).unwrap();
-        let path = std::env::temp_dir().join(format!("splat-secret-prelaunch-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("ambertheory-secret-prelaunch-{}", std::process::id()));
         std::fs::create_dir(&path).unwrap();
         std::fs::write(path.join("synthetic"), "synthetic-only").unwrap();
         secret.workspace = Some(path.clone());
@@ -604,7 +604,7 @@ mod tests {
     #[ignore = "root component proof; touches only a temporary socket and an unprivileged test child"]
     async fn root_secret_broker_rejects_nonroot_peers_even_when_socket_permissions_are_relaxed() {
         assert_eq!(unsafe { libc::geteuid() }, 0);
-        let directory = std::env::temp_dir().join(format!("splat-secret-peer-{}", std::process::id()));
+        let directory = std::env::temp_dir().join(format!("ambertheory-secret-peer-{}", std::process::id()));
         std::fs::create_dir(&directory).unwrap();
         std::fs::set_permissions(&directory, std::fs::Permissions::from_mode(0o700)).unwrap();
         let path = directory.join("input.sock");

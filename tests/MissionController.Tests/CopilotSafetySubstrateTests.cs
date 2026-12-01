@@ -212,7 +212,7 @@ public class CopilotSafetySubstrateTests
     }
 
     [Fact]
-    public async Task SplatCopilotInvocationFilter_InterceptsAndProtects_SemanticKernelCall()
+    public async Task AmberTheoryCopilotInvocationFilter_InterceptsAndProtects_SemanticKernelCall()
     {
         var mockLauncher = new MockProcessLauncher(exitCode: 0, stdout: "Service Status: Running", stderr: "");
         var mockTokenProvider = new MockTokenProvider();
@@ -225,10 +225,10 @@ public class CopilotSafetySubstrateTests
             jailManager: mockJailManager,
             auditLedger: mockLedger);
 
-        var filter = new SplatCopilotInvocationFilter(substrate, _defaultPolicy, bindings:
+        var filter = new AmberTheoryCopilotInvocationFilter(substrate, _defaultPolicy, bindings:
             [CommandBinding("WindowsDiagnosticsPlugin", "CheckServiceHealth")]);
 
-        var skContext = new SplatFunctionInvocationContext(
+        var skContext = new AmberTheoryFunctionInvocationContext(
             PluginName: "WindowsDiagnosticsPlugin",
             FunctionName: "CheckServiceHealth",
             Arguments: new Dictionary<string, object?>
@@ -246,7 +246,7 @@ public class CopilotSafetySubstrateTests
     }
 
     [Fact]
-    public async Task SplatCopilotInvocationFilter_ThrowsSecurityException_On_PolicyBlock()
+    public async Task AmberTheoryCopilotInvocationFilter_ThrowsSecurityException_On_PolicyBlock()
     {
         var mockLauncher = new MockProcessLauncher(exitCode: 0, stdout: "", stderr: "");
         var mockTokenProvider = new MockTokenProvider();
@@ -259,10 +259,10 @@ public class CopilotSafetySubstrateTests
             jailManager: mockJailManager,
             auditLedger: mockLedger);
 
-        var filter = new SplatCopilotInvocationFilter(substrate, _defaultPolicy, bindings:
+        var filter = new AmberTheoryCopilotInvocationFilter(substrate, _defaultPolicy, bindings:
             [CommandBinding("FilePlugin", "ReadSecret")]);
 
-        var skContext = new SplatFunctionInvocationContext(
+        var skContext = new AmberTheoryFunctionInvocationContext(
             PluginName: "FilePlugin",
             FunctionName: "ReadSecret",
             Arguments: new Dictionary<string, object?>
@@ -321,7 +321,7 @@ public class CopilotSafetySubstrateTests
     }
 
     [Fact]
-    public void SplatCopilotPlugin_Returns_Security_Posture_Summary()
+    public void AmberTheoryCopilotPlugin_Returns_Security_Posture_Summary()
     {
         var mockLauncher = new MockProcessLauncher(exitCode: 0, stdout: "", stderr: "");
         var mockTokenProvider = new MockTokenProvider();
@@ -334,19 +334,19 @@ public class CopilotSafetySubstrateTests
             jailManager: mockJailManager,
             auditLedger: mockLedger);
 
-        var plugin = new SplatCopilotPlugin(substrate, _defaultPolicy);
+        var plugin = new AmberTheoryCopilotPlugin(substrate, _defaultPolicy);
         string statusJson = plugin.GetSubstrateSecurityStatus();
 
-        Assert.Contains("SPLAT Native Windows Safety Substrate", statusJson);
+        Assert.Contains("AmberTheory Native Windows Safety Substrate", statusJson);
         Assert.Contains("POL-COPILOT-DEFAULT-CISO", statusJson);
         Assert.Contains("restrictedTokenEnforced", statusJson);
         Assert.Contains("jobObjectLimitsEnforced", statusJson);
     }
 
     [Fact]
-    public async Task SplatCopilotPlugin_ReadAndWrite_WithinWorkspace_Succeeds()
+    public async Task AmberTheoryCopilotPlugin_ReadAndWrite_WithinWorkspace_Succeeds()
     {
-        string tempWorkspace = Path.Combine(Path.GetTempPath(), "SplatCopilotTest_" + Guid.NewGuid().ToString("N"));
+        string tempWorkspace = Path.Combine(Path.GetTempPath(), "AmberTheoryCopilotTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempWorkspace);
 
         try
@@ -362,7 +362,7 @@ public class CopilotSafetySubstrateTests
                 jailManager: mockJailManager,
                 auditLedger: mockLedger);
 
-            var plugin = new SplatCopilotPlugin(substrate, _defaultPolicy, workspaceRoot: tempWorkspace);
+            var plugin = new AmberTheoryCopilotPlugin(substrate, _defaultPolicy, workspaceRoot: tempWorkspace);
 
             // 1. Write file inside workspace
             string writeResultJson = await plugin.WriteSandboxedFileAsync("notes/report.txt", "Test report payload");
@@ -386,9 +386,9 @@ public class CopilotSafetySubstrateTests
     }
 
     [Fact]
-    public async Task SplatCopilotPlugin_ReadAndWrite_OutsideWorkspace_IsRefused()
+    public async Task AmberTheoryCopilotPlugin_ReadAndWrite_OutsideWorkspace_IsRefused()
     {
-        string tempWorkspace = Path.Combine(Path.GetTempPath(), "SplatCopilotTest_" + Guid.NewGuid().ToString("N"));
+        string tempWorkspace = Path.Combine(Path.GetTempPath(), "AmberTheoryCopilotTest_" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempWorkspace);
 
         try
@@ -404,19 +404,19 @@ public class CopilotSafetySubstrateTests
                 jailManager: mockJailManager,
                 auditLedger: mockLedger);
 
-            var plugin = new SplatCopilotPlugin(substrate, _defaultPolicy, workspaceRoot: tempWorkspace);
+            var plugin = new AmberTheoryCopilotPlugin(substrate, _defaultPolicy, workspaceRoot: tempWorkspace);
 
             // Attempt to write outside workspace via directory traversal
             string writeResultJson = await plugin.WriteSandboxedFileAsync(@"..\evil.txt", "unauthorized");
             var writeDoc = JsonDocument.Parse(writeResultJson);
             Assert.False(writeDoc.RootElement.GetProperty("success").GetBoolean());
-            Assert.Contains("[SPLAT POLICY]", writeDoc.RootElement.GetProperty("error").GetString());
+            Assert.Contains("[AMBERTHEORY POLICY]", writeDoc.RootElement.GetProperty("error").GetString());
 
             // Attempt to read outside workspace via absolute path
             string readResultJson = await plugin.ReadSandboxedFileAsync(@"C:\Windows\System32\drivers\etc\hosts");
             var readDoc = JsonDocument.Parse(readResultJson);
             Assert.False(readDoc.RootElement.GetProperty("success").GetBoolean());
-            Assert.Contains("[SPLAT POLICY]", readDoc.RootElement.GetProperty("error").GetString());
+            Assert.Contains("[AMBERTHEORY POLICY]", readDoc.RootElement.GetProperty("error").GetString());
         }
         finally
         {
@@ -427,7 +427,7 @@ public class CopilotSafetySubstrateTests
         }
     }
 
-    private static SplatFunctionBinding CommandBinding(string plugin, string function) =>
+    private static AmberTheoryFunctionBinding CommandBinding(string plugin, string function) =>
         new(plugin, function, "powershell.exe", ["arguments"], args => (string)args["arguments"]!);
 
     // ─────────────────────────────────────────────────────────────────────────────
@@ -477,7 +477,7 @@ public class CopilotSafetySubstrateTests
     private sealed class MockJailManager : IJailManager
     {
         public Task<string> ProvisionJailAsync(Guid missionId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Path.Combine(Path.GetTempPath(), "SplatJail_" + missionId.ToString("N")));
+            Task.FromResult(Path.Combine(Path.GetTempPath(), "AmberTheoryJail_" + missionId.ToString("N")));
 
         public Task DrainAndCleanupJailAsync(string jailPath, int maxRetries = 5, int retryDelayMs = 200) => Task.CompletedTask;
         public Task<int> SweepOrphanJailsAsync(CancellationToken cancellationToken = default) => Task.FromResult(0);

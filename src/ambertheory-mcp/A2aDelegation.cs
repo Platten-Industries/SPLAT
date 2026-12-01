@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using MissionController.Core.Models;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed record A2aDelegationIssuer(string AgentId, string ContractSha256, string PublicKey);
 internal sealed record A2aDelegationGrant(int Version, string Issuer, string IssuerVersion,

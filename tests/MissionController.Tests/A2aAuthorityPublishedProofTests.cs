@@ -8,7 +8,7 @@ using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -16,7 +16,7 @@ public sealed class TemporaryAuthorityProofAttribute : FactAttribute
 {
     public TemporaryAuthorityProofAttribute()
     {
-        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SPLAT_A2A_TEMPORARY_DAEMON_PID")))
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_TEMPORARY_DAEMON_PID")))
             Skip = "Run probe-a2a-authority.py with the explicitly selected published host and daemon.";
     }
 }
@@ -26,8 +26,8 @@ public sealed partial class A2aPublishedProofTests
     [TemporaryAuthorityProof]
     public async Task TwoPublishedAgentsNarrowAuthorityAndRareSensorsRunUnderSignedLeases()
     {
-        string root = RepositoryRoot(), exe = Environment.GetEnvironmentVariable("SPLAT_A2A_PROOF_EXE")!;
-        string directory = Environment.GetEnvironmentVariable("SPLAT_A2A_PROOF_DIRECTORY")!;
+        string root = RepositoryRoot(), exe = Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_PROOF_EXE")!;
+        string directory = Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_PROOF_DIRECTORY")!;
         Directory.CreateDirectory(directory);
         var checks = new Dictionary<string, bool>();
         var observations = new Dictionary<string, object>();
@@ -44,9 +44,9 @@ public sealed partial class A2aPublishedProofTests
         var health = new WslSubstrateHealthChecker(timeout: TimeSpan.FromSeconds(10));
         Dictionary<string, string> EnvironmentFor(string name) => new()
         {
-            ["SPLAT_AGENT_TOKEN"] = Environment.GetEnvironmentVariable("SPLAT_AGENT_TOKEN")!,
-            ["SPLAT_DB_PATH"] = Path.Combine(directory, name + ".db"),
-            ["SPLAT_DATA_DIR"] = Path.Combine(directory, name + "-state")
+            ["AMBERTHEORY_AGENT_TOKEN"] = Environment.GetEnvironmentVariable("AMBERTHEORY_AGENT_TOKEN")!,
+            ["AMBERTHEORY_DB_PATH"] = Path.Combine(directory, name + ".db"),
+            ["AMBERTHEORY_DATA_DIR"] = Path.Combine(directory, name + "-state")
         };
         async Task<(string Id, string Version)> Import(JsonNode manifest, string name)
         {
@@ -119,10 +119,10 @@ public sealed partial class A2aPublishedProofTests
             });
             Check("source_inventory_before", SourcesMatch());
             Check("published_host_hash", FileHash(exe) == build.RootElement.GetProperty("sha256").GetString());
-            string pid = Environment.GetEnvironmentVariable("SPLAT_A2A_TEMPORARY_DAEMON_PID")!;
+            string pid = Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_TEMPORARY_DAEMON_PID")!;
             Check("temporary_pid_valid", int.TryParse(pid, out int nativePid) && nativePid > 0);
             Check("temporary_daemon_hash", (await Guest("sha256sum", $"/proc/{nativePid}/exe")).StartsWith(build.RootElement.GetProperty("daemonSha256").GetString()!, StringComparison.Ordinal));
-            Check("installed_service_stopped_by_runner", (await Guest("systemctl", "show", "splat-agent", "--property=MainPID", "--value")).Trim() == "0");
+            Check("installed_service_stopped_by_runner", (await Guest("systemctl", "show", "ambertheory-agent", "--property=MainPID", "--value")).Trim() == "0");
             observations["buildManifest"] = build.RootElement.Clone();
             observations["compiledSourceCount"] = inputs.Length;
             observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aAuthorityPublishedProofTests.cs"));
@@ -149,7 +149,7 @@ public sealed partial class A2aPublishedProofTests
             {
                 var task = TaskOf(await Rpc(p.Client, "SendMessage", Send(Guid.NewGuid().ToString("N"), "read_guest_identity")));
                 Check("parent_completed_" + skill, State(task) == "TASK_STATE_COMPLETED");
-                var reply = await Rpc(p.Client, "splat/DelegateTask", new { parentTaskId = Id(task), audience = worker.Id,
+                var reply = await Rpc(p.Client, "ambertheory/DelegateTask", new { parentTaskId = Id(task), audience = worker.Id,
                     audienceVersion = worker.Version, callerId = caller.CallerId, skill });
                 return reply.GetProperty("result").GetProperty("delegationToken").GetString()!;
             }
@@ -200,7 +200,7 @@ public sealed partial class A2aPublishedProofTests
             poisoned["message"]!["parts"]![0]!["data"]!["parameters"]!["AppId"] = "570060128; /bin/sh -c 'exit 0'";
             var refusedParameter = TaskOf(await Rpc(r.Client, "SendMessage", poisoned));
             Check("rare_poisoned_parameter_refused_before_execution", State(refusedParameter) == "TASK_STATE_FAILED"
-                && Text(refusedParameter).Contains("[SPLAT POLICY]") && !Text(refusedParameter).Contains("\"agentLease\""));
+                && Text(refusedParameter).Contains("[AMBERTHEORY POLICY]") && !Text(refusedParameter).Contains("\"agentLease\""));
             using (var duplicate = JsonDocument.Parse("{\"message\":{\"messageId\":\"attack-duplicate\",\"role\":\"ROLE_USER\",\"parts\":[{\"data\":{\"skill\":\"reviews\",\"parameters\":{\"AppId\":\"570060128\",\"AppId\":\"0\"}}}]}}"))
                 Check("rare_duplicate_parameter_refused", Error(await Rpc(r.Client, "SendMessage", duplicate.RootElement)) == -32602);
             var forgedParent = JsonSerializer.SerializeToNode(Send("attack-parent", "reviews"), A2aConfiguration.Json)!;
@@ -281,7 +281,7 @@ public sealed partial class A2aPublishedProofTests
             observations["compromisedRuntimeLease"] = compromise.Lease!;
             var revokeTask = TaskOf(await Rpc(r.Client, "SendMessage", Send("revoke-catalog", "catalog", immediately: true)));
             await WaitForLease();
-            var db = new SqliteStorageContext(EnvironmentFor("rare")["SPLAT_DB_PATH"]);
+            var db = new SqliteStorageContext(EnvironmentFor("rare")["AMBERTHEORY_DB_PATH"]);
             await new IncidentRevocationManager(new SqliteChainedAuditLedger(db), new SqliteRevocationStore(db))
                 .RevokeAsync(caller.Identity.ToLedgerIdentity(), "API_KEY", "Synthetic live revocation", "proof");
             for (int i = 0; i < 100 && (await health.CheckHealthAsync()).ActiveLeaseCount != 0; i++) await Task.Delay(100);

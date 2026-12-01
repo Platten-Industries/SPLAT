@@ -1,4 +1,4 @@
-# SPLAT community test candidate
+# AmberTheory community test candidate
 
 This is an experimental binary installer, not a completed secondary-principal deployment.
 The installer carries the complete compiled Windows payload, including its DLLs, a standalone
@@ -6,7 +6,7 @@ MCP executable and the Linux daemon. No compiler is required to inspect or launc
 payload. PACKAGE-MANIFEST.json records the bundled runtime and SHA-256 of every Windows file.
 DEPENDENCIES.json identifies project sources and DLLs that match cached dependencies byte for byte;
 ThirdParty contains package license metadata and available notices. Third-party DLLs keep their
-original licenses. SPLAT-Source.zip supplies the source snapshot and packaging scripts; the source
+original licenses. AmberTheory-Source.zip supplies the source snapshot and packaging scripts; the source
 reference is not a claim that the preserved binaries were rebuilt from it.
 
 **Do not distribute this candidate as release-ready.** The secondary-principal Windows bridge
@@ -52,7 +52,7 @@ replayed requests on the same and on a fresh connection, sequence gaps, altered 
 frames, truncated and oversized frames, client disconnect, expiry and concurrent leases. Confirm
 zero unauthorized workload launches and zero unauthorized output, with a permitted request as the
 positive control. Existing source tests are WslAgentSessionTests and WslLeasedExecutorWireTests;
-the native probe is native/splat-agent/probe-daemon.sh in the corresponding source package.
+the native probe is native/ambertheory-agent/probe-daemon.sh in the corresponding source package.
 The bundled evidence records past runs; it does not certify a new machine or a rebuilt daemon.
 
 ## Row 2.4: the ten-minute registration measurement
@@ -60,14 +60,14 @@ The bundled evidence records past runs; it does not certify a new machine or a r
 1. On a disposable test machine, use two distinct standard local Windows accounts: owner and operator.
    Record both SIDs with `whoami /user`. Keep an existing working operator-owned distro as a control.
 2. Sign in as the owner. If the package includes a verified rootfs, inspect the plan, then register
-   a new distro with the packaged `bootstrap-community-wsl.ps1`, supplying `-Distro SPLAT-Boundary`,
+   a new distro with the packaged `bootstrap-community-wsl.ps1`, supplying `-Distro AmberTheory-Boundary`,
    `-ExpectedOwnerSid`, `-OperatorSid`, and `-Apply` only for the actual import. WSL2 and active
    BPF-LSM must already be available; the hook enables systemd and restarts only the newly imported
    distro. The rootfs must contain Python 3 and systemd. If provisioning refuses
    after import, inspect that new distro; do not rerun the import over it. The hook installs only a
    lab daemon and explicitly reports that the Windows bridge service is missing.
 3. From the owner session, create an evidence directory writable to that owner and run
-   `probe-caller-identity.ps1 -Mode Owner -Distro SPLAT-Boundary -OutputPath <owner.json>`.
+   `probe-caller-identity.ps1 -Mode Owner -Distro AmberTheory-Boundary -OutputPath <owner.json>`.
 4. Within 30 minutes, from the operator session, run
    `probe-caller-identity.ps1 -Mode Operator -Distro <operator-owned-control-distro> -OwnerEvidence <owner.json> -OutputPath <operator.json>`.
    An own-distro root control must succeed; the other registration must be absent and return

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Windows HTTPS load client for the packaged SPLAT host; no model or external HTTP calls."""
+"""Windows HTTPS load client for the packaged AmberTheory host; no model or external HTTP calls."""
 import argparse
 import base64
 import ctypes
@@ -20,7 +20,7 @@ import threading
 import time
 import uuid
 
-EXTENSION = "urn:splat:a2a:template-lease:v1"
+EXTENSION = "urn:ambertheory:a2a:template-lease:v1"
 
 
 def wsl_children():
@@ -75,11 +75,11 @@ class Host:
         self.directory.mkdir()
         self.database = self.directory / "ledger.db"
         self.environment = dict(os.environ)
-        for key in ("SPLAT_LEDGER_KEY_FILE", "SPLAT_RUN_RECORD_KEY_FILE", "SPLAT_A2A_CERT_PASSWORD",
-                    "SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS", "SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC",
-                    "SPLAT_RECORD_CORPUS"):
+        for key in ("AMBERTHEORY_LEDGER_KEY_FILE", "AMBERTHEORY_RUN_RECORD_KEY_FILE", "AMBERTHEORY_A2A_CERT_PASSWORD",
+                    "AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS", "AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC",
+                    "AMBERTHEORY_RECORD_CORPUS"):
             self.environment.pop(key, None)
-        self.environment.update(SPLAT_DB_PATH=str(self.database), SPLAT_DATA_DIR=str(self.directory / "state"))
+        self.environment.update(AMBERTHEORY_DB_PATH=str(self.database), AMBERTHEORY_DATA_DIR=str(self.directory / "state"))
         manifest = json.loads(json.dumps(manifest))
         manifest["agentId"] = "stress-" + name + "-" + uuid.uuid4().hex[:8]
         contract = self.directory / "contract.json"
@@ -249,7 +249,7 @@ class Suite:
     def grant(self, caller=0, skill="read_guest_identity"):
         parent = self.task(self.parent.rpc(caller, "SendMessage", message(uuid.uuid4().hex)))
         self.record(self.parent, caller, parent)
-        reply = self.parent.rpc(caller, "splat/DelegateTask", {"parentTaskId": parent["id"],
+        reply = self.parent.rpc(caller, "ambertheory/DelegateTask", {"parentTaskId": parent["id"],
             "audience": self.worker.agent, "audienceVersion": self.worker.version,
             "callerId": self.callers[caller]["callerId"], "skill": skill})
         self.check("delegation_issued", reply[0] == 200 and "result" in reply[1])

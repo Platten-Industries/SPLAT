@@ -1,5 +1,5 @@
 # build_workbench.py
-# Monolithic compilation engine for splat_learning_workbench.html
+# Monolithic compilation engine for ambertheory_learning_workbench.html
 
 import os
 import sys
@@ -7,7 +7,7 @@ import sys
 # Ensure UTF-8 output on Windows
 sys.stdout.reconfigure(encoding='utf-8')
 
-print("[*] Starting compilation of splat_learning_workbench.html...")
+print("[*] Starting compilation of ambertheory_learning_workbench.html...")
 
 # Import builder modules
 try:
@@ -23,7 +23,7 @@ except ImportError as e:
     print(f"[!] Import error in workbench_builder: {e}")
     sys.exit(1)
 
-OUTPUT_FILE = r"c:\C_AGENT_BUILDER\splat_learning_workbench.html"
+OUTPUT_FILE = r"c:\C_AGENT_BUILDER\ambertheory_learning_workbench.html"
 
 css_content = get_css()
 shared_js = get_shared_js()
@@ -36,9 +36,9 @@ cert_html, cert_js = get_certificate_html_and_js()
 
 init_js = """
 if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', () => SPLAT_APP.init());
+  window.addEventListener('DOMContentLoaded', () => AMBERTHEORY_APP.init());
 } else {
-  SPLAT_APP.init();
+  AMBERTHEORY_APP.init();
 }
 """
 
@@ -47,7 +47,7 @@ html_template = f"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SPLAT Learning Workbench & Kernel Lab Suite</title>
+  <title>AmberTheory Learning Workbench & Kernel Lab Suite</title>
   <style>
 {css_content}
   </style>
@@ -59,7 +59,7 @@ html_template = f"""<!DOCTYPE html>
     <div class="brand-section">
       <div class="brand-badge">
         <div class="pulse-dot"></div>
-        <span>SPLAT // WORKBENCH</span>
+        <span>AMBERTHEORY // WORKBENCH</span>
       </div>
       <div class="header-title-group">
         <h1>ADVANCED SYSTEMS LABORATORY & SOCRATIC WORKBENCH</h1>
@@ -80,9 +80,9 @@ html_template = f"""<!DOCTYPE html>
         <span id="master-score-val">0 XP</span>
       </div>
 
-      <button class="btn-header" id="audio-toggle-btn" onclick="SPLAT_APP.toggleAudio()">🔊 Audio ON</button>
-      <button class="btn-header" onclick="SPLAT_APP.resetProgress()">↺ Reset</button>
-      <button class="btn-header primary" onclick="SPLAT_APP.openCertificateModal()">🎓 Credential</button>
+      <button class="btn-header" id="audio-toggle-btn" onclick="AMBERTHEORY_APP.toggleAudio()">🔊 Audio ON</button>
+      <button class="btn-header" onclick="AMBERTHEORY_APP.resetProgress()">↺ Reset</button>
+      <button class="btn-header primary" onclick="AMBERTHEORY_APP.openCertificateModal()">🎓 Credential</button>
     </div>
   </header>
 

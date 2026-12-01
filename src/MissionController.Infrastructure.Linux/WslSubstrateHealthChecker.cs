@@ -190,8 +190,8 @@ public class WslSubstrateHealthChecker
                     KernelVersion: root.TryGetProperty("kernelVersion", out var kv) ? kv.GetString() ?? "" : "",
                     ActiveLeaseCount: root.TryGetProperty("activeLeaseCount", out var alc) ? alc.GetUInt32() : 0,
                     Message: enforcing
-                        ? "SPLAT Linux substrate online and enforcing."
-                        : "SPLAT Linux daemon is reachable but NOT enforcing: leases it accepts do not reach the kernel. Treat any tool it runs as uncontained.",
+                        ? "AmberTheory Linux substrate online and enforcing."
+                        : "AmberTheory Linux daemon is reachable but NOT enforcing: leases it accepts do not reach the kernel. Treat any tool it runs as uncontained.",
                     Enforcing: enforcing,
                     // It answered, which it does only for a request that proved the token.
                     Authenticated: true,

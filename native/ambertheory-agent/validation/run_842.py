@@ -28,12 +28,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from approval import lifetime
 
-OPT = "/opt/splat-842"
-LIBEXEC = "/usr/local/libexec/splat-842"
-ETC = "/etc/splat-842"
-STATE = "/var/lib/splat-842"
-PIN_BASE = "/sys/fs/bpf/splat"
-TRACE = "/sys/kernel/tracing/instances/splat842"
+OPT = "/opt/ambertheory-842"
+LIBEXEC = "/usr/local/libexec/ambertheory-842"
+ETC = "/etc/ambertheory-842"
+STATE = "/var/lib/ambertheory-842"
+PIN_BASE = "/sys/fs/bpf/ambertheory"
+TRACE = "/sys/kernel/tracing/instances/ambertheory842"
 HOST, PORT = "127.0.0.1", 50842
 A, X = f"{LIBEXEC}/a", f"{LIBEXEC}/x"
 LEASE_SECONDS = 20
@@ -107,10 +107,10 @@ def call(token, req, timeout=60):
         challenge = json.loads(first)
         sn = bytes.fromhex(challenge["serverNonce"])
         if not challenge.get("framesProven") or not hmac.compare_digest(
-                prove(key, b"splat-agent/3 daemon+frames", cn, sn), challenge.get("serverProof", "")):
+                prove(key, b"ambertheory-agent/3 daemon+frames", cn, sn), challenge.get("serverProof", "")):
             raise RuntimeError("daemon did not prove the token")
         body = json.dumps(dict(req, protocolVersion=3))
-        proof = prove(key, b"splat-agent/3 request", cn, sn, (0).to_bytes(8, "big") + body.encode())
+        proof = prove(key, b"ambertheory-agent/3 request", cn, sn, (0).to_bytes(8, "big") + body.encode())
         s.sendall((json.dumps({"type": "AUTHENTICATED", "proof": proof, "request": body}) + "\n").encode())
         s.settimeout(timeout)
         seq = 0
@@ -123,7 +123,7 @@ def call(token, req, timeout=60):
             line, _, buf = buf.partition(b"\n")
             wrapper = json.loads(line)
             inner = wrapper["frame"]
-            if not hmac.compare_digest(prove(key, b"splat-agent/3 frame", cn, sn, seq.to_bytes(8, "big") + inner.encode()),
+            if not hmac.compare_digest(prove(key, b"ambertheory-agent/3 frame", cn, sn, seq.to_bytes(8, "big") + inner.encode()),
                                        wrapper["proof"]):
                 raise RuntimeError(f"frame {seq} failed its proof")
             seq += 1
@@ -192,7 +192,7 @@ class DaemonTasks:
     tasks is either a thread (it never execs: added to the set) or a spawned process (it execs).
     """
     def __init__(self, trace):
-        starts = [int(m.group(2)) for m in EXEC.finditer(trace) if m.group(1) == f"{OPT}/splat-agent"]
+        starts = [int(m.group(2)) for m in EXEC.finditer(trace) if m.group(1) == f"{OPT}/ambertheory-agent"]
         if len(starts) != 1:
             raise RuntimeError(f"expected one exec of the daemon in the startup trace, found {len(starts)}")
         self.global_pid = starts[0]
@@ -245,7 +245,7 @@ def install(stage):
     for d, mode in ((OPT, 0o755), (LIBEXEC, 0o755), (ETC, 0o700), (f"{ETC}/approvals", 0o700), (STATE, 0o700)):
         os.makedirs(d, mode=mode)
         os.chmod(d, mode)
-    for name, dest in (("splat-agent", f"{OPT}/splat-agent"), ("gate.py", f"{OPT}/gate.py"), ("approval.py", f"{OPT}/approval.py"), ("a", A), ("x", X)):
+    for name, dest in (("ambertheory-agent", f"{OPT}/ambertheory-agent"), ("gate.py", f"{OPT}/gate.py"), ("approval.py", f"{OPT}/approval.py"), ("a", A), ("x", X)):
         shutil.copyfile(f"{stage}/{name}", dest)
         os.chmod(dest, 0o755)
     shutil.copyfile(f"{stage}/profile.json", f"{ETC}/profile.json")
@@ -261,7 +261,7 @@ def environment():
 
 def start_daemon(bundle):
     log = open(f"{bundle}/daemon.log", "w")
-    proc = subprocess.Popen([f"{OPT}/splat-agent", "--listen", f"{HOST}:{PORT}",
+    proc = subprocess.Popen([f"{OPT}/ambertheory-agent", "--listen", f"{HOST}:{PORT}",
                              "--auth-token-file", f"{ETC}/agent.token", "--outcome-key-file", f"{ETC}/outcome.key",
                              "--receipt-root", f"{STATE}/receipts", "--admission-gate", f"{OPT}/gate.py"],
                             stdout=log, stderr=subprocess.STDOUT, env={"RUST_LOG": "info", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"})
@@ -280,7 +280,7 @@ def start_daemon(bundle):
 def deployment_snapshot(bundle, when):
     progs = bpftool("prog", "show")
     links = bpftool("link", "show")
-    ours = [p for p in progs if p.get("name", "").startswith("splat_")]
+    ours = [p for p in progs if p.get("name", "").startswith("at_")]
     xlated = {}
     for p in ours:
         path = f"{bundle}/xlated-{when}-{p['name']}.bin"

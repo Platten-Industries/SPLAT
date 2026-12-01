@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Data.Sqlite;
-using Splat.AlertSidecar;
+using AmberTheory.AlertSidecar;
 
 if (args.Length == 1 && args[0] == "--self-test") return SelfTest.Run();
 if (args.Length == 3 && args[0] == "--self-test-witness-wire") return await WitnessWireChecks.RunAsync(args[1], args[2]);
@@ -17,7 +17,7 @@ if (FalconCommands.TryRun(args) is { } checkResult) return checkResult;
 if (FalcoAdapter.TryRun(args) is { } falcoResult) return falcoResult;
 if (args.Length is not (3 or 4))
 {
-    Console.Error.WriteLine("Usage: splat-alert-sidecar <admission-binding.json> <mailbox.sqlite> <https-certificate.pfx> [approved-falcon-profile.json]");
+    Console.Error.WriteLine("Usage: ambertheory-alert-sidecar <admission-binding.json> <mailbox.sqlite> <https-certificate.pfx> [approved-falcon-profile.json]");
     Console.Error.WriteLine("Proof: --verify-cancellation <expectation.json> <task.json>; --inspect-pilot-context <context.json>");
     Console.Error.WriteLine("Pilot: --run-falcon-pilot <plan.json> <binding.json> <profile.json> <event.json> <new-output-directory>");
     Console.Error.WriteLine("Offline: --check-falcon-pilot <plan.json> <binding.json> <profile.json> <event.json>");
@@ -30,15 +30,15 @@ try
     using var bindingDocument = StrictJson.Parse(ConfigurationFiles.Read(args[0]));
     var binding = bindingDocument.RootElement.Deserialize<Binding>(Binding.Json)
         ?? throw new InvalidDataException("Missing binding");
-    string callerToken = Credentials.Required("SPLAT_A2A_CALLER_TOKEN");
+    string callerToken = Credentials.Required("AMBERTHEORY_A2A_CALLER_TOKEN");
     using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
     if (binding.Falco is { } scope)
     {
         // Resolved once, before anything listens, so the mailbox, its fingerprint and every match
-        // use SPLAT's answer. A pin in the file that disagrees with it stops the sidecar here.
+        // use AmberTheory's answer. A pin in the file that disagrees with it stops the sidecar here.
         using var resolving = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         string lease = await new Control(client, binding, callerToken).LeaseCgroupAsync(resolving.Token);
-        if (scope.LeaseCgroup is { } pinned && pinned != lease) throw new InvalidDataException("Pinned lease cgroup differs from SPLAT's.");
+        if (scope.LeaseCgroup is { } pinned && pinned != lease) throw new InvalidDataException("Pinned lease cgroup differs from AmberTheory's.");
         binding = binding with { Falco = scope with { LeaseCgroup = lease } };
     }
     binding.Check(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -47,12 +47,12 @@ try
     if (binding.Falcon != null && falcon == null)
         throw new InvalidDataException("Falcon identity requires its pinned profile; normalized-mode downgrade refused.");
     var falco = binding.Falco != null ? new FalcoAdapter(binding) : null;
-    byte[] token = Convert.FromBase64String(Credentials.Required("SPLAT_ALERT_TOKEN"));
-    if (token.Length != 32) throw new InvalidDataException("SPLAT_ALERT_TOKEN must encode 32 random bytes.");
+    byte[] token = Convert.FromBase64String(Credentials.Required("AMBERTHEORY_ALERT_TOKEN"));
+    if (token.Length != 32) throw new InvalidDataException("AMBERTHEORY_ALERT_TOKEN must encode 32 random bytes.");
     byte[] authDigest = Credentials.Digest("Bearer " + Convert.ToBase64String(token));
     CryptographicOperations.ZeroMemory(token);
     using var certificate = X509CertificateLoader.LoadPkcs12FromFile(args[2],
-        Environment.GetEnvironmentVariable("SPLAT_ALERT_CERT_PASSWORD"),
+        Environment.GetEnvironmentVariable("AMBERTHEORY_ALERT_CERT_PASSWORD"),
         OperatingSystem.IsWindows() ? X509KeyStorageFlags.UserKeySet : X509KeyStorageFlags.EphemeralKeySet);
     if (!certificate.HasPrivateKey || certificate.NotAfter.ToUniversalTime() <= DateTime.UtcNow
         || certificate.NotBefore.ToUniversalTime() > DateTime.UtcNow) throw new InvalidDataException("Invalid HTTPS certificate");

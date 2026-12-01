@@ -35,7 +35,7 @@ kernel's program tag, which was the same across separate loads of the historical
 the translated-dump hashes it also keeps change per load, because the dump embeds map ids.
 
 A gate run is indeterminate, and refuses, when any program other than the daemon's own decides
-`bprm_check_security`. WSL distros share one kernel, so another distro's orphaned SPLAT pins are such
+`bprm_check_security`. WSL distros share one kernel, so another distro's orphaned AmberTheory pins are such
 a program.
 
 ## Variant B3N: the same check inside the daemon (implemented, not yet run under root)

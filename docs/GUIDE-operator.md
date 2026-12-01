@@ -4,7 +4,7 @@
 
 # Operator guide — what is going on, how to learn it, and the steps that are yours
 
-Two halves. The first is a reading and running order for understanding the Linux side of SPLAT
+Two halves. The first is a reading and running order for understanding the Linux side of AmberTheory
 as it stands today. The second is the short list of things only you can do, because they need
 root inside WSL, with the exact commands and what a good result looks like.
 
@@ -14,16 +14,16 @@ root inside WSL, with the exact commands and what a good result looks like.
 
 ### The pieces, in plain words
 
-SPLAT's Linux side is one program and one bridge.
+AmberTheory's Linux side is one program and one bridge.
 
-- **The guard** is `splat-agent`, a small Rust program that runs as root inside your WSL Ubuntu.
+- **The guard** is `ambertheory-agent`, a small Rust program that runs as root inside your WSL Ubuntu.
   When it starts it loads a tiny kernel program (`lease_lsm.bpf.c`, 261 lines of C) into the
   Linux kernel. That kernel program watches three moments: a program starting, a file being
   opened, and a network connection being made. For a process under a **lease**, each of those is
   allowed only if the lease says so; otherwise the kernel refuses it and writes one 40-byte note
   into a shared buffer saying what it refused. The guard reads those notes and passes them on.
 - **The bridge** is the C# code on the Windows side (`WslLeasedExecutor` and friends) that
-  `splat-mcp` uses. It connects to the guard over the loopback network, proves it holds the
+  `ambertheory-mcp` uses. It connects to the guard over the loopback network, proves it holds the
   shared secret, sends one request describing the lease and the command, and reads back the
   command's output, any kernel refusals, and the exit code.
 
@@ -70,9 +70,9 @@ Read these in this order; each one answers one question.
 | Read | The question it answers | About how long |
 | --- | --- | --- |
 | [The Field Guide](TUTORIAL.md), Parts 2, 7 and 9 | What is a lease, and what is real today | 15 minutes |
-| [ARCHITECTURE.md](ARCHITECTURE.md), "Who enforces what" and the continuum map | Which boundary is held by the kernel, which by SPLAT's own code, and why each layer is coupled or not | 20 minutes |
+| [ARCHITECTURE.md](ARCHITECTURE.md), "Who enforces what" and the continuum map | Which boundary is held by the kernel, which by AmberTheory's own code, and why each layer is coupled or not | 20 minutes |
 | [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md) | How the guard, the kernel program and the bridge fit, step by step | 30 minutes |
-| [SUPPORTED_POLICY.md](../native/splat-agent/SUPPORTED_POLICY.md) | What a lease enforces, what it refuses, and what it does not police | 15 minutes |
+| [SUPPORTED_POLICY.md](../native/ambertheory-agent/SUPPORTED_POLICY.md) | What a lease enforces, what it refuses, and what it does not police | 15 minutes |
 | [SCHEMA.md](SCHEMA.md) | The exact bytes and frames that cross each boundary, and what is not guaranteed | 20 minutes |
 | [RUNBOOK.md](RUNBOOK.md) | What a machine needs, and where the developer setup differs from a hardened one | 15 minutes |
 
@@ -80,12 +80,12 @@ Then the source, in the order the data flows. Each file is small enough to read 
 
 | File | Read it for |
 | --- | --- |
-| [`lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c) | The three hooks. Start at the bottom, `splat_socket_connect`, which is the clearest |
-| [`violation.rs`](../native/splat-agent/src/violation.rs) | How a 40-byte kernel note becomes text, and why the byte order comments exist |
-| [`lease.rs`](../native/splat-agent/src/lease.rs) | What a lease holds, and the tests that prove two leases stay apart |
-| [`cgroup.rs`](../native/splat-agent/src/cgroup.rs) | How a process is put in a box with a memory and CPU ceiling, and how the box is emptied |
-| [`auth.rs`](../native/splat-agent/src/auth.rs) | How the two sides prove they share the secret without sending it |
-| [`main.rs`](../native/splat-agent/src/main.rs) | Everything above, wired together. Read `handle_client` last |
+| [`lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c) | The three hooks. Start at the bottom, `at_socket_connect`, which is the clearest |
+| [`violation.rs`](../native/ambertheory-agent/src/violation.rs) | How a 40-byte kernel note becomes text, and why the byte order comments exist |
+| [`lease.rs`](../native/ambertheory-agent/src/lease.rs) | What a lease holds, and the tests that prove two leases stay apart |
+| [`cgroup.rs`](../native/ambertheory-agent/src/cgroup.rs) | How a process is put in a box with a memory and CPU ceiling, and how the box is emptied |
+| [`auth.rs`](../native/ambertheory-agent/src/auth.rs) | How the two sides prove they share the secret without sending it |
+| [`main.rs`](../native/ambertheory-agent/src/main.rs) | Everything above, wired together. Read `handle_client` last |
 | [`WslLeasedExecutor.cs`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs) | The Windows end of the same conversation |
 
 ### How to see it working, without root
@@ -93,7 +93,7 @@ Then the source, in the order the data flows. Each file is small enough to read 
 From a WSL terminal, the guard's own tests:
 
 ```bash
-cd /mnt/c/C_AGENT_BUILDER/native/splat-agent && cargo test
+cd /mnt/c/C_AGENT_BUILDER/native/ambertheory-agent && cargo test
 ```
 
 Expect `test result: ok. 65 passed` (the count on 2026-09-23; it grows with the guard). From PowerShell, the bridge's tests against a stand-in guard:
@@ -105,7 +105,7 @@ Expect `test result: ok. 65 passed` (the count on 2026-09-23; it grows with the 
 Expect every test passing. And the installed guard's own account of itself:
 
 ```powershell
-splat-mcp doctor
+ambertheory-mcp doctor
 ```
 
 The two lines that matter are `daemon token` and `enforcement`. Reachable is not enforcing; only
@@ -117,7 +117,7 @@ The two lines that matter are `daemon token` and `enforcement`. Reachable is not
 
 Two kinds of root exist here, and only one of them needs you.
 
-- `wsl -u root` runs a command as root in the guest **without a password**. `splat-mcp provision`
+- `wsl -u root` runs a command as root in the guest **without a password**. `ambertheory-mcp provision`
   and the bridge use it. Nothing in this part needs it from you.
 - `sudo` inside a WSL shell **prompts for your password**. An agent cannot type into that prompt.
   Everything below is here because of it.
@@ -144,7 +144,7 @@ needs looking at.
 Terminal one, inside WSL. This builds the guard and starts it with `sudo`, which prompts:
 
 ```bash
-cd /mnt/c/C_AGENT_BUILDER/native/splat-agent && bash run-daemon.sh
+cd /mnt/c/C_AGENT_BUILDER/native/ambertheory-agent && bash run-daemon.sh
 ```
 
 Leave it running. A good start prints `BPF-LSM programs attached successfully`,
@@ -155,7 +155,7 @@ guard; it is expected once and worth telling me about.
 Terminal two, inside WSL, while the first is running:
 
 ```bash
-cd /mnt/c/C_AGENT_BUILDER/native/splat-agent && bash probe-daemon.sh
+cd /mnt/c/C_AGENT_BUILDER/native/ambertheory-agent && bash probe-daemon.sh
 ```
 
 Expect a last line `evidence written: ... (verdict PASS)` and a rewritten
@@ -166,7 +166,7 @@ and `readOnlyFs makes workdir read-only`, with `host has /home and /mnt` as thei
 the same running guard:
 
 ```powershell
-C:\C_AGENT_BUILDER\native\splat-agent\probe-last-hop.ps1
+C:\C_AGENT_BUILDER\native\ambertheory-agent\probe-last-hop.ps1
 ```
 
 Expect the same `(verdict PASS)` line and a rewritten `evidence/last-hop-probe.json`. Stop the
@@ -193,19 +193,19 @@ police, and its log says `Stopping; ended 1 leased workload(s)`.
 
 ### Step 3 — Put the new guard into the installed service
 
-The service under systemd runs the copy that `splat-mcp provision` installed, not the one
-`run-daemon.sh` built. Rebuilding `splat-mcp.exe` embeds a fresh guard; that build needs the
+The service under systemd runs the copy that `ambertheory-mcp provision` installed, not the one
+`run-daemon.sh` built. Rebuilding `ambertheory-mcp.exe` embeds a fresh guard; that build needs the
 static libraries the packaging script asks for, so run the script and follow what it says:
 
 ```powershell
-C:\C_AGENT_BUILDER\packaging\publish-splat-mcp.ps1
+C:\C_AGENT_BUILDER\packaging\publish-ambertheory-mcp.ps1
 ```
 
 Then install and restart the service. No password: this uses `wsl -u root`. Give it the same
 endpoint list you give the server, so the guest holds a ceiling of its own:
 
 ```powershell
-splat-mcp provision --apply --egress 127.0.0.1:80
+ambertheory-mcp provision --apply --egress 127.0.0.1:80
 ```
 
 Expect `daemon binary ... replaces it and restarts the service`, a `lease ceiling` line naming
@@ -241,5 +241,5 @@ each, and in what order, is in
 ### What to send back
 
 The three verdict lines from step 1, the two `ps` results from step 2, and the last three lines
-of `splat-mcp provision --apply` from step 3. Failures are as useful as passes; paste the whole
+of `ambertheory-mcp provision --apply` from step 3. Failures are as useful as passes; paste the whole
 output either way.

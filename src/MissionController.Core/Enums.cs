@@ -82,7 +82,7 @@ public enum EgressScope
 {
     /// <summary>
     /// The destination is reached by the HOST's provider client for the AI synthesis leg, inside
-    /// SPLAT's own process. The sensor tool needs no network whatsoever, so it can be launched with
+    /// AmberTheory's own process. The sensor tool needs no network whatsoever, so it can be launched with
     /// no network capability and the denial is enforced by the kernel rather than declared in prose.
     /// </summary>
     ModelGateway = 0,

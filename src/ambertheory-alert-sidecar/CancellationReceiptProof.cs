@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // These expectations must come from the admission owner BEFORE delivery. Never build them
 // from the receipt being checked: a self-signed attacker receipt is internally consistent too.
@@ -130,7 +130,7 @@ internal static class CancellationReceiptProof
     private static Dictionary<string, string> Parse(string text)
     {
         string[] parts = text.Split('|');
-        if (parts.Length != 16 || parts[0] != "splat-lease-outcome/2")
+        if (parts.Length != 16 || parts[0] != "ambertheory-lease-outcome/2")
             throw new InvalidDataException("Expected complete native receipt v2.");
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string part in parts.Skip(1))

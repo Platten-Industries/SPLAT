@@ -14,7 +14,7 @@
     kernel-side change - and four of them landed unproven between 2026-09-20 and 2026-09-21.
 
     No password is needed. `wsl.exe -u root` runs a command as root in the guest without one, which
-    is how `splat-mcp provision` and the bridge already work; `sudo` inside run-daemon.sh is what
+    is how `ambertheory-mcp provision` and the bridge already work; `sudo` inside run-daemon.sh is what
     prompts, and this script does not use it. The run is still the operator's: the permission
     classifier refuses an agent every route to a root daemon, so this is for your own terminal.
 
@@ -43,8 +43,8 @@
     Where the fresh daemon binds and both probes dial. Loopback only, on purpose.
 
 .PARAMETER Egress
-    The operator egress policy the last-hop probe starts splat-mcp with. Keep 127.0.0.1:80 in it,
-    and if the guest holds a lease ceiling (/etc/splat/policy.json) keep 127.0.0.1:80 and
+    The operator egress policy the last-hop probe starts ambertheory-mcp with. Keep 127.0.0.1:80 in it,
+    and if the guest holds a lease ceiling (/etc/ambertheory/policy.json) keep 127.0.0.1:80 and
     127.0.0.1:53 in THAT, or the probes fail for a reason that has nothing to do with the kernel.
 
 .PARAMETER SkipBuild
@@ -66,7 +66,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$crate = Join-Path $root 'native\splat-agent'
+$crate = Join-Path $root 'native\ambertheory-agent'
 $evidenceDir = Join-Path $crate 'evidence'
 $bpfSource = Join-Path $crate 'src\bpf\lease_lsm.bpf.c'
 $startedUtc = (Get-Date).ToUniversalTime()
@@ -84,7 +84,7 @@ function Invoke-Guest([string] $script, [switch] $AsRoot) {
     # inside a native argument, so an inline script arrives in the guest cut wherever it quoted.
     # stderr is folded into stdout inside the guest, because 2>&1 on a native command here turns
     # ordinary progress output into terminating errors under ErrorActionPreference Stop.
-    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('splat-reprove-' + [guid]::NewGuid().ToString('N') + '.sh')
+    $file = Join-Path ([System.IO.Path]::GetTempPath()) ('ambertheory-reprove-' + [guid]::NewGuid().ToString('N') + '.sh')
     [System.IO.File]::WriteAllText($file, ("exec 2>&1`n" + $script).Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
     try {
         $guestFile = (& wsl.exe @wslBase -e wslpath -a $file | Out-String).Trim()
@@ -143,21 +143,21 @@ Write-Host "[1/8] the guest's state: the installed unit, the boot line, the leas
 # boot line (the program cannot attach, and the daemon exits), and a ceiling that does not admit
 # what the probes dial - which turned a healthy kernel into an INCOMPLETE on 2026-09-21.
 $state = Invoke-Guest -AsRoot @'
-echo "UNIT=$(systemctl is-active splat-agent 2>/dev/null)"
+echo "UNIT=$(systemctl is-active ambertheory-agent 2>/dev/null)"
 echo "CMDLINE=$(cat /proc/cmdline)"
 echo "POLICY_BEGIN"
-cat /etc/splat/policy.json 2>/dev/null
+cat /etc/ambertheory/policy.json 2>/dev/null
 echo
 echo "POLICY_END"
 '@
 $unitWasActive = ($state.Output -match '(?m)^UNIT=active\s*$')
-Write-Host ("   splat-agent.service: {0}" -f ([regex]::Match($state.Output, '(?m)^UNIT=(\S*)').Groups[1].Value))
+Write-Host ("   ambertheory-agent.service: {0}" -f ([regex]::Match($state.Output, '(?m)^UNIT=(\S*)').Groups[1].Value))
 
 # The same reading of the boot line that `doctor` and `provision` make: the lsm= list must name bpf.
 $cmdline = [regex]::Match($state.Output, '(?m)^CMDLINE=(.*)$').Groups[1].Value
 $lsmList = @($cmdline -split '\s+' | Where-Object { $_.StartsWith('lsm=') } | ForEach-Object { $_.Substring(4) -split ',' })
 if ($lsmList -notcontains 'bpf') {
-    Write-Error 'bpf is NOT on the guest kernel''s boot command line, so no BPF-LSM program can attach and the daemon would exit. `splat-mcp provision --apply` appends the lsm= stanza to .wslconfig; then `wsl --shutdown`, which is yours.'
+    Write-Error 'bpf is NOT on the guest kernel''s boot command line, so no BPF-LSM program can attach and the daemon would exit. `ambertheory-mcp provision --apply` appends the lsm= stanza to .wslconfig; then `wsl --shutdown`, which is yours.'
     exit 1
 }
 Write-Host '   boot line: bpf is on the lsm= list'
@@ -165,7 +165,7 @@ Write-Host '   boot line: bpf is on the lsm= list'
 $policyText = [regex]::Match($state.Output, '(?s)POLICY_BEGIN\r?\n(.*?)\r?\nPOLICY_END').Groups[1].Value.Trim()
 if ($policyText) {
     try { $policy = $policyText | ConvertFrom-Json }
-    catch { Write-Error "the guest's lease ceiling at /etc/splat/policy.json is not JSON this script can read: $($_.Exception.Message)"; exit 1 }
+    catch { Write-Error "the guest's lease ceiling at /etc/ambertheory/policy.json is not JSON this script can read: $($_.Exception.Message)"; exit 1 }
     # What the probes name: 127.0.0.1:80 for the connect checks, 127.0.0.1:53 for the datagram
     # check, and six executables. A ceiling that leaves one out refuses those leases before the
     # kernel sees them, and the run reads as a kernel failure.
@@ -180,8 +180,8 @@ if ($policyText) {
         if (-not ($prefixes | Where-Object { $exe.StartsWith($_) })) { $missing += $exe }
     }
     if ($missing.Count -gt 0) {
-        Write-Error ("the guest's lease ceiling at /etc/splat/policy.json does not admit what the probes use: {0}. " -f ($missing -join ', ') +
-            'Re-run `splat-mcp provision --apply --egress 127.0.0.1:80,127.0.0.1:53,<your endpoints>` so it does, or remove the ceiling for the length of this run.')
+        Write-Error ("the guest's lease ceiling at /etc/ambertheory/policy.json does not admit what the probes use: {0}. " -f ($missing -join ', ') +
+            'Re-run `ambertheory-mcp provision --apply --egress 127.0.0.1:80,127.0.0.1:53,<your endpoints>` so it does, or remove the ceiling for the length of this run.')
         exit 1
     }
     Write-Host '   lease ceiling: present, and it admits what the probes dial and run'
@@ -197,13 +197,13 @@ set -e
 cd '__CRATE__'
 export EXTRA_CFLAGS=-Wno-error CFLAGS=-Wno-error
 # Not /tmp, which any guest user can write to before the first build and so own what root runs.
-export CARGO_TARGET_DIR="$HOME/.cache/splat-agent-target"
+export CARGO_TARGET_DIR="$HOME/.cache/ambertheory-agent-target"
 # rustup puts cargo on PATH from .bashrc, which this shell never reads.
 CARGO="$(command -v cargo || echo "$HOME/.cargo/bin/cargo")"
 command -v python3 >/dev/null || { echo "python3 is required by probe-daemon.sh"; exit 8; }
 touch build.rs src/bpf/lease_lsm.bpf.c
 "$CARGO" build --release
-echo "BIN=$CARGO_TARGET_DIR/release/splat-agent"
+echo "BIN=$CARGO_TARGET_DIR/release/ambertheory-agent"
 '@).Replace('__CRATE__', $guestCrate)
     $tail = ($build.Output -split "`n" | Select-Object -Last 15) -join "`n"
     if ($build.ExitCode -ne 0) { Write-Host $tail; Write-Error "the daemon build failed (exit $($build.ExitCode))"; exit 1 }
@@ -212,21 +212,21 @@ echo "BIN=$CARGO_TARGET_DIR/release/splat-agent"
 }
 else {
     Write-Host "[2/8] build skipped; using the previous binary" -ForegroundColor Cyan
-    $bin = (Invoke-Guest 'echo "$HOME/.cache/splat-agent-target/release/splat-agent"').Output
+    $bin = (Invoke-Guest 'echo "$HOME/.cache/ambertheory-agent-target/release/ambertheory-agent"').Output
 }
 $binCheck = Invoke-Guest ("test -x '{0}' && echo OK" -f $bin)
 if ($binCheck.Output -ne 'OK') { Write-Error "no executable daemon at $bin in the guest"; exit 1 }
 Write-Host "   daemon : $bin"
 
 $daemon = $null
-$daemonLog = Join-Path ([System.IO.Path]::GetTempPath()) ('splat-reprove-daemon-' + [guid]::NewGuid().ToString('N') + '.log')
+$daemonLog = Join-Path ([System.IO.Path]::GetTempPath()) ('ambertheory-reprove-daemon-' + [guid]::NewGuid().ToString('N') + '.log')
 $daemonErr = "$daemonLog.err"
-# The daemon pins under /sys/fs/bpf/splat/<sha256 of lease_lsm.bpf.c> (pinning.rs, source_hash).
+# The daemon pins under /sys/fs/bpf/ambertheory/<sha256 of lease_lsm.bpf.c> (pinning.rs, source_hash).
 $treeHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $bpfSource).Hash.ToLowerInvariant()
 $retired = @()
 # Refuses while any lease cgroup is populated: pins that may still police a lease are never idle.
 $idleCheck = @'
-for events in /sys/fs/cgroup/splat_leases/mission_*/cgroup.events; do
+for events in /sys/fs/cgroup/ambertheory_leases/mission_*/cgroup.events; do
     [ -e "$events" ] || continue
     grep -qx 'populated 0' "$events" || { echo "BUSY=$events"; exit 3; }
 done
@@ -235,7 +235,7 @@ done
 try {
     Write-Host "[3/8] freeing $Listen" -ForegroundColor Cyan
     if ($unitWasActive) {
-        $stop = Invoke-Guest -AsRoot 'systemctl stop splat-agent; echo "RC=$?"'
+        $stop = Invoke-Guest -AsRoot 'systemctl stop ambertheory-agent; echo "RC=$?"'
         if ($stop.Output -notmatch 'RC=0') { Write-Host $stop.Output; Write-Error 'could not stop the installed unit'; exit 1 }
         Write-Host '   installed unit stopped for the length of this run'
     }
@@ -248,7 +248,7 @@ try {
     # With the unit stopped and no lease running, the installed program's pins are idle; retiring
     # them costs nothing, since the installed unit attaches and pins its program afresh on start.
     $retire = Invoke-Guest -AsRoot ($idleCheck + "`n" + @'
-base=/sys/fs/bpf/splat
+base=/sys/fs/bpf/ambertheory
 [ -d "$base" ] || exit 0
 for dir in "$base"/*; do
     [ -e "$dir" ] || continue
@@ -269,13 +269,13 @@ done
     # The lifecycle probe must own the only daemon. Starting the driver's instance first
     # holds agent.lock and prevents section 19 from ever exercising pinned enforcement.
     # bpffs is mounted by the installed unit's ExecStartPre, not by the guest. A guest the unit was
-    # never installed in - the shipped SPLAT Guest, imported fresh on 2026-10-23 - has none, and the
+    # never installed in - the shipped AmberTheory Guest, imported fresh on 2026-10-23 - has none, and the
     # daemon refuses to pin. The same idempotent line as the unit, so the run proves the daemon, not
     # whether some earlier service happened to leave a mount behind.
     $probe = Invoke-Guest -AsRoot (@'
 mountpoint -q /sys/fs/bpf || mount -t bpf bpffs /sys/fs/bpf
 cd '__CRATE__'
-SPLAT_PROBE_DAEMON='__BIN__' SPLAT_EVIDENCE_DIR='__EVIDENCE__' bash probe-daemon.sh '__LISTEN__'
+AMBERTHEORY_PROBE_DAEMON='__BIN__' AMBERTHEORY_EVIDENCE_DIR='__EVIDENCE__' bash probe-daemon.sh '__LISTEN__'
 '@).Replace('__CRATE__', $guestCrate).Replace('__BIN__', $bin).Replace('__EVIDENCE__', $guestEvidence).Replace('__LISTEN__', $Listen)
     $probe.Output -split "`n" | ForEach-Object { Write-Host "   $_" }
 
@@ -313,21 +313,21 @@ finally {
     # this run started, matched by its listen address: a daemon the operator has running by hand on
     # another port is not this script's to stop.
     if ($daemon) {
-        $null = Invoke-Guest -AsRoot ('pkill -TERM -f ' + "'splat-agent --listen $Listen'" + '; echo "RC=$?"')
+        $null = Invoke-Guest -AsRoot ('pkill -TERM -f ' + "'ambertheory-agent --listen $Listen'" + '; echo "RC=$?"')
         if (-not $daemon.HasExited -and -not $daemon.WaitForExit(10000)) { try { $daemon.Kill() } catch { } }
     }
     # Pins retired above belonged to the installed program, which will not start beside this
     # tree's. Retire this run's once idle, and the unit pins its own program as it did before.
     if ($retired.Count) {
         $back = Invoke-Guest -AsRoot ($idleCheck + "`n" + @'
-dir=/sys/fs/bpf/splat/__HASH__
+dir=/sys/fs/bpf/ambertheory/__HASH__
 if [ -d "$dir" ]; then rm -r -- "$dir" || exit 4; fi
 echo "CLEARED"
 '@).Replace('__HASH__', $treeHash)
         if ($back.Output -notmatch 'CLEARED') { Write-Host "   WARNING: this run's pins are still in place, so the installed unit may refuse to start: $($back.Output)" }
     }
     if ($unitWasActive) {
-        $start = Invoke-Guest -AsRoot 'systemctl start splat-agent; echo "RC=$?"'
+        $start = Invoke-Guest -AsRoot 'systemctl start ambertheory-agent; echo "RC=$?"'
         if ($start.Output -match 'RC=0') { Write-Host '   installed unit started again' }
         else { Write-Host "   WARNING: the installed unit did not start again: $($start.Output)" }
     }
@@ -367,7 +367,7 @@ if ($failures.Count -gt 0) {
 }
 
 Write-Host 'RE-PROOF PASS: both probes passed against the kernel program in the tree.' -ForegroundColor Green
-Write-Host '   Next: commit native/splat-agent/evidence/daemon-probe.json and last-hop-probe.json, restore the'
+Write-Host '   Next: commit native/ambertheory-agent/evidence/daemon-probe.json and last-hop-probe.json, restore the'
 Write-Host '   README''s "Enforcing, proven under root" and "Demonstrated end to end" wording, and run'
 Write-Host '   `dotnet test --filter DocumentationDriftTests`, which holds the README to these two files.'
 exit 0

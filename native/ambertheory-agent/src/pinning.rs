@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 
 use crate::lease_lsm::{LeaseLsmLinks, LeaseLsmSkel, LeaseLsmSkelBuilder};
 
-pub const PIN_BASE: &str = "/sys/fs/bpf/splat";
+pub const PIN_BASE: &str = "/sys/fs/bpf/ambertheory";
 
 pub fn source_hash() -> String {
     format!("{:x}", Sha256::digest(include_bytes!("bpf/lease_lsm.bpf.c")))
@@ -33,15 +33,15 @@ fn private_directory(path: &Path) -> Result<()> {
 }
 
 pub fn lock_instance() -> Result<File> {
-    private_directory(Path::new("/run/splat"))?;
+    private_directory(Path::new("/run/ambertheory"))?;
     let file = OpenOptions::new().read(true).write(true).create(true).truncate(false)
         .mode(0o600).custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
-        .open("/run/splat/agent.lock")?;
+        .open("/run/ambertheory/agent.lock")?;
     let md = file.metadata()?;
     ensure!(md.is_file() && md.uid() == 0 && md.mode() & 0o077 == 0, "untrusted daemon lock");
     // Serializes pin publication AND orphan cleanup; a second daemon must not kill live leases.
     if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        bail!("another splat-agent owns the kernel policy: {}", std::io::Error::last_os_error());
+        bail!("another ambertheory-agent owns the kernel policy: {}", std::io::Error::last_os_error());
     }
     Ok(file)
 }
@@ -127,7 +127,7 @@ fn select_directory(base: &Path, hash: &str) -> Result<(PathBuf, bool)> {
         // migration is an operator's decision, because it ends those workloads: --retire-stale-pins
         // drains them and then retires the pins (retire_stale).
         ensure!(entry.file_name() == hash,
-            "foreign or incomplete BPF pin set: {} (expected {hash}). `splat-agent --retire-stale-pins` ends every leased workload and retires it",
+            "foreign or incomplete BPF pin set: {} (expected {hash}). `ambertheory-agent --retire-stale-pins` ends every leased workload and retires it",
             entry.path().display());
     }
     Ok((path.clone(), path.try_exists()?))
@@ -172,23 +172,23 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
         // Never attach a second program when recovering pins. Check that each surviving hook
         // actually uses these very map IDs, not just maps with matching names and sizes.
         skel.links = LeaseLsmLinks {
-            splat_bprm_check: Some(reopen(&path, &skel.progs.splat_bprm_check)?),
-            splat_file_open: Some(reopen(&path, &skel.progs.splat_file_open)?),
-            splat_socket_connect: Some(reopen(&path, &skel.progs.splat_socket_connect)?),
-            splat_socket_sendmsg: Some(reopen(&path, &skel.progs.splat_socket_sendmsg)?),
-            splat_ptrace_access: Some(reopen(&path, &skel.progs.splat_ptrace_access)?),
-            splat_task_kill: Some(reopen(&path, &skel.progs.splat_task_kill)?),
-            splat_task_setsched: Some(reopen(&path, &skel.progs.splat_task_setsched)?),
-            splat_task_setnice: Some(reopen(&path, &skel.progs.splat_task_setnice)?),
-            splat_task_setioprio: Some(reopen(&path, &skel.progs.splat_task_setioprio)?),
-            splat_task_setrlimit: Some(reopen(&path, &skel.progs.splat_task_setrlimit)?),
-            splat_unix_connect: Some(reopen(&path, &skel.progs.splat_unix_connect)?),
-            splat_unix_send: Some(reopen(&path, &skel.progs.splat_unix_send)?),
-            splat_socket_create: Some(reopen(&path, &skel.progs.splat_socket_create)?),
-            splat_socket_bind: Some(reopen(&path, &skel.progs.splat_socket_bind)?),
-            splat_socket_listen: Some(reopen(&path, &skel.progs.splat_socket_listen)?),
-            splat_socket_accept: Some(reopen(&path, &skel.progs.splat_socket_accept)?),
-            splat_userns_create: Some(reopen(&path, &skel.progs.splat_userns_create)?),
+            at_bprm_check: Some(reopen(&path, &skel.progs.at_bprm_check)?),
+            at_file_open: Some(reopen(&path, &skel.progs.at_file_open)?),
+            at_socket_connect: Some(reopen(&path, &skel.progs.at_socket_connect)?),
+            at_socket_sendmsg: Some(reopen(&path, &skel.progs.at_socket_sendmsg)?),
+            at_ptrace_access: Some(reopen(&path, &skel.progs.at_ptrace_access)?),
+            at_task_kill: Some(reopen(&path, &skel.progs.at_task_kill)?),
+            at_task_setsched: Some(reopen(&path, &skel.progs.at_task_setsched)?),
+            at_task_setnice: Some(reopen(&path, &skel.progs.at_task_setnice)?),
+            at_task_setioprio: Some(reopen(&path, &skel.progs.at_task_setioprio)?),
+            at_task_setrlimit: Some(reopen(&path, &skel.progs.at_task_setrlimit)?),
+            at_unix_connect: Some(reopen(&path, &skel.progs.at_unix_connect)?),
+            at_unix_send: Some(reopen(&path, &skel.progs.at_unix_send)?),
+            at_socket_create: Some(reopen(&path, &skel.progs.at_socket_create)?),
+            at_socket_bind: Some(reopen(&path, &skel.progs.at_socket_bind)?),
+            at_socket_listen: Some(reopen(&path, &skel.progs.at_socket_listen)?),
+            at_socket_accept: Some(reopen(&path, &skel.progs.at_socket_accept)?),
+            at_userns_create: Some(reopen(&path, &skel.progs.at_userns_create)?),
         };
     } else {
         let staging = base.join(format!("pending_{hash}"));
@@ -198,23 +198,23 @@ pub fn load<'obj>(object: &'obj mut MaybeUninit<libbpf_rs::OpenObject>) -> Resul
             map.pin(staging.join(format!("map_{}", map.name().to_string_lossy())))?;
         }
         for (name, link) in [
-            ("splat_bprm_check", &mut skel.links.splat_bprm_check),
-            ("splat_file_open", &mut skel.links.splat_file_open),
-            ("splat_socket_connect", &mut skel.links.splat_socket_connect),
-            ("splat_socket_sendmsg", &mut skel.links.splat_socket_sendmsg),
-            ("splat_ptrace_access", &mut skel.links.splat_ptrace_access),
-            ("splat_task_kill", &mut skel.links.splat_task_kill),
-            ("splat_task_setsched", &mut skel.links.splat_task_setsched),
-            ("splat_task_setnice", &mut skel.links.splat_task_setnice),
-            ("splat_task_setioprio", &mut skel.links.splat_task_setioprio),
-            ("splat_task_setrlimit", &mut skel.links.splat_task_setrlimit),
-            ("splat_unix_connect", &mut skel.links.splat_unix_connect),
-            ("splat_unix_send", &mut skel.links.splat_unix_send),
-            ("splat_socket_create", &mut skel.links.splat_socket_create),
-            ("splat_socket_bind", &mut skel.links.splat_socket_bind),
-            ("splat_socket_listen", &mut skel.links.splat_socket_listen),
-            ("splat_socket_accept", &mut skel.links.splat_socket_accept),
-            ("splat_userns_create", &mut skel.links.splat_userns_create),
+            ("at_bprm_check", &mut skel.links.at_bprm_check),
+            ("at_file_open", &mut skel.links.at_file_open),
+            ("at_socket_connect", &mut skel.links.at_socket_connect),
+            ("at_socket_sendmsg", &mut skel.links.at_socket_sendmsg),
+            ("at_ptrace_access", &mut skel.links.at_ptrace_access),
+            ("at_task_kill", &mut skel.links.at_task_kill),
+            ("at_task_setsched", &mut skel.links.at_task_setsched),
+            ("at_task_setnice", &mut skel.links.at_task_setnice),
+            ("at_task_setioprio", &mut skel.links.at_task_setioprio),
+            ("at_task_setrlimit", &mut skel.links.at_task_setrlimit),
+            ("at_unix_connect", &mut skel.links.at_unix_connect),
+            ("at_unix_send", &mut skel.links.at_unix_send),
+            ("at_socket_create", &mut skel.links.at_socket_create),
+            ("at_socket_bind", &mut skel.links.at_socket_bind),
+            ("at_socket_listen", &mut skel.links.at_socket_listen),
+            ("at_socket_accept", &mut skel.links.at_socket_accept),
+            ("at_userns_create", &mut skel.links.at_userns_create),
         ] {
             link.as_mut().context("missing attached LSM link")?.pin(staging.join(format!("link_{name}")))?;
         }
@@ -305,7 +305,7 @@ mod tests {
     /// K13. The first step is the control: when the leases will not drain, nothing is retired.
     #[test]
     fn stale_sets_are_retired_only_after_the_drain_and_a_reusable_set_is_left_alone() {
-        let base = std::env::temp_dir().join(format!("splat_retire_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory_retire_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let hash = "a".repeat(64);
         let expected: BTreeSet<String> = ["map_m", "link_l"].map(String::from).into();
@@ -345,7 +345,7 @@ mod tests {
     /// attached to a map that was let go first.
     #[test]
     fn every_link_is_unpinned_before_any_map() {
-        let base = std::env::temp_dir().join(format!("splat_retire_order_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory_retire_order_{}", std::process::id()));
         let _ = fs::remove_dir_all(&base);
         let old = pin_set(&base, &"0".repeat(64), &["map_a", "link_a", "link_b"]);
         // A directory where a pin should be cannot be unlinked as one.
@@ -359,7 +359,7 @@ mod tests {
 
     #[test]
     fn foreign_and_partial_sets_never_fall_back_to_fresh_maps() {
-        let base = std::env::temp_dir().join(format!("splat_pins_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory_pins_{}", std::process::id()));
         fs::create_dir(&base).unwrap();
         let hash = source_hash();
         assert_eq!(hash.len(), 64);

@@ -3,21 +3,21 @@ using System.Text.Json;
 using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
 
 /// <summary>
-/// What a stranger's MCP client meets before any tool runs: splat-mcp's command line, and the first
+/// What a stranger's MCP client meets before any tool runs: ambertheory-mcp's command line, and the first
 /// bytes it writes. A bad invocation must cost nothing and say why, a good one must reach the guard
 /// with the directory it named, and the first byte on stdout must be the JSON itself.
 /// </summary>
-public sealed class SplatMcpCommandLineTests : IDisposable
+public sealed class AmberTheoryMcpCommandLineTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "splat-mcp-cli-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ambertheory-mcp-cli-" + Guid.NewGuid().ToString("N"));
 
-    public SplatMcpCommandLineTests() => Directory.CreateDirectory(_root);
+    public AmberTheoryMcpCommandLineTests() => Directory.CreateDirectory(_root);
 
     public void Dispose()
     {

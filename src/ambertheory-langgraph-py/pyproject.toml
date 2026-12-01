@@ -3,9 +3,9 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "splat-langgraph"
+name = "ambertheory-langgraph"
 version = "0.1.0"
-description = "LangGraph/LangChain tools that execute inside SPLAT's kernel-contained substrate over MCP, inheriting Win32 job objects, WSL2 eBPF-LSM leases, DLP sanitization, and the SHA-256 chained audit ledger."
+description = "LangGraph/LangChain tools that execute inside AmberTheory's kernel-contained substrate over MCP, inheriting Win32 job objects, WSL2 eBPF-LSM leases, DLP sanitization, and the SHA-256 chained audit ledger."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
@@ -19,4 +19,4 @@ dependencies = [
 langgraph = ["langgraph>=0.2.0"]
 
 [tool.setuptools.packages.find]
-include = ["splat_langgraph*"]
+include = ["ambertheory_langgraph*"]

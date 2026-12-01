@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // Vendor schema selection is explicit. A renamed field or schema change must not silently switch
 // identity semantics. JSON pointers address exact keys, including flattened keys containing dots.

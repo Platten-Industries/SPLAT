@@ -69,11 +69,11 @@ public static class AgentManifestCompiler
         }
         catch (JsonException ex)
         {
-            throw new InvalidOperationException($"Invalid SPLAT agent manifest: {ex.Message}", ex);
+            throw new InvalidOperationException($"Invalid AmberTheory agent manifest: {ex.Message}", ex);
         }
 
         if (manifest.SchemaVersion != 1)
-            throw new InvalidOperationException("Only SPLAT agent manifest schemaVersion 1 is supported.");
+            throw new InvalidOperationException("Only AmberTheory agent manifest schemaVersion 1 is supported.");
         if (manifest.AgentId is null || !Regex.IsMatch(manifest.AgentId, "\\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\z")
             || manifest.AgentId.Length > 48)
             throw new InvalidOperationException("agentId must start with a lowercase letter and use at most 48 lowercase letters, digits or single hyphens.");

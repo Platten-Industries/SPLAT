@@ -8,7 +8,7 @@ using System.Xml.Linq;
 namespace MissionController.Tests;
 
 /// <summary>
-/// Turns <c>docs/SPLAT-Field-Guide.html</c> into <c>docs/TUTORIAL.md</c>.
+/// Turns <c>docs/AmberTheory-Field-Guide.html</c> into <c>docs/TUTORIAL.md</c>.
 ///
 /// The two were hand-synced for a month, which is exactly as reliable as it sounds: they once
 /// advertised 297, 342 and 340 automated tests while the branch they described ran 192, and the
@@ -32,9 +32,9 @@ internal static class FieldGuideMarkdown
         var body = XElement.Parse(ExtractBody(html), LoadOptions.PreserveWhitespace);
 
         var markdown = new StringBuilder();
-        markdown.Append("<!-- DERIVED FILE - do not edit. Generated from docs/SPLAT-Field-Guide.html,\n");
+        markdown.Append("<!-- DERIVED FILE - do not edit. Generated from docs/AmberTheory-Field-Guide.html,\n");
         markdown.Append("     which is the source of truth and the page published to readers. To change this file,\n");
-        markdown.Append("     edit that one and run:  SPLAT_SYNC_TUTORIAL=1 dotnet test --filter TheTutorial_IsTheFieldGuideAsMarkdown -->\n\n");
+        markdown.Append("     edit that one and run:  AMBERTHEORY_SYNC_TUTORIAL=1 dotnet test --filter TheTutorial_IsTheFieldGuideAsMarkdown -->\n\n");
 
         foreach (XElement child in body.Elements())
         {
@@ -67,7 +67,7 @@ internal static class FieldGuideMarkdown
         if (start < 0 || end <= start)
         {
             throw new InvalidOperationException(
-                "docs/SPLAT-Field-Guide.html no longer opens with " + BodyOpen + " and close with </div>, " +
+                "docs/AmberTheory-Field-Guide.html no longer opens with " + BodyOpen + " and close with </div>, " +
                 "which is how both this converter and packaging/build-field-guide-artifact.ps1 find the body.");
         }
 

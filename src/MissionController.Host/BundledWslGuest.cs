@@ -37,7 +37,7 @@ public sealed class BundledWslGuest
         _linuxDirectory = Path.GetFullPath(linuxDirectory);
         string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(dataRoot));
         StateDirectory = Path.Combine(root, "lite-guest");
-        Distribution = "SPLAT-Lite-" + Convert.ToHexString(SHA256.HashData(
+        Distribution = "AmberTheory-Lite-" + Convert.ToHexString(SHA256.HashData(
             Encoding.UTF8.GetBytes(root.ToUpperInvariant())))[..12].ToLowerInvariant();
         _run = run ?? RunProcessAsync;
         var token = new WslAgentToken(ReadTokenAsync);
@@ -68,7 +68,7 @@ public sealed class BundledWslGuest
             throw new IOException($"Refusing to adopt {Distribution}: its name or storage already exists without an ownership receipt.");
         using FileStream archive = OpenArchive();
         ImportPlan plan = await ValidateArchiveAsync(archive, ct);
-        output.WriteLine("SPLAT Lite import plan - nothing is changed");
+        output.WriteLine("AmberTheory Lite import plan - nothing is changed");
         output.WriteLine($"Import {Archive}");
         output.WriteLine($"SHA-256: {plan.Sha256} ({plan.Bytes} bytes)");
         output.WriteLine($"Register WSL2 guest {Distribution} at {StorageDirectory}.");
@@ -98,8 +98,8 @@ public sealed class BundledWslGuest
         await RequireSuccessAsync(new[] { "--import", Distribution, StorageDirectory, Archive, "--version", "2" }, ct);
         // Only the newly imported guest gets this initializer. No shell text contains an external value;
         // the sole substitution is the generated 32-character hex identity.
-        string initialize = "set -eu; umask 077; mkdir -p /etc/splat; " +
-            $"printf '%s\\n' '{receipt.Identity}' > /etc/splat/guest.id; " +
+        string initialize = "set -eu; umask 077; mkdir -p /etc/ambertheory; " +
+            $"printf '%s\\n' '{receipt.Identity}' > /etc/ambertheory/guest.id; " +
             "printf '[boot]\\nsystemd=true\\n[automount]\\noptions=\"metadata,umask=077\"\\n' > /etc/wsl.conf";
         await RequireSuccessAsync(new[] { "-d", Distribution, "-u", "root", "-e", "/bin/sh", "-c", initialize }, ct);
         await RequireSuccessAsync(new[] { "--terminate", Distribution }, ct);
@@ -152,7 +152,7 @@ public sealed class BundledWslGuest
     internal async Task RequireOwnedAsync(CancellationToken ct)
     {
         Receipt receipt = ReadReceipt();
-        string identity = await RequireSuccessAsync(new[] { "-d", Distribution, "-u", "root", "-e", "/bin/cat", "/etc/splat/guest.id" }, ct);
+        string identity = await RequireSuccessAsync(new[] { "-d", Distribution, "-u", "root", "-e", "/bin/cat", "/etc/ambertheory/guest.id" }, ct);
         if (identity.Trim() != receipt.Identity)
             throw new IOException($"The ownership marker of {Distribution} does not match its receipt. Nothing will be changed.");
     }
@@ -171,14 +171,14 @@ public sealed class BundledWslGuest
     }
 
     private async Task<int> StartDaemonAsync(CancellationToken ct) =>
-        (await RunAsync(new[] { "-u", "root", "-e", "/bin/systemctl", "start", "splat-agent" }, ct)).ExitCode;
+        (await RunAsync(new[] { "-u", "root", "-e", "/bin/systemctl", "start", "ambertheory-agent" }, ct)).ExitCode;
 
     private IDisposable HoldAwake()
     {
         Receipt receipt = ReadReceipt();
         // The shell checks ownership before holding stdin open. No default-distro idle session.
         var start = StartInfo(new[] { "-d", Distribution, "-u", "root", "-e", "/bin/sh", "-c",
-            $"test \"$(cat /etc/splat/guest.id)\" = '{receipt.Identity}' && exec /bin/cat" });
+            $"test \"$(cat /etc/ambertheory/guest.id)\" = '{receipt.Identity}' && exec /bin/cat" });
         Process process = Process.Start(start) ?? throw new IOException("The Lite guest keep-alive did not start.");
         _ = process.StandardOutput.ReadToEndAsync();
         _ = process.StandardError.ReadToEndAsync();

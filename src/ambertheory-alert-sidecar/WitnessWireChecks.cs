@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal static class WitnessWireChecks
 {

@@ -10,29 +10,29 @@ public sealed record LegalDocumentSection(
     string Key, string Uri, string ShortTitle, string Title, string Summary, string FullText);
 
 /// <summary>Community license and informational notices. Existing resource keys remain stable.</summary>
-public static class SplatLegalTerms
+public static class AmberTheoryLegalTerms
 {
     public const string OwnerEntity = "PLATTEN INDUSTRIES LLC";
     public const string ContactEmail = "plattenindustries@gmail.com";
     public const string ShortNotice =
-        "SPLAT is licensed under the MIT License or the Apache License 2.0, at your option. Commercial use is permitted. " +
+        "AmberTheory is licensed under the MIT License or the Apache License 2.0, at your option. Commercial use is permitted. " +
         "Running it does not require accepting any EULA. " +
         "See the license texts for the full terms, including the warranty disclaimer. " +
         "Support and the Corporate edition are separate agreements; third-party licenses remain applicable.";
 
-    public const string EulaTitle = "SPLAT License (MIT OR Apache-2.0)";
+    public const string EulaTitle = "AmberTheory License (MIT OR Apache-2.0)";
     public const string LimitedLiabilityTitle = "Warranty and Liability Notice";
     public const string TermsOfUseTitle = "Operating Guidance and License Scope";
-    public const string PrivacyPolicyTitle = "SPLAT Privacy Policy (Local-First Zero-Telemetry Security Software)";
+    public const string PrivacyPolicyTitle = "AmberTheory Privacy Policy (Local-First Zero-Telemetry Security Software)";
 
-    public static string LicenseText { get; } = ReadLicense("Splat.Licenses.MIT.txt") +
-        Environment.NewLine + Environment.NewLine + ReadLicense("Splat.Licenses.Apache-2.0.txt");
+    public static string LicenseText { get; } = ReadLicense("AmberTheory.Licenses.MIT.txt") +
+        Environment.NewLine + Environment.NewLine + ReadLicense("AmberTheory.Licenses.Apache-2.0.txt");
 
     // Keep the historical property name and resource URI for callers; this is not a second EULA.
     public static string EulaText { get; } = """
-        SPLAT LICENSE NOTICE
+        AMBERTHEORY LICENSE NOTICE
 
-        SPLAT is licensed under the MIT License or the Apache License 2.0, at your option. Both
+        AmberTheory is licensed under the MIT License or the Apache License 2.0, at your option. Both
         complete licenses follow and control over this explanatory notice. Commercial use is
         permitted. Running a copy does not require accepting any EULA. Keep the copyright and
         license notices when you share it; under Apache-2.0, keep the NOTICE file as well.
@@ -83,44 +83,44 @@ public static class SplatLegalTerms
         and privacy policies. The operator selects those services and manages their charges and
         credentials. Review sensitive output before sharing logs or bundles.
 
-        Independent mission outputs are not claimed by Platten Industries merely because SPLAT
+        Independent mission outputs are not claimed by Platten Industries merely because AmberTheory
         generated them. Included third-party material retains its own rights. Trade names and marks
         remain separate from copyright permissions; neither license grants trademark permission.
         """;
 
     private static string ReadLicense(string resource)
     {
-        using var stream = typeof(SplatLegalTerms).Assembly.GetManifestResourceStream(resource)
+        using var stream = typeof(AmberTheoryLegalTerms).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException($"The license resource {resource} is missing.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }
 
     public const string PrivacyPolicyText = """
-        SPLAT — PRIVACY POLICY
+        AMBERTHEORY — PRIVACY POLICY
         Owner and Publisher: PLATTEN INDUSTRIES LLC (LaFayette, Georgia, United States)
 
-        SUMMARY: SPLAT IS LOCAL-FIRST SECURITY SOFTWARE. PLATTEN INDUSTRIES LLC COLLECTS ZERO TELEMETRY, OPERATES NO CLOUD COLLECTION SERVERS FOR SPLAT, AND NEVER RECEIVES YOUR PROMPTS, API KEYS, AUDIT LEDGERS, OR HOST DATA.
+        SUMMARY: AMBERTHEORY IS LOCAL-FIRST SECURITY SOFTWARE. PLATTEN INDUSTRIES LLC COLLECTS ZERO TELEMETRY, OPERATES NO CLOUD COLLECTION SERVERS FOR AMBERTHEORY, AND NEVER RECEIVES YOUR PROMPTS, API KEYS, AUDIT LEDGERS, OR HOST DATA.
 
         1. Zero Telemetry and No "Phone-Home"
-        SPLAT (MissionController.UI, splat-mcp, splat-agent, splat-canary, and splat-bench) contains:
+        AmberTheory (MissionController.UI, ambertheory-mcp, ambertheory-agent, splat-canary, and ambertheory-bench) contains:
         * No usage analytics, tracking beacons, or telemetry callbacks to PLATTEN INDUSTRIES LLC;
         * No automatic crash reporting to PLATTEN INDUSTRIES LLC;
         * No cloud license-check or seat-count servers; and
         * No cloud embedding calls (semantic incident memory computes 128-dimensional embeddings entirely in-process).
-        PLATTEN INDUSTRIES LLC receives zero bytes of network traffic from your SPLAT installation.
+        PLATTEN INDUSTRIES LLC receives zero bytes of network traffic from your AmberTheory installation.
 
         2. Local Data Storage on Your Host
-        All operational data generated by SPLAT is stored strictly on your local machine under your administrative control:
-        * Chained Audit Ledger (`SqliteChainedAuditLedger`): Stored locally in WAL-mode SQLite under `%LOCALAPPDATA%\SPLAT` (or `SPLAT_DB_PATH`).
+        All operational data generated by AmberTheory is stored strictly on your local machine under your administrative control:
+        * Chained Audit Ledger (`SqliteChainedAuditLedger`): Stored locally in WAL-mode SQLite under `%LOCALAPPDATA%\AmberTheory` (or `AMBERTHEORY_DB_PATH`).
         * Local Semantic Memory (`SqliteSemanticMemoryIndex`): Stored locally in SQLite using in-process vector embeddings.
         * Credential Vault (`DpapiCredentialVault`): Encrypts your AI provider API keys and tokens at rest on disk using Windows DPAPI (`CurrentUser` scope with application entropy).
-        * WSL2 Guest Secrets (`splat-agent`): Root-owned (`0600`) authentication token, lease ceiling (`/etc/splat/policy.json`), and guest outcome signing key (`/etc/splat/outcome.key`) inside your local WSL2 distribution.
-        * MCP Workspace & Crash Logs: Confined to `%LOCALAPPDATA%\SPLAT\mcp-workspace` (or `--workspace <dir>`) and `%LOCALAPPDATA%\SPLAT\crash.log`.
+        * WSL2 Guest Secrets (`ambertheory-agent`): Root-owned (`0600`) authentication token, lease ceiling (`/etc/ambertheory/policy.json`), and guest outcome signing key (`/etc/ambertheory/outcome.key`) inside your local WSL2 distribution.
+        * MCP Workspace & Crash Logs: Confined to `%LOCALAPPDATA%\AmberTheory\mcp-workspace` (or `--workspace <dir>`) and `%LOCALAPPDATA%\AmberTheory\crash.log`.
         * Exported Run Records (`ComplianceArchiveExporter`): Written only to local paths you explicitly specify.
 
         3. Sensitive Process and Host Information
-        Because SPLAT executes system diagnostics and process containment, local ledger rows and run records may capture live OS state, including usernames, Windows SIDs, process command lines, file paths, registry paths, and network socket tables. You are the sole custodian and data controller of these local files. Clear any confidential secrets before sharing exported bundles or bug reports.
+        Because AmberTheory executes system diagnostics and process containment, local ledger rows and run records may capture live OS state, including usernames, Windows SIDs, process command lines, file paths, registry paths, and network socket tables. You are the sole custodian and data controller of these local files. Clear any confidential secrets before sharing exported bundles or bug reports.
 
         4. Operator-Configured External Egress
         Data leaves your host ONLY when you explicitly configure and invoke an external destination:
@@ -129,7 +129,7 @@ public static class SplatLegalTerms
         (c) Network-Permitted Leases: Connect only to destinations permitted by the template or `--egress` policy.
 
         5. Data Retention and Cryptographic Erasure
-        You may delete your local SQLite databases, DPAPI vault secrets, or logs at any time. In addition, `SqliteChainedAuditLedger` commits each chain hash to a salted digest of the payload rather than raw plaintext, enabling you (`splat-mcp retain --apply`) to purge historical payload plaintext while preserving hash-chain and Merkle-root verifiability.
+        You may delete your local SQLite databases, DPAPI vault secrets, or logs at any time. In addition, `SqliteChainedAuditLedger` commits each chain hash to a salted digest of the payload rather than raw plaintext, enabling you (`ambertheory-mcp retain --apply`) to purge historical payload plaintext while preserving hash-chain and Merkle-root verifiability.
 
         6. Direct Contact
         If you email PLATTEN INDUSTRIES LLC at plattenindustries@gmail.com (for support, the Corporate edition, or security reporting), we use your contact details solely to reply and maintain project records, and never sell or rent them to third parties.
@@ -139,28 +139,28 @@ public static class SplatLegalTerms
     {
         new LegalDocumentSection(
             Key: "eula",
-            Uri: "splat://legal/eula",
+            Uri: "ambertheory://legal/eula",
             ShortTitle: "License",
             Title: EulaTitle,
             Summary: "License notice and the complete, unchanged MIT and Apache-2.0 texts.",
             FullText: EulaText),
         new LegalDocumentSection(
             Key: "liability",
-            Uri: "splat://legal/limited-liability",
+            Uri: "ambertheory://legal/limited-liability",
             ShortTitle: "Warranty Notice",
             Title: LimitedLiabilityTitle,
             Summary: "The licenses' warranty disclaimer and liability limit; separately executed agreements remain separate.",
             FullText: LimitedLiabilityText),
         new LegalDocumentSection(
             Key: "terms",
-            Uri: "splat://legal/terms-of-use",
+            Uri: "ambertheory://legal/terms-of-use",
             ShortTitle: "Operating Guidance",
             Title: TermsOfUseTitle,
             Summary: "Operating guidance, configured external services and output rights; no additional Community license conditions.",
             FullText: TermsOfUseText),
         new LegalDocumentSection(
             Key: "privacy",
-            Uri: "splat://legal/privacy-policy",
+            Uri: "ambertheory://legal/privacy-policy",
             ShortTitle: "Privacy Policy",
             Title: PrivacyPolicyTitle,
             Summary: "100% local-first security software posture: zero phone-home telemetry, local SQLite/DPAPI storage, and salted-digest erasure.",
@@ -177,10 +177,10 @@ public static class SplatLegalTerms
         string normalized = selector.Trim().ToLowerInvariant();
         return normalized switch
         {
-            "eula" or "license" or "splat://legal/eula" => AllDocuments[0],
-            "liability" or "limited-liability" or "limited_liability" or "splat://legal/limited-liability" => AllDocuments[1],
-            "terms" or "terms-of-use" or "terms_of_use" or "tou" or "splat://legal/terms-of-use" => AllDocuments[2],
-            "privacy" or "privacy-policy" or "privacy_policy" or "splat://legal/privacy-policy" => AllDocuments[3],
+            "eula" or "license" or "ambertheory://legal/eula" => AllDocuments[0],
+            "liability" or "limited-liability" or "limited_liability" or "ambertheory://legal/limited-liability" => AllDocuments[1],
+            "terms" or "terms-of-use" or "terms_of_use" or "tou" or "ambertheory://legal/terms-of-use" => AllDocuments[2],
+            "privacy" or "privacy-policy" or "privacy_policy" or "ambertheory://legal/privacy-policy" => AllDocuments[3],
             _ => AllDocuments.FirstOrDefault(d =>
                 string.Equals(d.Key, normalized, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(d.Uri, normalized, StringComparison.OrdinalIgnoreCase))
@@ -191,7 +191,7 @@ public static class SplatLegalTerms
     {
         var sb = new StringBuilder();
         sb.AppendLine("================================================================================");
-        sb.AppendLine("SPLAT — LEGAL AGREEMENTS & POLICIES (PLATTEN INDUSTRIES LLC)");
+        sb.AppendLine("AMBERTHEORY — LEGAL AGREEMENTS & POLICIES (PLATTEN INDUSTRIES LLC)");
         sb.AppendLine("================================================================================");
         sb.AppendLine(ShortNotice);
         sb.AppendLine();

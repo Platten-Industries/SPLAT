@@ -2,7 +2,7 @@ using System.Text.Json;
 using MissionController.Core.Interfaces;
 using MissionController.Host;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public partial class McpServerHandler
 {

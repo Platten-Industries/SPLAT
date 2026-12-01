@@ -32,7 +32,7 @@ namespace MissionController.Tests;
 /// </summary>
 public class RunRecordLedgerAgreementTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"splat-agree-{Guid.NewGuid():N}");
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"ambertheory-agree-{Guid.NewGuid():N}");
     private readonly List<string> _dbs = new();
 
     public RunRecordLedgerAgreementTests() => Directory.CreateDirectory(_dir);

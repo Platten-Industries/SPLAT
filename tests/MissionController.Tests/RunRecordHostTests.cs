@@ -13,7 +13,7 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Compliance;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -24,7 +24,7 @@ namespace MissionController.Tests;
 /// </summary>
 public sealed class RunRecordHostTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "splat-run-record-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "ambertheory-run-record-" + Guid.NewGuid().ToString("N"));
 
     public RunRecordHostTests() => Directory.CreateDirectory(_dir);
 
@@ -187,9 +187,9 @@ public sealed class RunRecordHostTests : IDisposable
         var (handler, ledger, missionId) = await ServerWithOneMissionAsync();
         string outside = Path.Combine(_dir, "outside");
 
-        foreach (string elsewhere in new[] { outside, @"..\outside", @"\\127.0.0.1\splat-no-such-share\out", @"\\?\" + outside })
+        foreach (string elsewhere in new[] { outside, @"..\outside", @"\\127.0.0.1\ambertheory-no-such-share\out", @"\\?\" + outside })
         {
-            Assert.Contains("[SPLAT POLICY]", await CallAsync(handler, "export_run_record", new { missionId, outputDirectory = elsewhere }));
+            Assert.Contains("[AMBERTHEORY POLICY]", await CallAsync(handler, "export_run_record", new { missionId, outputDirectory = elsewhere }));
         }
 
         Assert.False(Directory.Exists(outside), "a refused export created the directory it was refused");
@@ -213,7 +213,7 @@ public sealed class RunRecordHostTests : IDisposable
         File.Copy(copy, Path.Combine(outside, "there.zip"));
         string there = TextOf(await CallAsync(handler, "verify_run_record", new { bundlePath = Path.Combine(outside, "there.zip") }));
         string absent = TextOf(await CallAsync(handler, "verify_run_record", new { bundlePath = Path.Combine(outside, "absent.zip") }));
-        Assert.StartsWith("[SPLAT POLICY]", there);
+        Assert.StartsWith("[AMBERTHEORY POLICY]", there);
         Assert.Equal(there.Replace("there.zip", "absent.zip"), absent);
 
         var refusals = (await ledger.GetAuditLogsAsync(null, 100)).Where(e => e.Action == "REFUSED_RUN_RECORD_PATH_OUT_OF_BOUNDS").ToList();

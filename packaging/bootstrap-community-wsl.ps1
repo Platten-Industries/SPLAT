@@ -3,7 +3,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][ValidatePattern('^SPLAT-[A-Za-z0-9][A-Za-z0-9._-]{0,55}$')][string]$Distro,
+    [Parameter(Mandatory)][ValidatePattern('^AMBERTHEORY-[A-Za-z0-9][A-Za-z0-9._-]{0,55}$')][string]$Distro,
     [Parameter(Mandatory)][ValidatePattern('^S-1-5-21-(\d+-){3}\d+$')][string]$ExpectedOwnerSid,
     [Parameter(Mandatory)][ValidatePattern('^S-1-5-21-(\d+-){3}\d+$')][string]$OperatorSid,
     [switch]$Apply
@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 $package = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $manifest = Get-Content -LiteralPath (Join-Path $package 'PACKAGE-MANIFEST.json') -Raw | ConvertFrom-Json
 if (-not $manifest.rootfsIncluded) { throw 'This candidate has no clean rootfs; no WSL state was changed.' }
-foreach ($item in @(@('Linux\rootfs.tar.xz', $manifest.rootfsSha256), @('Linux\splat-agent', $manifest.daemonSha256))) {
+foreach ($item in @(@('Linux\rootfs.tar.xz', $manifest.rootfsSha256), @('Linux\ambertheory-agent', $manifest.daemonSha256))) {
     if (-not $item[1] -or (Get-FileHash -LiteralPath (Join-Path $package $item[0]) -Algorithm SHA256).Hash -ne $item[1]) {
         throw "The package input hash is wrong: $($item[0]). No WSL state was changed."
     }
@@ -36,7 +36,7 @@ $listed = @(& $wsl --list --quiet)
 if ($LASTEXITCODE -ne 0) { throw 'WSL is unavailable; enable WSL2 and complete its reboot first.' }
 $names = @($listed | ForEach-Object { $_.Replace([string][char]0, '').Trim() })
 if ($names -contains $Distro) { throw 'Refusing to replace an existing distro.' }
-$location = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA "SPLAT\WSL\$Distro"))
+$location = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA "AmberTheory\WSL\$Distro"))
 if (Test-Path -LiteralPath $location) { throw 'Refusing to reuse an existing WSL storage directory.' }
 if (-not $Apply) {
     [pscustomobject]@{ action = 'PLAN_ONLY'; distro = $Distro; ownerSid = $ExpectedOwnerSid; location = $location; roadmap24Closed = $false }
@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) { throw 'The new distro could not enable systemd; inspe
 # Only the distro just imported is restarted; other distros and their workloads keep running.
 & $wsl --terminate $Distro
 if ($LASTEXITCODE -ne 0) { throw 'The new distro could not restart to activate systemd.' }
-$guestDaemon = (& $wsl -d $Distro -e wslpath -a (Join-Path $package 'Linux\splat-agent') | Out-String).Trim()
+$guestDaemon = (& $wsl -d $Distro -e wslpath -a (Join-Path $package 'Linux\ambertheory-agent') | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or -not $guestDaemon) { throw 'Cannot resolve the bundled daemon.' }
 & $wsl -d $Distro -u root -e bash $guestScript $guestDaemon $manifest.daemonSha256
 if ($LASTEXITCODE -ne 0) { throw 'Guest provisioning refused; the distro remains available for diagnosis. Row 2.4 is still open.' }

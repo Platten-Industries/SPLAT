@@ -3,7 +3,7 @@
 // The daemon trusts anyone who proves possession of the token, and on WSL any Windows process
 // running as the operator can read that token exactly as the bridge does. No transport closes
 // that, so the answer is to make holding the token buy less: this file, written by
-// `splat-mcp provision` into the guest where a stolen token cannot reach around it, says the most
+// `ambertheory-mcp provision` into the guest where a stolen token cannot reach around it, says the most
 // any lease may name - which executables, which endpoints, which paths are always protected, which
 // directories it may work in, how long, how much. A request inside it proceeds; one outside it is refused before a cgroup exists,
 // in the same words the daemon uses for a dimension nobody declared.
@@ -23,7 +23,7 @@ use serde::Deserialize;
 
 use crate::egress_proxy::{self, HostRule};
 
-pub const DEFAULT_PATH: &str = "/etc/splat/policy.json";
+pub const DEFAULT_PATH: &str = "/etc/ambertheory/policy.json";
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -382,11 +382,11 @@ mod tests {
     #[test]
     fn a_working_directory_outside_the_ceiling_is_refused_and_an_older_file_bounds_it_too() {
         let mut c = Ceiling::parse(POLICY).unwrap(); // written before the field existed
-        c.default_working_directories(&[Path::new("/var/lib/splat/missions"), Path::new("/tmp")]);
-        for inside in ["/tmp", "/tmp/splat_sandboxes/3f2a", "/var/lib/splat/missions/m-1"] {
+        c.default_working_directories(&[Path::new("/var/lib/ambertheory/missions"), Path::new("/tmp")]);
+        for inside in ["/tmp", "/tmp/ambertheory_sandboxes/3f2a", "/var/lib/ambertheory/missions/m-1"] {
             assert_eq!(c.check_working_directory(Path::new(inside)), Ok(()), "{inside}");
         }
-        for outside in ["/", "/home/operator", "/mnt/c/Users", "/etc/splat", "/var/lib/splat", "/tmpx", "/root"] {
+        for outside in ["/", "/home/operator", "/mnt/c/Users", "/etc/ambertheory", "/var/lib/ambertheory", "/tmpx", "/root"] {
             let err = c.check_working_directory(Path::new(outside)).unwrap_err();
             assert!(err.contains(outside) && err.contains("working-directory ceiling"), "{err}");
         }
@@ -459,7 +459,7 @@ mod tests {
 
     #[test]
     fn a_file_that_is_not_roots_or_that_others_can_write_is_refused_and_a_missing_one_is_none() {
-        let dir = std::env::temp_dir().join(format!("splat_ceiling_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_ceiling_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
 

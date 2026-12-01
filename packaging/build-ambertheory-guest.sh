@@ -1,16 +1,16 @@
 #!/bin/sh
-# Builds the SPLAT Guest: a minimal Debian 13 (trixie) root filesystem for WSL2. It holds only what
+# Builds the AmberTheory Guest: a minimal Debian 13 (trixie) root filesystem for WSL2. It holds only what
 # the lease daemon, the Linux-lease templates and the root proof need, plus the licence record a
-# redistributor owes for it. Run as root inside a Debian container; build-splat-guest.ps1 does that.
+# redistributor owes for it. Run as root inside a Debian container; build-ambertheory-guest.ps1 does that.
 #
-#   build-splat-guest.sh <snapshot YYYYMMDDTHHMMSSZ> <output directory> [with-sources]
+#   build-ambertheory-guest.sh <snapshot YYYYMMDDTHHMMSSZ> <output directory> [with-sources]
 #
 # Every package comes from one snapshot.debian.org timestamp, and SOURCE_DATE_EPOCH is derived from
 # it, so the same arguments rebuild the same filesystem. There is no kernel here: the guest runs on
-# Microsoft's stock WSL2 kernel, and SPLAT's "no custom kernel" claim depends on that.
+# Microsoft's stock WSL2 kernel, and AmberTheory's "no custom kernel" claim depends on that.
 set -eu
 
-usage='usage: build-splat-guest.sh <YYYYMMDDTHHMMSSZ> <output directory> [with-sources]'
+usage='usage: build-ambertheory-guest.sh <YYYYMMDDTHHMMSSZ> <output directory> [with-sources]'
 snapshot=${1:?$usage}
 out=${2:?$usage}
 sources=${3:-}
@@ -54,7 +54,7 @@ EOF
 # help. A fresh import on 2026-10-23 had none of the three and refused every lease until each was
 # added by hand. The managed install still writes its own wsl.conf and sudoers, idempotently, so an
 # archive built before this change keeps working.
-cat > "$WORK/hooks/splat.sh" <<'EOF'
+cat > "$WORK/hooks/ambertheory.sh" <<'EOF'
 set -eu
 # WSL starts systemd as PID 1 only when wsl.conf asks for it, and provision, the managed bootstrap and
 # doctor all require it.
@@ -68,9 +68,9 @@ install -m 0440 -o root -g root /dev/null "$1"/etc/sudoers
 # proof's, an operator's - finds it too. A service, not a mount unit: systemd refuses a mount unit
 # for /sys/fs/bpf, an API filesystem it reserves to itself, yet under WSL it never mounted one.
 # Guarded like the unit's own line, because a second bpffs mounted over the first hides the pins.
-cat > "$1"/etc/systemd/system/splat-bpffs.service <<'UNIT'
+cat > "$1"/etc/systemd/system/ambertheory-bpffs.service <<'UNIT'
 [Unit]
-Description=Mount bpffs at /sys/fs/bpf, where splat-agent pins its hooks
+Description=Mount bpffs at /sys/fs/bpf, where ambertheory-agent pins its hooks
 DefaultDependencies=no
 Before=sysinit.target
 
@@ -83,7 +83,7 @@ ExecStart=/bin/sh -c 'mountpoint -q /sys/fs/bpf || mount -t bpf -o mode=0700 bpf
 WantedBy=sysinit.target
 UNIT
 mkdir -p "$1"/etc/systemd/system/sysinit.target.wants
-ln -sf ../splat-bpffs.service "$1"/etc/systemd/system/sysinit.target.wants/splat-bpffs.service
+ln -sf ../ambertheory-bpffs.service "$1"/etc/systemd/system/sysinit.target.wants/ambertheory-bpffs.service
 EOF
 
 # The dpkg filters stay in the image, so a package installed later also arrives without manuals,
@@ -101,8 +101,8 @@ mmdebstrap \
     --customize-hook='sh "$WORK/hooks/record.sh" "$1"' \
     --customize-hook="copy-out /usr/share/doc $WORK" \
     --customize-hook='sh "$WORK/hooks/trim.sh" "$1"' \
-    --customize-hook='sh "$WORK/hooks/splat.sh" "$1"' \
-    trixie "$WORK/splat-guest.tar" \
+    --customize-hook='sh "$WORK/hooks/ambertheory.sh" "$1"' \
+    trixie "$WORK/ambertheory-guest.tar" \
     "deb $archive/debian/$snapshot/ trixie main" \
     "deb $archive/debian/$snapshot/ trixie-updates main" \
     "deb $archive/debian-security/$snapshot/ trixie-security main"
@@ -120,7 +120,7 @@ copyright_for() {
 }
 missing=0
 {
-    printf 'SPLAT Guest: third-party licences\n'
+    printf 'AmberTheory Guest: third-party licences\n'
     printf 'Built from Debian 13 (trixie) packages at snapshot %s. Not an official Debian release.\n' "$snapshot"
     printf 'Corresponding source for every package is listed in SOURCES.tsv.\n\n'
     while IFS="$tab" read -r pkg version src srcversion size; do
@@ -151,7 +151,7 @@ cut -f3,4 "$WORK/PACKAGES.tsv" | sort -u | awk -F"$tab" '{
 if [ "$sources" = with-sources ]; then
     # GPL redistribution in a commercial product needs the corresponding source on offer.
     printf 'deb-src %s/debian/%s/ trixie main\ndeb-src %s/debian-security/%s/ trixie-security main\n' \
-        "$archive" "$snapshot" "$archive" "$snapshot" > /etc/apt/sources.list.d/splat-guest-src.list
+        "$archive" "$snapshot" "$archive" "$snapshot" > /etc/apt/sources.list.d/ambertheory-guest-src.list
     apt-get -o Acquire::Check-Valid-Until=false update -qq
     mkdir -p "$out/sources"
     (cd "$out/sources" && cut -f1,2 ../SOURCES.tsv | while IFS="$tab" read -r src version; do
@@ -159,15 +159,15 @@ if [ "$sources" = with-sources ]; then
     done)
 fi
 
-xz -9e -T1 -c "$WORK/splat-guest.tar" > "$out/splat-guest.tar.xz"
-(cd "$out" && sha256sum splat-guest.tar.xz > splat-guest.tar.xz.sha256)
-tar_bytes=$(stat -c %s "$WORK/splat-guest.tar")
-xz_bytes=$(stat -c %s "$out/splat-guest.tar.xz")
-sha=$(cut -d' ' -f1 "$out/splat-guest.tar.xz.sha256")
+xz -9e -T1 -c "$WORK/ambertheory-guest.tar" > "$out/ambertheory-guest.tar.xz"
+(cd "$out" && sha256sum ambertheory-guest.tar.xz > ambertheory-guest.tar.xz.sha256)
+tar_bytes=$(stat -c %s "$WORK/ambertheory-guest.tar")
+xz_bytes=$(stat -c %s "$out/ambertheory-guest.tar.xz")
+sha=$(cut -d' ' -f1 "$out/ambertheory-guest.tar.xz.sha256")
 count=$(wc -l < "$WORK/PACKAGES.tsv" | tr -d ' ')
-printf '{\n  "name": "SPLAT Guest",\n  "base": "Debian 13 (trixie) packages, minbase",\n  "snapshot": "%s",\n  "sourceDateEpoch": %s,\n  "builder": "%s",\n  "explicitPackages": "%s",\n  "packageCount": %s,\n  "tarBytes": %s,\n  "xzBytes": %s,\n  "sha256": "%s"\n}\n' \
+printf '{\n  "name": "AmberTheory Guest",\n  "base": "Debian 13 (trixie) packages, minbase",\n  "snapshot": "%s",\n  "sourceDateEpoch": %s,\n  "builder": "%s",\n  "explicitPackages": "%s",\n  "packageCount": %s,\n  "tarBytes": %s,\n  "xzBytes": %s,\n  "sha256": "%s"\n}\n' \
     "$snapshot" "$SOURCE_DATE_EPOCH" "$(mmdebstrap --version | head -n1)" "$packages" "$count" "$tar_bytes" "$xz_bytes" "$sha" > "$out/BUILD.json"
 
-echo "SPLAT Guest: $count packages, $((tar_bytes / 1048576)) MiB unpacked as tar, $((xz_bytes / 1048576)) MiB as xz"
+echo "AmberTheory Guest: $count packages, $((tar_bytes / 1048576)) MiB unpacked as tar, $((xz_bytes / 1048576)) MiB as xz"
 echo "Largest packages (KiB installed):"
 sort -t"$tab" -k5,5nr "$WORK/PACKAGES.tsv" | head -n 20 | awk -F"$tab" '{ printf "  %8d  %s %s\n", $5, $1, $2 }'

@@ -35,8 +35,8 @@ _spec = importlib.util.spec_from_file_location("faults_runner", Path(__file__).w
 runner = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(runner)
 
-LEASES = Path("/sys/fs/cgroup/splat_leases")
-APPROVALS = Path("/etc/splat-842/approvals")
+LEASES = Path("/sys/fs/cgroup/ambertheory_leases")
+APPROVALS = Path("/etc/ambertheory-842/approvals")
 # How long the gate keeps a lease waiting. The daemon gives its gate thirty seconds.
 HOLD_SECONDS = 15
 # linux/fs.h: _IOWR('X', 119, int) and _IOWR('X', 120, int).
@@ -145,7 +145,7 @@ class Lease:
 class FaultProof(runner.Proof):
     def __init__(self, args, root):
         super().__init__(args, root)
-        self.pin_dir = Path("/sys/fs/bpf/splat") / runner.digest(Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_bytes())
+        self.pin_dir = Path("/sys/fs/bpf/ambertheory") / runner.digest(Path(__file__).with_name("src").joinpath("bpf/lease_lsm.bpf.c").read_bytes())
         self.base_command = list(self.command)
         self.observations = {
             "scope": "Two injected faults on one guest, each once, each beside its control. Not a soak, "
@@ -184,8 +184,8 @@ class FaultProof(runner.Proof):
         cgroup = LEASES / ("mission_" + mission)
         state = {"cgroupDirectory": cgroup.exists(), "cgroupPopulated": populated(cgroup),
                  "workspace": Path(request["workingDirectory"]).exists(),
-                 "jailRoot": (Path("/run/splat/roots") / ("mission_" + mission)).exists(),
-                 "copyOnWriteScratch": (Path("/run/splat/cow") / ("mission_" + mission)).exists(),
+                 "jailRoot": (Path("/run/ambertheory/roots") / ("mission_" + mission)).exists(),
+                 "copyOnWriteScratch": (Path("/run/ambertheory/cow") / ("mission_" + mission)).exists(),
                  "leasesInTheKernel": len(self.kernel_map("leased_cgroups")),
                  "denialCountsInTheKernel": len(self.kernel_map("violation_counts"))}
         if cgroup_id is not None:

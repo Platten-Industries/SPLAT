@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using MissionController.Core;
 using MissionController.Core.Interfaces;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 /// <summary>
 /// Raised when a client presented a credential that did not validate. The call must not proceed:
@@ -42,7 +42,7 @@ public sealed class McpAuthenticationException : Exception
 public sealed class McpOperatorIdentityProvider : IOperatorIdentityProvider
 {
     /// <summary>Env var carrying a bearer token or API key for the client, when one is in use.</summary>
-    public const string CredentialEnvironmentVariable = "SPLAT_MCP_CLIENT_CREDENTIAL";
+    public const string CredentialEnvironmentVariable = "AMBERTHEORY_MCP_CLIENT_CREDENTIAL";
 
     private readonly IOperatorIdentityProvider _hostIdentity;
     private readonly ITokenValidator? _tokenValidator;

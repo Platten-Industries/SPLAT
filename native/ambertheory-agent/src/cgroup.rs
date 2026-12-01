@@ -31,7 +31,7 @@ pub struct EphemeralCgroup {
 
 /// The parent of every lease cgroup. Its `mission_*` children are the only cgroups this daemon ever
 /// creates, so at startup anything under it is a lease a previous daemon left behind.
-pub const BASE_PATH: &str = "/sys/fs/cgroup/splat_leases";
+pub const BASE_PATH: &str = "/sys/fs/cgroup/ambertheory_leases";
 
 /// Where the unified hierarchy is mounted. `BASE_PATH` lies under it.
 const HIERARCHY_MOUNT: &str = "/sys/fs/cgroup";
@@ -49,7 +49,7 @@ impl EphemeralCgroup {
     pub fn create(mission_id: &str, limits: CgroupLimits) -> Result<Self> {
         let base = Path::new(BASE_PATH);
         if !base.exists() {
-            fs::create_dir_all(base).context("create base splat_leases cgroup")?;
+            fs::create_dir_all(base).context("create base ambertheory_leases cgroup")?;
         }
 
         // Without this the mission cgroup has no memory.max to write to.
@@ -81,7 +81,7 @@ impl EphemeralCgroup {
     /// cgroup v2 draws a distinction that is easy to miss: a controller listed in
     /// `cgroup.controllers` is available TO that cgroup, and becomes available to its CHILDREN
     /// only once it is additionally written to `cgroup.subtree_control`. Nothing ever wrote it, so
-    /// `/sys/fs/cgroup/splat_leases` had `memory.max` while `splat_leases/mission_X` had no such
+    /// `/sys/fs/cgroup/ambertheory_leases` had `memory.max` while `ambertheory_leases/mission_X` had no such
     /// file at all - and every clamp write was `let _ = fs::write(..)`, which discarded the
     /// resulting ENOENT.
     ///
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn a_population_read_failure_or_descendant_is_not_a_proven_drain() {
-        let path = std::env::temp_dir().join(format!("splat-population-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("ambertheory-population-{}", std::process::id()));
         std::fs::create_dir(&path).unwrap();
         assert!(EphemeralCgroup::populated(&path).is_err());
         std::fs::write(path.join("cgroup.procs"), "").unwrap();
@@ -366,8 +366,8 @@ mod tests {
         let limits = CgroupLimits { max_memory_bytes: 1, max_cpu_percent: 1, max_pids: 1 };
         // Never dropped: Drop drains and removes the directory a value names.
         let named = |path: &str| std::mem::ManuallyDrop::new(EphemeralCgroup { path: PathBuf::from(path), cgroup_id: 7, effective: limits });
-        let lease = named("/sys/fs/cgroup/splat_leases/mission_m-1");
-        assert_eq!(lease.kernel_path().as_deref(), Some(&b"/splat_leases/mission_m-1"[..]));
+        let lease = named("/sys/fs/cgroup/ambertheory_leases/mission_m-1");
+        assert_eq!(lease.kernel_path().as_deref(), Some(&b"/ambertheory_leases/mission_m-1"[..]));
         // The dev path's stand-in is no cgroup at all, and must not be mistaken for the root one.
         assert_eq!(named("/tmp").kernel_path(), None);
     }
@@ -376,7 +376,7 @@ mod tests {
     fn delegation_names_the_controller_the_parent_withheld() {
         // A cgroup whose parent delegated nothing. The failure has to say WHICH controller is
         // missing, because the symptom without it is an ENOENT on memory.max several steps later.
-        let dir = std::env::temp_dir().join(format!("splat_cg_deleg_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_cg_deleg_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("cgroup.controllers"), "cpu pids").unwrap();
 
@@ -389,7 +389,7 @@ mod tests {
 
     #[test]
     fn delegation_enables_every_required_controller() {
-        let dir = std::env::temp_dir().join(format!("splat_cg_deleg2_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_cg_deleg2_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("cgroup.controllers"), "cpuset cpu io memory hugetlb pids rdma").unwrap();
         std::fs::write(dir.join("cgroup.subtree_control"), "").unwrap();
@@ -408,7 +408,7 @@ mod tests {
 
     #[test]
     fn unverifiable_orphans_are_retained_and_unrelated_directories_are_untouched() {
-        let base = std::env::temp_dir().join(format!("splat_cg_orphans_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory_cg_orphans_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         // Missing interface files used to be mistaken for proof of an empty cgroup. A plain
         // directory cannot stand in for a successfully drained kernel cgroup.
@@ -428,7 +428,7 @@ mod tests {
 
     #[test]
     fn a_missing_base_holds_no_orphans() {
-        let base = std::env::temp_dir().join(format!("splat_cg_nobase_{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory_cg_nobase_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         assert!(EphemeralCgroup::reap_orphans(&base).unwrap().is_empty());
     }
@@ -438,7 +438,7 @@ mod tests {
         // 50% of a 100ms period is a 50ms quota. The old encoding wrote percent * 1000, which is
         // the same number only because the period happened to be 100000us - it would have been
         // wrong for any other period.
-        let dir = std::env::temp_dir().join(format!("splat_cg_test_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_cg_test_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("cpu.max"), "50000 100000").unwrap();
         assert_eq!(EphemeralCgroup::read_cpu_percent(&dir).unwrap(), 50);
@@ -451,7 +451,7 @@ mod tests {
 
     #[test]
     fn an_unlimited_controller_reads_as_unlimited_not_as_the_request() {
-        let dir = std::env::temp_dir().join(format!("splat_cg_max_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_cg_max_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
 
         // "max" is exactly what a discarded write error leaves behind, so it must not be mistaken
@@ -466,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_controller_that_stayed_unlimited_fails_verification() {
-        let dir = std::env::temp_dir().join(format!("splat_cg_verify_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_cg_verify_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("memory.max"), "max").unwrap();
         std::fs::write(dir.join("cpu.max"), "max 100000").unwrap();

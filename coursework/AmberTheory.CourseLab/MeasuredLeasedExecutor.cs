@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using MissionController.Core.Interfaces;
 
-namespace Splat.CourseLab;
+namespace AmberTheory.CourseLab;
 
 // This decorator observes the existing seam. The inner executor still owns admission,
 // process lifetime, output, and enforcement; a span cannot establish any of those.
@@ -26,8 +26,8 @@ public sealed class MeasuredLeasedExecutor : ILeasedExecutor
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(lease);
-        using var activity = _source.StartActivity("splat.course.execute");
-        activity?.SetTag("splat.mission_id", lease.MissionId.ToString("D"));
+        using var activity = _source.StartActivity("ambertheory.course.execute");
+        activity?.SetTag("ambertheory.mission_id", lease.MissionId.ToString("D"));
         var started = Stopwatch.GetTimestamp();
 
         try
@@ -35,9 +35,9 @@ public sealed class MeasuredLeasedExecutor : ILeasedExecutor
             var result = await _inner.ExecuteLeasedAsync(
                 lease, command, argv, stdout, stderr, violations, ct).ConfigureAwait(false);
             // An exit code is an observation, not an attestation that containment worked.
-            activity?.SetTag("splat.exit_code", result.ExitCode);
-            activity?.SetTag("splat.timed_out", result.TimedOut);
-            activity?.SetTag("splat.outcome", result.TimedOut ? "timeout" :
+            activity?.SetTag("ambertheory.exit_code", result.ExitCode);
+            activity?.SetTag("ambertheory.timed_out", result.TimedOut);
+            activity?.SetTag("ambertheory.outcome", result.TimedOut ? "timeout" :
                 result.ExitCode == 0 ? "success" : "failure");
             activity?.SetStatus(result.TimedOut || result.ExitCode != 0
                 ? ActivityStatusCode.Error : ActivityStatusCode.Ok);
@@ -45,21 +45,21 @@ public sealed class MeasuredLeasedExecutor : ILeasedExecutor
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            activity?.SetTag("splat.outcome", "cancelled");
+            activity?.SetTag("ambertheory.outcome", "cancelled");
             throw;
         }
         catch
         {
             // Exception messages, argv, paths and tool output can contain credentials.
             // Record a bounded category; leave the original exception for the caller.
-            activity?.SetTag("splat.outcome", "exception");
+            activity?.SetTag("ambertheory.outcome", "exception");
             activity?.SetStatus(ActivityStatusCode.Error);
             throw;
         }
         finally
         {
             // Wall time includes scheduling and I/O waits. Never report it as CPU usage.
-            activity?.SetTag("splat.wall_ms", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            activity?.SetTag("ambertheory.wall_ms", Stopwatch.GetElapsedTime(started).TotalMilliseconds);
         }
     }
 }

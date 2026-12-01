@@ -11,7 +11,7 @@ the bundle's `SHA256SUMS` binds the run to it. A change after the run is a proto
 produces a separately labelled dataset.
 
 **Scope.** One invocation of `run_unified.sh`: the root lifecycle probe with an expiry series, then
-8.4.2 and 8.4.3, on one staged binary, in `SplatGuestCheck` (a plain import of guest archive
+8.4.2 and 8.4.3, on one staged binary, in `AmberTheoryGuestCheck` (a plain import of guest archive
 `9c5fab83`, with nothing changed by hand). The run is also the root proof of that archive.
 
 **Repetitions.**
@@ -59,5 +59,5 @@ hash across all three parts.
 - Cost: gate time per variant, and request time with and without a gate, each as median and range.
   This is a pilot. It sizes any later confirmatory cost study.
 
-**Environment.** Ubuntu's `splat-agent.service` shares the kernel. It is stopped and its pins are
+**Environment.** Ubuntu's `ambertheory-agent.service` shares the kernel. It is stopped and its pins are
 removed for the run, then it is restarted. The host stays awake and runs no test suite during the run.

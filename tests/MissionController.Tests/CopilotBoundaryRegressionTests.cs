@@ -18,7 +18,7 @@ namespace MissionController.Tests;
 [Collection(SerialProcessSpawning.Name)]
 public sealed class CopilotBoundaryRegressionTests : IDisposable
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "splat_copilot_boundary_" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ambertheory_copilot_boundary_" + Guid.NewGuid().ToString("N"));
     private readonly List<string> _junctions = [];
     private readonly SqliteStorageContext _storage;
     private readonly CopilotSafetySubstrate _substrate;
@@ -51,7 +51,7 @@ public sealed class CopilotBoundaryRegressionTests : IDisposable
         if (directoryJunction) _junctions.Add(link);
         string relative = directoryJunction ? "alias/canary.txt" : "alias";
         Assert.Equal("SYNTHETIC_OUTSIDE_CANARY", await File.ReadAllTextAsync(Path.Combine(_root, "workspace", relative)));
-        var plugin = new SplatCopilotPlugin(_substrate, workspaceRoot: Path.Combine(_root, "workspace"));
+        var plugin = new AmberTheoryCopilotPlugin(_substrate, workspaceRoot: Path.Combine(_root, "workspace"));
         AssertRefused(await plugin.ReadSandboxedFileAsync(relative));
         AssertRefused(await plugin.WriteSandboxedFileAsync(relative, "changed"));
         Assert.Equal("SYNTHETIC_OUTSIDE_CANARY", await File.ReadAllTextAsync(outside));
@@ -68,7 +68,7 @@ public sealed class CopilotBoundaryRegressionTests : IDisposable
     [InlineData("../outside/report.txt")]
     public async Task AmbiguousWorkspaceNamesAreRefused(string path)
     {
-        var plugin = new SplatCopilotPlugin(_substrate, workspaceRoot: Path.Combine(_root, "workspace"));
+        var plugin = new AmberTheoryCopilotPlugin(_substrate, workspaceRoot: Path.Combine(_root, "workspace"));
         AssertRefused(await plugin.ReadSandboxedFileAsync(path));
         AssertRefused(await plugin.WriteSandboxedFileAsync(path, "synthetic"));
     }
@@ -76,9 +76,9 @@ public sealed class CopilotBoundaryRegressionTests : IDisposable
     [Fact]
     public async Task UnmappedFunctionsAndExecutableOverridesFailBeforeExecution()
     {
-        var filter = new SplatCopilotInvocationFilter(_substrate, bindings:
+        var filter = new AmberTheoryCopilotInvocationFilter(_substrate, bindings:
             [new("Approved", "Echo", "cmd.exe", [], _ => "/c echo approved")]);
-        var context = new SplatFunctionInvocationContext("Unknown", "Read", new Dictionary<string, object?>(),
+        var context = new AmberTheoryFunctionInvocationContext("Unknown", "Read", new Dictionary<string, object?>(),
             Guid.NewGuid(), "synthetic-agent", "synthetic-operator");
         await Assert.ThrowsAsync<SecurityException>(() => filter.InterceptAndExecuteAsync(context));
         await Assert.ThrowsAsync<SecurityException>(() => filter.InterceptAndExecuteAsync(context with

@@ -18,7 +18,7 @@ pub fn environment(request: &Value) -> Result<BTreeMap<String, String>> {
             // Loader, interpreter and proxy variables can redirect execution before the intended
             // tool starts. Business inputs get a separate namespace, never an inherited PATH.
             let allowed = matches!(name.as_str(), "LANG" | "LC_ALL" | "TZ" | "TERM")
-                || name.starts_with("SPLAT_PARAM_");
+                || name.starts_with("AMBERTHEORY_PARAM_");
             if !allowed || name.len() > 64
                 || !name.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_') {
                 bail!("environment contains a variable outside the step-input allow-list");
@@ -135,7 +135,7 @@ mod tests {
     #[test]
     fn service_environment_does_not_reach_the_child() {
         let mut child = std::process::Command::new("/usr/bin/env");
-        child.env("SPLAT_TEST_SERVICE_CREDENTIAL", "must-not-survive");
+        child.env("AMBERTHEORY_TEST_SERVICE_CREDENTIAL", "must-not-survive");
         let result = child.env_clear().envs(environment(&json!({})).unwrap()).output().unwrap();
         let text = String::from_utf8(result.stdout).unwrap();
         assert!(result.status.success());
@@ -146,15 +146,15 @@ mod tests {
 
     #[test]
     fn only_bounded_step_variables_can_be_added() {
-        let env = environment(&json!({"environment":{"SPLAT_PARAM_REGION":"us-east", "TZ":"UTC"}})).unwrap();
-        assert_eq!(env["SPLAT_PARAM_REGION"], "us-east");
-        for name in ["LD_PRELOAD", "PYTHONPATH", "BASH_ENV", "HTTP_PROXY", "PATH", "HOME", "SPLAT_PARAM_BAD="] {
+        let env = environment(&json!({"environment":{"AMBERTHEORY_PARAM_REGION":"us-east", "TZ":"UTC"}})).unwrap();
+        assert_eq!(env["AMBERTHEORY_PARAM_REGION"], "us-east");
+        for name in ["LD_PRELOAD", "PYTHONPATH", "BASH_ENV", "HTTP_PROXY", "PATH", "HOME", "AMBERTHEORY_PARAM_BAD="] {
             let mut input = json!({"environment":{}});
             input["environment"][name] = json!("untrusted");
             assert!(environment(&input).is_err(), "{name}");
         }
         for value in [json!(null), json!(1), json!("x\0y"), json!("x".repeat(1025))] {
-            assert!(environment(&json!({"environment":{"SPLAT_PARAM_X":value}})).is_err());
+            assert!(environment(&json!({"environment":{"AMBERTHEORY_PARAM_X":value}})).is_err());
         }
     }
 

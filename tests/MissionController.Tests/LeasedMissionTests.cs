@@ -27,14 +27,14 @@ namespace MissionController.Tests;
 ///
 /// Until 2026-09-24 the one-pager's "not proven" list carried the sentence "the console never routes
 /// a governed mission through the daemon", and it was true: the lease held what a visiting agent sent
-/// through run_command and nothing of SPLAT's own. These tests drive the engine against a stand-in
+/// through run_command and nothing of AmberTheory's own. These tests drive the engine against a stand-in
 /// daemon on a loopback socket - the same stand-in the bridge's wire tests use - and read what crossed:
 /// the lease the mission authored, and what the mission recorded of the daemon's answer.
 /// </summary>
 public sealed class LeasedMissionTests
 {
     private const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    private const string MissionsRoot = "/var/lib/splat/missions";
+    private const string MissionsRoot = "/var/lib/ambertheory/missions";
 
     /// <summary>A plausible answer the judge accepts: it quotes the sensor's own lines.</summary>
     private const string DfOutput =
@@ -61,7 +61,7 @@ public sealed class LeasedMissionTests
             type = "LEASE",
             missionId = "any",
             cgroupId = 4242UL,
-            cgroupPath = "/sys/fs/cgroup/splat_leases/mission_test",
+            cgroupPath = "/sys/fs/cgroup/ambertheory_leases/mission_test",
             enforcing = true,
             limitsReadBack = true,
             limits = new { maxMemoryBytes = 134217728L, maxCpuPercent = 40, maxPids = 50 },
@@ -106,7 +106,7 @@ public sealed class LeasedMissionTests
         Assert.True(facts.NetworkDenialRequested);
         Assert.Equal($"{MissionsRoot}/{facts.MissionId:N}", facts.WorkspacePath);
         Assert.Contains("lease:enforcing", facts.AppliedControls);
-        Assert.Contains("cgroup:/sys/fs/cgroup/splat_leases/mission_test", facts.AppliedControls);
+        Assert.Contains("cgroup:/sys/fs/cgroup/ambertheory_leases/mission_test", facts.AppliedControls);
         Assert.Contains("jail:mount-namespace", facts.AppliedControls);
         Assert.Contains("workload:uid=65534", facts.AppliedControls);
         Assert.Contains($"workspace:{MissionsRoot}/test (created by the daemon)", facts.AppliedControls);
@@ -129,7 +129,7 @@ public sealed class LeasedMissionTests
     {
         var template = GovernedTemplateCatalog.All.Single(t => t.TemplateId == "linux-guest-identity");
 
-        const string refusal = "{\"type\":\"STDERR\",\"data\":\"SPLAT refused the request: this daemon does not enforce readOnlyFs.\\n\"}";
+        const string refusal = "{\"type\":\"STDERR\",\"data\":\"AmberTheory refused the request: this daemon does not enforce readOnlyFs.\\n\"}";
         const string exit = "{\"type\":\"EXIT\",\"exitCode\":-1}";
 
         var (chunks, facts, request) = await RunAsync(template, new[] { refusal, exit });
@@ -139,7 +139,7 @@ public sealed class LeasedMissionTests
         Assert.False(facts.ExitContractMet);
         Assert.Equal(-1, facts.ExitCode);
         Assert.DoesNotContain(chunks, c => c.ChunkType == MissionChunkType.AiToken);
-        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("SPLAT refused the request", StringComparison.Ordinal));
+        Assert.Contains(chunks, c => c.ChunkType == MissionChunkType.Stderr && c.Content.Contains("AmberTheory refused the request", StringComparison.Ordinal));
         Assert.DoesNotContain(facts.AppliedControls, c => c.StartsWith("lease:", StringComparison.Ordinal));
         // Nothing was read back: the pre-launch read of a lease that has not run yet is the unavailable
         // readback, every field null, and no LEASE frame arrived to replace it.
@@ -158,7 +158,7 @@ public sealed class LeasedMissionTests
         // one fact without inventing a cgroup, a jail or a uid the daemon never reported.
         var template = GovernedTemplateCatalog.All.Single(t => t.TemplateId == "linux-guest-identity");
 
-        const string refusal = "{\"type\":\"STDERR\",\"data\":\"SPLAT refused to execute: the capability lease could not be installed (1 of 3 protected path(s) could not be resolved to an inode; refusing to register a lease that would leave them unprotected).\\n\"}";
+        const string refusal = "{\"type\":\"STDERR\",\"data\":\"AmberTheory refused to execute: the capability lease could not be installed (1 of 3 protected path(s) could not be resolved to an inode; refusing to register a lease that would leave them unprotected).\\n\"}";
         const string exit = "{\"type\":\"EXIT\",\"exitCode\":-1,\"workspaceRemoved\":true}";
 
         var (chunks, facts, request) = await RunAsync(template, new[] { refusal, exit });

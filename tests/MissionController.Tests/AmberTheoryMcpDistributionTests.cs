@@ -10,7 +10,7 @@ namespace MissionController.Tests;
 /// Both have failed before in this repository - a "single file" that needed a DLL beside it, and F22,
 /// a packaging path that reported success without a verified package.
 /// </summary>
-public sealed class SplatMcpDistributionTests
+public sealed class AmberTheoryMcpDistributionTests
 {
     private static string RepositoryRoot()
     {
@@ -28,7 +28,7 @@ public sealed class SplatMcpDistributionTests
     public void TheSingleFile_CarriesItsNativeSqlite()
     {
         string project = File.ReadAllText(
-            Path.Combine(RepositoryRoot(), "src", "splat-mcp", "splat-mcp.csproj"));
+            Path.Combine(RepositoryRoot(), "src", "ambertheory-mcp", "ambertheory-mcp.csproj"));
 
         // Without this, a single-file publish drops e_sqlite3.dll beside the executable, and the
         // ledger fails to open on the first machine that downloads only the exe.
@@ -39,7 +39,7 @@ public sealed class SplatMcpDistributionTests
     public void ThePublishScript_ChecksEveryStepItClaims()
     {
         string script = File.ReadAllText(
-            Path.Combine(RepositoryRoot(), "packaging", "publish-splat-mcp.ps1"));
+            Path.Combine(RepositoryRoot(), "packaging", "publish-ambertheory-mcp.ps1"));
 
         // A publish that returns non-zero, an output that is not there, an executable that cannot
         // start, and a stray file beside a "self-contained" one: each must stop the script.

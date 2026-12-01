@@ -5,7 +5,7 @@ Root, offline, synthetic. Owns its test daemon and restores the installed servic
 in probe-secrets.py does both. No provider request and no external network.
 
 Four arms, each the same workload pinned to the same CPU:
-  unleased, no program   a plain process while no SPLAT program is loaded on this kernel
+  unleased, no program   a plain process while no AmberTheory program is loaded on this kernel
   unleased, program      the same process with the program attached: what every process pays
   leased, no program     inside a lease's jail and cgroup under --mock-bpf: no hook decides anything
   leased, program        inside an enforcing lease: what the leased workload pays
@@ -69,7 +69,7 @@ HOOKS = {
     "OP_TCP_CONNECT": ["socket_create", "socket_connect"],
     "OP_EXEC": ["bprm_check_security", "file_open"],
 }
-# No SPLAT hook lies on a path walk or a read of an open file. In the normalised view the null call
+# No AmberTheory hook lies on a path walk or a read of an open file. In the normalised view the null call
 # is the unit, so these two are what is left to say whether two arms are comparable at all.
 CONTROLS = ("stat", "pread")
 # How far a control may move between two arms before the arms are called incomparable.
@@ -95,9 +95,9 @@ class Target(ctypes.Structure):
     _fields_ = [("path", ctypes.c_char_p), ("ipv4", ctypes.c_uint32), ("port", ctypes.c_uint16),
                 ("pad", ctypes.c_uint16), ("expect_errno", ctypes.c_int32)]
 lib = ctypes.CDLL(spec["library"])
-lib.splat_measure.argtypes = [ctypes.c_int, ctypes.POINTER(Target), ctypes.c_uint64, ctypes.POINTER(Batch)]
-lib.splat_add_allow_filters.argtypes = [ctypes.c_uint, ctypes.c_uint]
-out = {"uid": os.getuid(), "operationCount": lib.splat_operation_count()}
+lib.ambertheory_measure.argtypes = [ctypes.c_int, ctypes.POINTER(Target), ctypes.c_uint64, ctypes.POINTER(Batch)]
+lib.ambertheory_add_allow_filters.argtypes = [ctypes.c_uint, ctypes.c_uint]
+out = {"uid": os.getuid(), "operationCount": lib.ambertheory_operation_count()}
 try:
     out["cgroup"] = open("/proc/self/cgroup").read().strip()
 except OSError as error:
@@ -117,12 +117,12 @@ def opened(path):
 if spec.get("canary"):
     out["canaryBefore"] = opened(spec["canary"])
 if spec.get("seccomp"):
-    out["seccompErrno"] = lib.splat_add_allow_filters(spec["seccomp"]["filters"], spec["seccomp"]["padding"])
+    out["seccompErrno"] = lib.ambertheory_add_allow_filters(spec["seccomp"]["filters"], spec["seccomp"]["padding"])
 def measure(entry, iterations):
     target = Target(os.fsencode(entry["path"]) if entry.get("path") else None, entry.get("ipv4", 0),
                     entry.get("port", 0), 0, entry.get("expectErrno", 0))
     batch = Batch()
-    code = lib.splat_measure(entry["op"], ctypes.byref(target), iterations, ctypes.byref(batch))
+    code = lib.ambertheory_measure(entry["op"], ctypes.byref(target), iterations, ctypes.byref(batch))
     return [batch.iterations, batch.wall_ns, batch.cpu_ns, batch.unexpected, batch.setup_errno or code, batch.last_errno]
 rounds = {entry["name"]: [] for entry in spec["ops"]}
 bracket, brackets = spec.get("bracket"), []
@@ -145,17 +145,17 @@ for _ in range(spec["rounds"]):
 out["rounds"], out["order"], out["brackets"] = rounds, [entry["name"] for entry in spec["ops"]], brackets
 if spec.get("canary"):
     out["canaryAfter"] = opened(spec["canary"])
-print("SPLAT_MEASURE " + json.dumps(out, separators=(",", ":")), flush=True)
+print("AMBERTHEORY_MEASURE " + json.dumps(out, separators=(",", ":")), flush=True)
 """
 
 
 def operations(source_text):
     """[(short name, enum name, number)] as measure-workload.c declares them."""
-    body = source_text.split("enum splat_op {", 1)[1].split("};", 1)[0]
+    body = source_text.split("enum ambertheory_op {", 1)[1].split("};", 1)[0]
     names = re.findall(r"^\s*(OP_[A-Z_]+)\b", body, re.M)
-    assert names and names[-1] == "OP_COUNT", "enum splat_op does not end in OP_COUNT"
+    assert names and names[-1] == "OP_COUNT", "enum ambertheory_op does not end in OP_COUNT"
     # Position is the number only while nothing but the first is given a value.
-    assert re.search(r"\bOP_NULL\s*=\s*0\s*,", body) and body.count("=") == 1, "enum splat_op is no longer a plain sequence"
+    assert re.search(r"\bOP_NULL\s*=\s*0\s*,", body) and body.count("=") == 1, "enum ambertheory_op is no longer a plain sequence"
     names = names[:-1]
     assert set(names) == set(HOOKS), "operations and HOOKS disagree: %s" % sorted(set(names) ^ set(HOOKS))
     return [(name[3:].lower(), name, number) for number, name in enumerate(names)]
@@ -239,7 +239,7 @@ def bracket_entry(ops, iterations):
 
 
 def parse_result(stdout):
-    lines = [line for line in stdout.splitlines() if line.startswith("SPLAT_MEASURE ")]
+    lines = [line for line in stdout.splitlines() if line.startswith("AMBERTHEORY_MEASURE ")]
     assert len(lines) == 1, "the workload reported %d results, not one" % len(lines)
     return json.loads(lines[0].split(" ", 1)[1])
 
@@ -531,10 +531,10 @@ class OverheadProof(runner.Proof):
         assert all(hook in self.hooks for hooks in HOOKS.values() for hook in hooks), "HOOKS names a hook the kernel source does not attach"
         self.programs = list(self.hooks.values())
         self.tree_hash = runner.digest(BPF_SOURCE.read_bytes())
-        self.pin_dir = Path("/sys/fs/bpf/splat") / self.tree_hash
+        self.pin_dir = Path("/sys/fs/bpf/ambertheory") / self.tree_hash
         # Its own directory under /tmp, which every lease may work in and every uid can reach; the
         # runner's root is 0700, and the unleased arms do not run as root.
-        self.workspace = Path(tempfile.mkdtemp(prefix="splat-overhead-", dir="/tmp"))
+        self.workspace = Path(tempfile.mkdtemp(prefix="ambertheory-overhead-", dir="/tmp"))
         self.library, self.permitted, self.canary = make_workspace(self.workspace, build_library(root))
         self.endpoints = Endpoints()
         self.cpu = args.cpu  # chosen in run() when none was named
@@ -580,11 +580,11 @@ class OverheadProof(runner.Proof):
         self.start()
         self.phase = phase
 
-    def splat_programs(self):
+    def ambertheory_programs(self):
         programs = json.loads(subprocess.check_output(["bpftool", "-j", "prog", "show"]))
         lsm = [p for p in programs if p.get("type") == "lsm"]
-        return ({p["name"]: p for p in lsm if p.get("name", "").startswith("splat_")},
-                sorted(p.get("name", "?") for p in lsm if not p.get("name", "").startswith("splat_")))
+        return ({p["name"]: p for p in lsm if p.get("name", "").startswith("at_")},
+                sorted(p.get("name", "?") for p in lsm if not p.get("name", "").startswith("at_")))
 
     def spec(self, **extra):
         return {"library": str(self.library), "cpu": self.cpu, "rounds": self.args.rounds, "canary": str(self.canary),
@@ -620,17 +620,17 @@ class OverheadProof(runner.Proof):
         print(f"block {block + 1} of {self.args.blocks}: {'the kernel program attached' if phase == 'program' else 'no kernel program'}",
               file=sys.stderr, flush=True)
         self.enter(phase)
-        splat, others = self.splat_programs()
-        state = {"block": block, "phase": phase, "splatPrograms": sorted(splat), "otherLsmPrograms": others,
+        ambertheory, others = self.ambertheory_programs()
+        state = {"block": block, "phase": phase, "ambertheoryPrograms": sorted(ambertheory), "otherLsmPrograms": others,
                  "pinnedLinks": sorted(p.name for p in self.pin_dir.glob("link_*")) if self.pin_dir.exists() else []}
         self.phases.append(state)
         if phase == "none":
             # The arm is "without the program" only if the kernel holds none: not this build's, not
             # the installed one's, not another distro's on the same WSL kernel.
-            self.note(f"block_{block}_no_program_arm_has_no_splat_program", not splat and not state["pinnedLinks"])
+            self.note(f"block_{block}_no_program_arm_has_no_ambertheory_program", not ambertheory and not state["pinnedLinks"])
         else:
             self.note(f"block_{block}_program_arm_has_every_hook_attached",
-                       len(splat) == len(self.programs) and len(state["pinnedLinks"]) == len(self.programs))
+                       len(ambertheory) == len(self.programs) and len(state["pinnedLinks"]) == len(self.programs))
         unleased, leased = ARMS[phase]
         for repeat in (0, 1):
             self.record(block, repeat, unleased, run_direct(self.spec(), self.workspace, user=self.unleased_user))
@@ -685,7 +685,7 @@ class OverheadProof(runner.Proof):
         """
         switch = Path("/proc/sys/kernel/bpf_stats_enabled")
         previous = switch.read_text().strip()
-        read = lambda: {program_key(name): (p.get("run_cnt", 0), p.get("run_time_ns", 0)) for name, p in self.splat_programs()[0].items()}
+        read = lambda: {program_key(name): (p.get("run_cnt", 0), p.get("run_time_ns", 0)) for name, p in self.ambertheory_programs()[0].items()}
         switch.write_text("1")
         try:
             before = read()
@@ -808,7 +808,7 @@ class Rehearsal(OverheadProof):
         # The installed ceiling: only a root-owned one is trusted, and this process is not root.
         mock = [str(args.daemon), "--mock-bpf", "--listen", f"127.0.0.1:{self.port}", "--auth-token-file", str(root / "token"),
                 "--outcome-key-file", str(root / "outcome.key"), "--receipt-root", str(root / "receipts"),
-                "--policy-file", "/etc/splat/policy.json", "--missions-root", str(root / "missions")]
+                "--policy-file", "/etc/ambertheory/policy.json", "--missions-root", str(root / "missions")]
         self.command, self.commands = mock, {"program": mock, "none": mock}
 
     def conclude(self):
@@ -820,7 +820,7 @@ class Rehearsal(OverheadProof):
             self.start()
             self.phase = phase
 
-    def splat_programs(self):
+    def ambertheory_programs(self):
         return {}, []
 
     def refused_opens(self, block):
@@ -836,7 +836,7 @@ NEEDS_THE_KERNEL = ("temporary_daemon_enforcing", "program_arm_has_every_hook_at
 
 
 def rehearse(checks, report, daemon, rounds):
-    root = Path(tempfile.mkdtemp(prefix="splat-overhead-rehearsal-", dir="/tmp"))
+    root = Path(tempfile.mkdtemp(prefix="ambertheory-overhead-rehearsal-", dir="/tmp"))
     proof = None
     try:
         proof = Rehearsal(argparse.Namespace(daemon=daemon, blocks=5, rounds=rounds, cpu=None), root)
@@ -878,7 +878,7 @@ def rehearse(checks, report, daemon, rounds):
 
 def mock_lease(checks, report, daemon, ops, library_source):
     """One lease through an unprivileged --mock-bpf daemon: the request, the frames and the result path."""
-    root = Path(tempfile.mkdtemp(prefix="splat-overhead-mock-", dir="/tmp"))
+    root = Path(tempfile.mkdtemp(prefix="ambertheory-overhead-mock-", dir="/tmp"))
     workspace = root / "missions" / "ws"
     workspace.mkdir(parents=True)
     (root / "receipts").mkdir()
@@ -896,7 +896,7 @@ def mock_lease(checks, report, daemon, ops, library_source):
         # The installed ceiling: only a root-owned one is trusted, and this process is not root.
         process = subprocess.Popen([str(daemon), "--mock-bpf", "--listen", f"127.0.0.1:{port}", "--auth-token-file", str(root / "token"),
                                     "--outcome-key-file", str(root / "outcome.key"), "--receipt-root", str(root / "receipts"),
-                                    "--policy-file", "/etc/splat/policy.json", "--missions-root", str(root / "missions")],
+                                    "--policy-file", "/etc/ambertheory/policy.json", "--missions-root", str(root / "missions")],
                                    stdout=log, stderr=subprocess.STDOUT)
         for _ in range(100):
             assert process.poll() is None, "the mock daemon did not start: " + (root / "daemon.log").read_text()[-800:]
@@ -939,13 +939,13 @@ def self_test(argv):
     parser.add_argument("--blocks", type=int, default=3)
     parser.add_argument("--rounds", type=int, default=30)
     parser.add_argument("--cpu", type=int)
-    parser.add_argument("--mock-daemon", type=Path, help="a built splat-agent, to drive one lease under --mock-bpf")
+    parser.add_argument("--mock-daemon", type=Path, help="a built ambertheory-agent, to drive one lease under --mock-bpf")
     parser.add_argument("--rehearse", action="store_true",
                         help="with --mock-daemon: the whole root procedure against it, both states the same")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     checks, report = {}, {"selfTest": True, "machine": machine(), "note":
-        "No SPLAT figure is in this file. It shows what the instrument can and cannot resolve."}
+        "No AmberTheory figure is in this file. It shows what the instrument can and cannot resolve."}
     source = WORKLOAD_SOURCE.read_text()
     ops = operations(source)
     names = [name for name, _, _ in ops]
@@ -977,7 +977,7 @@ def self_test(argv):
         six[:2] == (1, 6) and abs(six[2] - 0.96875) < 1e-9 and ten[:2] == (2, 9) and abs(ten[2] - 0.978515625) < 1e-9
         and median_interval([1, 2, 3, 4]) is None)
 
-    root = Path(tempfile.mkdtemp(prefix="splat-overhead-selftest-", dir="/tmp"))
+    root = Path(tempfile.mkdtemp(prefix="ambertheory-overhead-selftest-", dir="/tmp"))
     endpoints = Endpoints()
     try:
         library, permitted, canary = make_workspace(root, build_library(root))
@@ -992,7 +992,7 @@ def self_test(argv):
             cpu, probe = choose_cpu(ops, permitted, endpoints, library, root)
         iterations, pilot = calibrate(ops, permitted, endpoints, library, cpu, root)
         report["calibration"] = {"cpu": cpu, "cpuProbe": probe, "callsPerBatch": iterations, "pilotCpuNsPerCall": pilot}
-        # Two known costs, neither a SPLAT hook. The symbolic links make one operation dearer and
+        # Two known costs, neither a AmberTheory hook. The symbolic links make one operation dearer and
         # leave the rest alone, which is the shape a hook has. Seccomp filters run in the kernel on
         # every call the process makes, the null call included: the one shape the normalised view
         # cannot see, and the raw view must.

@@ -12,7 +12,7 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -32,7 +32,7 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
 
     public AuditPayloadAndPreExecutionAuthTests()
     {
-        _dbPath = Path.Combine(Path.GetTempPath(), $"splat_payload_{Guid.NewGuid():N}.db");
+        _dbPath = Path.Combine(Path.GetTempPath(), $"ambertheory_payload_{Guid.NewGuid():N}.db");
         _context = new SqliteStorageContext(_dbPath);
     }
 
@@ -177,7 +177,7 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
     [Fact]
     public async Task ARejectedCredential_ReachesNoExecutor()
     {
-        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        string workspace = Path.Combine(Path.GetTempPath(), $"ambertheory_ws_{Guid.NewGuid():N}");
         var executor = new CountingLeasedExecutor();
         var handler = HandlerWithRejectedCredential(executor, workspace);
 
@@ -194,7 +194,7 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
     [Fact]
     public async Task ARejectedCredential_WritesNoFile()
     {
-        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        string workspace = Path.Combine(Path.GetTempPath(), $"ambertheory_ws_{Guid.NewGuid():N}");
         Directory.CreateDirectory(workspace);
         try
         {
@@ -269,7 +269,7 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
     [Fact]
     public async Task ALedgerThatCannotRecordACall_MeansNothingRuns_AndNothingIsWritten()
     {
-        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        string workspace = Path.Combine(Path.GetTempPath(), $"ambertheory_ws_{Guid.NewGuid():N}");
         Directory.CreateDirectory(workspace);
         try
         {
@@ -308,7 +308,7 @@ public class AuditPayloadAndPreExecutionAuthTests : IDisposable
     [Fact]
     public async Task ACallIsOnTheLedger_BeforeItActs_AndAWriteTheLedgerLost_IsNotCalledAFailure()
     {
-        string workspace = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        string workspace = Path.Combine(Path.GetTempPath(), $"ambertheory_ws_{Guid.NewGuid():N}");
         Directory.CreateDirectory(workspace);
         try
         {

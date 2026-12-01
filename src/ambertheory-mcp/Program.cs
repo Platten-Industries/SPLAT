@@ -29,7 +29,7 @@ using MissionController.Infrastructure.Windows.Process;
 using MissionController.Infrastructure.Windows.Security;
 using MissionController.Infrastructure.Windows.Vault;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 public static class Program
 {
@@ -51,8 +51,8 @@ public static class Program
 
         if (command is McpServerCommand.UsageError error)
         {
-            Console.Error.WriteLine($"splat-mcp: {error.Message}");
-            Console.Error.WriteLine("Run 'splat-mcp --help' for usage.");
+            Console.Error.WriteLine($"ambertheory-mcp: {error.Message}");
+            Console.Error.WriteLine("Run 'ambertheory-mcp --help' for usage.");
             return McpServerCommand.UsageExitCode;
         }
 
@@ -66,8 +66,8 @@ public static class Program
         {
             try
             {
-                var context = new SqliteStorageContext(Environment.GetEnvironmentVariable("SPLAT_DB_PATH")
-                    ?? SplatDataRoot.Layout.LedgerDatabase);
+                var context = new SqliteStorageContext(Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH")
+                    ?? AmberTheoryDataRoot.Layout.LedgerDatabase);
                 var compiled = await new AgentManifestImporter(context).ImportAsync(await File.ReadAllTextAsync(import.Path), import.CancellationPilot);
                 Console.Out.WriteLine(JsonSerializer.Serialize(new { agentId = AgentManifestApproval.AgentIdOf(compiled),
                     contractSha256 = AgentManifestApproval.Hash(compiled), projectId = compiled.Project.ProjectId }));
@@ -75,7 +75,7 @@ public static class Program
             }
             catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
             {
-                Console.Error.WriteLine("splat-mcp: " + ex.Message);
+                Console.Error.WriteLine("ambertheory-mcp: " + ex.Message);
                 return McpServerCommand.UsageExitCode;
             }
         }
@@ -114,14 +114,14 @@ public static class Program
         var pipeIdentity = managed is null ? null : new ManagedPipeIdentity();
         string? workspaceRoot = serve.WorkspaceRoot;
         Console.Error.WriteLine(workspaceRoot is null
-            ? $"splat-mcp: no --workspace given; fs_read and fs_write are confined to {McpServerHandler.DefaultWorkspaceRoot}"
-            : $"splat-mcp: workspace {workspaceRoot}");
+            ? $"ambertheory-mcp: no --workspace given; fs_read and fs_write are confined to {McpServerHandler.DefaultWorkspaceRoot}"
+            : $"ambertheory-mcp: workspace {workspaceRoot}");
         Console.Error.WriteLine(serve.Egress.IsEmpty
-            ? "splat-mcp: no --egress given; run_command and run_code get no network"
-            : $"splat-mcp: run_command and run_code may connect only to {serve.Egress}");
+            ? "ambertheory-mcp: no --egress given; run_command and run_code get no network"
+            : $"ambertheory-mcp: run_command and run_code may connect only to {serve.Egress}");
         if (serve.Egress.HasHosts)
         {
-            Console.Error.WriteLine($"splat-mcp: by hostname, through the lease's own proxy: {string.Join(", ", serve.Egress.HostRules)}");
+            Console.Error.WriteLine($"ambertheory-mcp: by hostname, through the lease's own proxy: {string.Join(", ", serve.Egress.HostRules)}");
         }
 
         // 1. Data & Storage Layer
@@ -130,15 +130,15 @@ public static class Program
         // that started here before the console did would otherwise find an empty vault at the new root
         // while the operator's key sat under the old one, and report a missing key rather than a moved
         // one. Idempotent, so whichever host starts first does the move and the other sees nothing.
-        foreach (string adopted in SplatDataRoot.AdoptLegacyHostLayout(SplatDataRoot.Current))
+        foreach (string adopted in AmberTheoryDataRoot.AdoptLegacyHostLayout(AmberTheoryDataRoot.Current))
         {
-            Console.Error.WriteLine($"splat-mcp: data {adopted}");
+            Console.Error.WriteLine($"ambertheory-mcp: data {adopted}");
         }
 
-        Console.Error.WriteLine($"splat-mcp: data root {SplatDataRoot.Current}");
+        Console.Error.WriteLine($"ambertheory-mcp: data root {AmberTheoryDataRoot.Current}");
 
-        string dbPath = Environment.GetEnvironmentVariable("SPLAT_DB_PATH")
-            ?? SplatDataRoot.Layout.LedgerDatabase;
+        string dbPath = Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH")
+            ?? AmberTheoryDataRoot.Layout.LedgerDatabase;
         byte[]? ledgerKey;
         SqliteChainedAuditLedger.ChainState chain;
         try
@@ -148,7 +148,7 @@ public static class Program
         }
         catch (InvalidOperationException ex)
         {
-            Console.Error.WriteLine($"splat-mcp: {ex.Message}");
+            Console.Error.WriteLine($"ambertheory-mcp: {ex.Message}");
             return McpServerCommand.UsageExitCode;
         }
 
@@ -157,14 +157,14 @@ public static class Program
         if (chain.Keyed && chain.KeyMatches != true)
         {
             Console.Error.WriteLine(ledgerKey is null
-                ? $"splat-mcp: the audit ledger at {dbPath} is keyed; start the server with --ledger-key <file>."
-                : $"splat-mcp: the audit ledger at {dbPath} was not keyed by {serve.LedgerKeyPath}.");
+                ? $"ambertheory-mcp: the audit ledger at {dbPath} is keyed; start the server with --ledger-key <file>."
+                : $"ambertheory-mcp: the audit ledger at {dbPath} was not keyed by {serve.LedgerKeyPath}.");
             return McpServerCommand.UsageExitCode;
         }
 
         Console.Error.WriteLine(ledgerKey is null
-            ? "splat-mcp: no --ledger-key given; the audit ledger chains unkeyed"
-            : $"splat-mcp: the audit ledger is keyed by {serve.LedgerKeyPath}");
+            ? "ambertheory-mcp: no --ledger-key given; the audit ledger chains unkeyed"
+            : $"ambertheory-mcp: the audit ledger is keyed by {serve.LedgerKeyPath}");
         // The signing key for run record bundles, if the operator configured one. A bundle exported
         // without it says it is unsigned rather than implying otherwise.
         RsaRunRecordSigner? runRecordSigner = null;
@@ -174,13 +174,13 @@ public static class Program
         }
         catch (InvalidOperationException ex)
         {
-            Console.Error.WriteLine($"splat-mcp: {ex.Message}");
+            Console.Error.WriteLine($"ambertheory-mcp: {ex.Message}");
             return McpServerCommand.UsageExitCode;
         }
 
         Console.Error.WriteLine(runRecordSigner is null
-            ? "splat-mcp: no --run-record-key given; exported run records are unsigned"
-            : $"splat-mcp: run records are signed by {runRecordSigner.KeyId}");
+            ? "ambertheory-mcp: no --run-record-key given; exported run records are unsigned"
+            : $"ambertheory-mcp: run records are signed by {runRecordSigner.KeyId}");
 
         var storageContext = new SqliteStorageContext(dbPath);
         AgentManifestApproval? agent = null;
@@ -192,10 +192,10 @@ public static class Program
             }
             catch (InvalidOperationException ex)
             {
-                Console.Error.WriteLine("splat-mcp: " + ex.Message);
+                Console.Error.WriteLine("ambertheory-mcp: " + ex.Message);
                 return McpServerCommand.UsageExitCode;
             }
-            Console.Error.WriteLine($"splat-mcp: agent {agent.AgentId}, approved contract {agent.Sha256}; only declared tools are available");
+            Console.Error.WriteLine($"ambertheory-mcp: agent {agent.AgentId}, approved contract {agent.Sha256}; only declared tools are available");
         }
         var auditLedger = new SqliteChainedAuditLedger(storageContext, ledgerKey);
         var merkleEngine = new MerkleTreeEngine();
@@ -229,10 +229,10 @@ public static class Program
 
         // The same switch the console reads: a directory named in the environment gets every
         // mission's replay fixture, and the client's log says so before the first one is written.
-        var recorder = MissionFixtureDirectoryRecorder.FromEnvironment("splat-mcp");
+        var recorder = MissionFixtureDirectoryRecorder.FromEnvironment("ambertheory-mcp");
         if (recorder is not null)
         {
-            Console.Error.WriteLine($"splat-mcp: every mission's replay fixture is written to {recorder.DirectoryPath}");
+            Console.Error.WriteLine($"ambertheory-mcp: every mission's replay fixture is written to {recorder.DirectoryPath}");
         }
 
         // 3.5 Linux / WSL2 Substrate, built before the engine because the engine runs missions on it:
@@ -309,7 +309,7 @@ public static class Program
             agentBrain,
             crewEngine,
             // Ledger attribution. The Windows logon session this server runs under is the real
-            // principal for a stdio transport; a configured SPLAT_MCP_CLIENT_CREDENTIAL overrides it
+            // principal for a stdio transport; a configured AMBERTHEORY_MCP_CLIENT_CREDENTIAL overrides it
             // with a validated one and a bad credential refuses the call outright.
             identityProvider: (IOperatorIdentityProvider?)pipeIdentity ?? new McpOperatorIdentityProvider(
                 new WindowsOperatorIdentityProvider(),
@@ -326,7 +326,7 @@ public static class Program
             dlpSanitizer: dlpSanitizer,
             agent: agent,
             // The managed service's data root is its private state directory, readable by administrators.
-            internalErrorLog: Path.Combine(SplatDataRoot.Current.Root, "internal-errors.log"))
+            internalErrorLog: Path.Combine(AmberTheoryDataRoot.Current.Root, "internal-errors.log"))
         {
             LinuxLeaseAbsent = leaseAbsent ? AbsentLinuxLease.Reason : null
         };
@@ -351,7 +351,7 @@ public static class Program
     {
         if (File.Exists(path) || Directory.Exists(path))
         {
-            error.WriteLine($"splat-mcp: '{path}' already exists; it will not be overwritten.");
+            error.WriteLine($"ambertheory-mcp: '{path}' already exists; it will not be overwritten.");
             return McpServerCommand.UsageExitCode;
         }
 
@@ -374,7 +374,7 @@ public static class Program
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            error.WriteLine($"splat-mcp: could not write the key file '{path}': {ex.Message}");
+            error.WriteLine($"ambertheory-mcp: could not write the key file '{path}': {ex.Message}");
             return McpServerCommand.UsageExitCode;
         }
 

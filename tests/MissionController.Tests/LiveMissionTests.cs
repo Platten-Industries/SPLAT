@@ -36,9 +36,9 @@ namespace MissionController.Tests;
 /// The one thing the rest of the suite cannot do: run a mission against the real model, over the
 /// real network, and hold the resulting bundle to the same standard a stranger would.
 ///
-/// Every test is skipped unless <c>SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS=1</c>. Tests that send
-/// filtered host telemetry also require <c>SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC=1</c>;
-/// corpus recording additionally requires <c>SPLAT_RECORD_CORPUS=1</c>. A stored key is not consent.
+/// Every test is skipped unless <c>AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS=1</c>. Tests that send
+/// filtered host telemetry also require <c>AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC=1</c>;
+/// corpus recording additionally requires <c>AMBERTHEORY_RECORD_CORPUS=1</c>. A stored key is not consent.
 /// Opt-ins apply to requests to api.anthropic.com, including model credit usage. See the fixture
 /// recording guide before granting permission for the payload. Disabled tests are reported as
 /// skipped, never passed. An opted-in test without a key fails before collecting any telemetry.
@@ -107,7 +107,7 @@ public sealed class LiveMissionTests
     {
         await RequireKeyAsync(LiveAnthropicScope.HostTelemetry);
 
-        string dir = Path.Combine(Path.GetTempPath(), "splat-live-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "ambertheory-live-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         string dbPath = Path.Combine(dir, "ledger.db");
 
@@ -209,7 +209,7 @@ public sealed class LiveMissionTests
         }
     }
 
-    /// <summary>The template the canary runs unless <c>SPLAT_CANARY_TEMPLATE</c> names another: the largest sensor in the catalog.</summary>
+    /// <summary>The template the canary runs unless <c>AMBERTHEORY_CANARY_TEMPLATE</c> names another: the largest sensor in the catalog.</summary>
     public const string DefaultCanaryTemplate = "secops-ir-triage-snapshot";
 
     /// <summary>
@@ -223,7 +223,7 @@ public sealed class LiveMissionTests
     /// the grounder that the fixture format cannot carry would show up here, on a real answer, before
     /// it hid in a fixture that replays to the wrong thing.
     ///
-    /// The fixture is left in <c>SPLAT_RECORD_MISSIONS_DIR</c> when that is set, ready to be reviewed and
+    /// The fixture is left in <c>AMBERTHEORY_RECORD_MISSIONS_DIR</c> when that is set, ready to be reviewed and
     /// promoted; otherwise in a temporary directory that is removed with the run.
     /// </summary>
     [LiveAnthropicFact(LiveAnthropicScope.HostTelemetry)]
@@ -231,7 +231,7 @@ public sealed class LiveMissionTests
     {
         await RequireKeyAsync(LiveAnthropicScope.HostTelemetry);
 
-        string templateId = Environment.GetEnvironmentVariable("SPLAT_CANARY_TEMPLATE") is { Length: > 0 } chosen
+        string templateId = Environment.GetEnvironmentVariable("AMBERTHEORY_CANARY_TEMPLATE") is { Length: > 0 } chosen
             ? chosen.Trim()
             : DefaultCanaryTemplate;
         await RecordAndReplayAsync(templateId);
@@ -268,8 +268,8 @@ public sealed class LiveMissionTests
         Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
     }
 
-    internal const string CorpusTemplatesVariable = "SPLAT_RECORD_CORPUS_TEMPLATES";
-    internal const string CorpusParametersVariable = "SPLAT_RECORD_CORPUS_PARAMETERS";
+    internal const string CorpusTemplatesVariable = "AMBERTHEORY_RECORD_CORPUS_TEMPLATES";
+    internal const string CorpusParametersVariable = "AMBERTHEORY_RECORD_CORPUS_PARAMETERS";
 
     internal static Dictionary<string, Dictionary<string, string>> SelectCorpusParameters(
         string? json, IReadOnlyList<SingleToolTemplate> templates)
@@ -403,7 +403,7 @@ public sealed class LiveMissionTests
             }
 
             _out.WriteLine(recordTo == dir
-                ? "the fixture was recorded to a temporary directory; set SPLAT_RECORD_MISSIONS_DIR to keep one for review"
+                ? "the fixture was recorded to a temporary directory; set AMBERTHEORY_RECORD_MISSIONS_DIR to keep one for review"
                 : $"the fixture is at {recorder.LastWrittenPath}, ready to review and promote into tests/MissionController.Tests/Fixtures/Missions");
         }
         finally

@@ -15,7 +15,7 @@ public sealed class LeaseReceiptRecoveryTests
         string context = JsonSerializer.Serialize(lease.ExecutionContext, BoundLeaseReceipt.Json);
         string policy = lease.ExecutionPolicy is null ? "none" : BoundLeaseReceipt.Hash(JsonSerializer.Serialize(lease.ExecutionPolicy, BoundLeaseReceipt.Json));
         string effective = new('e', 64);
-        string canonical = $"splat-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=-1"
+        string canonical = $"ambertheory-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=-1"
             + $"|counted=2|reported=1|dropped=0|workspace={lease.WorkingDirectory}|workspaceRemoved=true|executionPolicySha256={policy}"
             + $"|executionContext={context}|effectivePolicySha256={effective}|workloadDrained=true|cancellationAccepted=false";
         using var key = RSA.Create(2048);
@@ -42,7 +42,7 @@ public sealed class LeaseReceiptRecoveryTests
     [InlineData("tampered-signature")]
     public async Task FreshAuthenticatedLookupNeverExecutes_AndAcceptsOnlyTheOriginalSignedBinding(string scenario)
     {
-        var lease = new LeaseSpec(Guid.NewGuid(), "/var/lib/splat/missions/test", false, [], [], false, [], [], 20, new(),
+        var lease = new LeaseSpec(Guid.NewGuid(), "/var/lib/ambertheory/missions/test", false, [], [], false, [], [], 20, new(),
             ExecutionContext: new("worker", new string('a', 64), "tenant", "caller", "task"));
         var frames = SignedFrames(scenario switch {
             "wrong-context" => lease with { ExecutionContext = lease.ExecutionContext! with { CallerId = "other" } },

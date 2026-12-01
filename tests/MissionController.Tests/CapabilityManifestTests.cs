@@ -5,14 +5,14 @@ using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
 
 /// <summary>
 /// F24: the CLI, the MCP tool descriptions and the substrate's own policy document each used to
-/// state what SPLAT enforces, separately, so a boundary could move and leave two of them behind.
+/// state what AmberTheory enforces, separately, so a boundary could move and leave two of them behind.
 /// These tests are what makes <see cref="CapabilityManifest"/> the one contract rather than a fourth
 /// copy - they bind it to the document, to the server's own tool list, and to the shipped catalog.
 /// </summary>
@@ -72,7 +72,7 @@ public sealed class CapabilityManifestTests
     public void EveryLeaseRow_IsStillInTheSubstratesOwnPolicy()
     {
         string policy = File.ReadAllText(
-            Path.Combine(RepositoryRoot(), "native", "splat-agent", "SUPPORTED_POLICY.md"));
+            Path.Combine(RepositoryRoot(), "native", "ambertheory-agent", "SUPPORTED_POLICY.md"));
 
         var missing = CapabilityManifest.Lease
             .Where(row => !policy.Contains(row.What, StringComparison.OrdinalIgnoreCase))
@@ -160,7 +160,7 @@ public sealed class CapabilityManifestTests
         // was a hand-synced copy that could hold a different number; since FieldGuideTutorialTests
         // generates it from this file, it states whatever this file states and a second sweep would
         // only be checking the converter.
-        foreach (string doc in new[] { "SPLAT-Field-Guide.html" })
+        foreach (string doc in new[] { "AmberTheory-Field-Guide.html" })
         {
             string text = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", doc));
             var prose = Regex.Match(text, @"of the (?<total>\d+) agents in the catalog, (?<denied>\d+) launch");

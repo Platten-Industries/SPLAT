@@ -53,13 +53,13 @@ const TOKEN_BYTES: usize = 32;
 pub const NONCE_BYTES: usize = 32;
 
 // Distinct labels, so no proof can be passed off as another kind.
-const DAEMON_LABEL: &[u8] = b"splat-agent/3 daemon";
+const DAEMON_LABEL: &[u8] = b"ambertheory-agent/3 daemon";
 /// The daemon's handshake proof on a connection whose frames it will prove: a CHALLENGE that agreed
 /// to prove frames verifies only under this label, so dropping `framesProven` from it in transit
 /// leaves a proof the caller refuses rather than a quieter connection.
-const DAEMON_FRAMES_LABEL: &[u8] = b"splat-agent/3 daemon+frames";
-const REQUEST_LABEL: &[u8] = b"splat-agent/3 request";
-const FRAME_LABEL: &[u8] = b"splat-agent/3 frame";
+const DAEMON_FRAMES_LABEL: &[u8] = b"ambertheory-agent/3 daemon+frames";
+const REQUEST_LABEL: &[u8] = b"ambertheory-agent/3 request";
+const FRAME_LABEL: &[u8] = b"ambertheory-agent/3 frame";
 
 /// The two nonces that name one connection's handshake, and whether the daemon's frames on it are
 /// proven. Every request on it is proven over both nonces; so is every frame back, when asked.
@@ -293,8 +293,9 @@ fn nibble(digit: u8) -> Option<u8> {
 mod tests {
     use super::*;
 
-    // Computed independently with Python's hmac module on 2026-09-14, and asserted by the bridge's
-    // WslAgentSessionTests too, so the two sides cannot drift apart while each agrees with itself.
+    // Computed independently with Python's hmac module on 2026-09-14, and again on 2026-11-29 for the
+    // renamed labels, and asserted by the bridge's WslAgentSessionTests too, so the two sides cannot
+    // drift apart while each agrees with itself.
     const VECTOR_TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     const VECTOR_REQUEST: &[u8] = br#"{"type":"HEALTH_CHECK"}"#;
 
@@ -315,24 +316,24 @@ mod tests {
 
         assert_eq!(
             hex(&auth.daemon_proof(&client, &server, false)),
-            "52265f2b72fe6c7801c6ffadbd9745a0a69bb165d31d71f31007e81f1c01ea7d"
+            "57da611290bf494cd6affa36923f2b270e23f16edecd7c1d282e6d372e2401aa"
         );
         assert_eq!(
             hex(&auth.daemon_proof(&client, &server, true)),
-            "c1fb43f8ecb070c29c61eb34189d0917d3c0738dd7f120920c9607fc71661d3d"
+            "ee051d496408055f44fbde8e44d68848e95824b7b23a90a639a05f82464a0645"
         );
         assert_eq!(
             hex(&auth.request_proof(&client, &server, 0, VECTOR_REQUEST)),
-            "835749efc2b9219f33027ab8571edebb135df57a55b6a0fbc79e1cc68c42c5aa"
+            "15fae54dafdba98ce1c339ee592fbf5e7f33d9fd6918bf7200d261152fb022b0"
         );
         assert_eq!(
             hex(&auth.request_proof(&client, &server, 1, VECTOR_REQUEST)),
-            "2bb2251468dd196a6a88d2684c95beacdf2954864d0555e0143a124c30ca755d"
+            "643abae3ebf72ca4a6d64b90eabcc7393e36d9d070bb6c0f5056024d689096f7"
         );
     }
 
     /// The frame vectors, asserted by WslAgentSessionTests too. Computed independently with Python's
-    /// hmac module on 2026-09-23.
+    /// hmac module on 2026-09-23, and again on 2026-11-29 for the renamed labels.
     #[test]
     fn the_frame_proofs_match_the_vector_the_bridge_is_tested_against() {
         let auth = PeerAuth::from_token(VECTOR_TOKEN);
@@ -341,11 +342,11 @@ mod tests {
 
         assert_eq!(
             hex(&auth.frame_proof(&client, &server, 0, frame)),
-            "a8105556e4245abee3c9221c484065cef75ada4422251d572ee802ddae1f08f4"
+            "8193583d08f2580a89ccc3b0ed8dbf8d2a162f650d4fc53a7f14f6d9e842a87d"
         );
         assert_eq!(
             hex(&auth.frame_proof(&client, &server, 1, frame)),
-            "1787bcf29e2992298a87cfa606ff26f6afe6e496f61b95f42f3ff8e4baf6f3bf"
+            "91a2aa399c8285d46ac1a69e6bc686b08823dabfadd0b08ac50ffe9431c9f49c"
         );
     }
 
@@ -394,7 +395,7 @@ mod tests {
 
     #[test]
     fn a_generated_token_is_created_private_and_reloaded_verbatim() {
-        let dir = std::env::temp_dir().join(format!("splat_auth_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_auth_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         let path = dir.join("agent.token");
 
@@ -414,7 +415,7 @@ mod tests {
 
     #[test]
     fn two_generated_tokens_differ() {
-        let dir = std::env::temp_dir().join(format!("splat_auth2_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_auth2_{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
 
         let a = PeerAuth::load_or_create(&dir.join("a.token")).unwrap();
@@ -426,7 +427,7 @@ mod tests {
 
     #[test]
     fn an_empty_token_file_is_refused_rather_than_treated_as_no_auth() {
-        let dir = std::env::temp_dir().join(format!("splat_auth3_{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ambertheory_auth3_{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("empty.token");
         fs::write(&path, "   \n").unwrap();

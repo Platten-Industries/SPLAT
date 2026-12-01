@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using MissionController.Core.Models;
 using MissionController.Core.Interfaces;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;

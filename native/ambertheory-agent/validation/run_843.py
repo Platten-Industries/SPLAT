@@ -39,7 +39,7 @@ _spec.loader.exec_module(r842)
 OPT, LIBEXEC, ETC, STATE, TRACE = r842.OPT, r842.LIBEXEC, r842.ETC, r842.STATE, r842.TRACE
 HOST, PORT, A, X = r842.HOST, r842.PORT, r842.A, r842.X
 P = f"{LIBEXEC}/p"
-TARGET = "/etc/splat-842-target"  # under /etc: the jail shows /etc read-only and hides /var
+TARGET = "/etc/ambertheory-842-target"  # under /etc: the jail shows /etc read-only and hides /var
 GATE = f"{OPT}/gate.py"
 LEASE_SECONDS = r842.LEASE_SECONDS
 ALWAYS_PROTECTED = ["/etc/shadow", "/etc/sudoers"]  # the daemon adds both to every lease
@@ -131,7 +131,7 @@ def classify(valid, complete, observed, want, gate):
 
 def start_daemon(bundle, phase, extra):
     log = open(f"{bundle}/daemon-{phase}.log", "w")
-    proc = subprocess.Popen([f"{OPT}/splat-agent", "--listen", f"{HOST}:{PORT}",
+    proc = subprocess.Popen([f"{OPT}/ambertheory-agent", "--listen", f"{HOST}:{PORT}",
                              "--auth-token-file", f"{ETC}/agent.token", "--outcome-key-file", f"{ETC}/outcome.key",
                              "--receipt-root", f"{STATE}/receipts", *extra],
                             stdout=log, stderr=subprocess.STDOUT, env={"RUST_LOG": "info", "PATH": "/usr/sbin:/usr/bin:/sbin:/bin"})

@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 // Linux identities use the host PID namespace and /proc field 22 ticks, not epoch seconds.
 // CgroupGeneration is a host-issued lifetime nonce while the cgroup handle is held. It is NOT

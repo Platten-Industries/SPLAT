@@ -5,14 +5,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 STAGE="$1"
-[ -z "$(git status --porcelain -- . )" ] || { echo "refusing: native/splat-agent has uncommitted changes" >&2; exit 2; }
+[ -z "$(git status --porcelain -- . )" ] || { echo "refusing: native/ambertheory-agent has uncommitted changes" >&2; exit 2; }
 source "$HOME/.cargo/env"
 export EXTRA_CFLAGS="-Wno-error" CFLAGS="-Wno-error"
-export CARGO_TARGET_DIR="$HOME/.cache/splat-exp-842-target"
+export CARGO_TARGET_DIR="$HOME/.cache/ambertheory-exp-842-target"
 touch build.rs src/bpf/lease_lsm.bpf.c
 cargo build --release --locked
 mkdir -p "$STAGE"
-cp "$CARGO_TARGET_DIR/release/splat-agent" "$STAGE/splat-agent"
+cp "$CARGO_TARGET_DIR/release/ambertheory-agent" "$STAGE/ambertheory-agent"
 gcc -static -O2 -o "$STAGE/a" validation/workload_a.c
 gcc -static -O2 -o "$STAGE/x" validation/workload_x.c
 gcc -static -O2 -o "$STAGE/p" validation/workload_p.c
@@ -30,6 +30,6 @@ mkdir -p "$STAGE/src/bpf" && cp src/bpf/lease_lsm.bpf.c "$STAGE/src/bpf/"
   echo "  \"gcc\": \"$(gcc --version | head -1)\""
   echo "}"
 } > "$STAGE/build.json"
-(cd "$STAGE" && sha256sum splat-agent a x p gate.py approval.py run_842.py run_843.py profile.json run_unified.sh \
+(cd "$STAGE" && sha256sum ambertheory-agent a x p gate.py approval.py run_842.py run_843.py profile.json run_unified.sh \
     PROTOCOL.md AUDIT_GAP_PROTOCOL.md probe-daemon.sh src/bpf/lease_lsm.bpf.c > SHA256SUMS)
 cat "$STAGE/build.json" "$STAGE/SHA256SUMS"

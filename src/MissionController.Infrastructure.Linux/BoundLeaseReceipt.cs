@@ -69,7 +69,7 @@ internal static class BoundLeaseReceipt
 
     private static Dictionary<string, string> Parse(string text)
     {
-        if (!text.StartsWith("splat-lease-outcome/2|", StringComparison.Ordinal))
+        if (!text.StartsWith("ambertheory-lease-outcome/2|", StringComparison.Ordinal))
             throw new InvalidOperationException("Bound invocations require outcome version 2.");
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (string field in text.Split('|').Skip(1))

@@ -3,11 +3,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace Splat.AlertSidecar;
+namespace AmberTheory.AlertSidecar;
 
 internal sealed class Control(HttpClient client, Binding binding, string token)
 {
-    internal const string Extension = "urn:splat:a2a:template-lease:v1";
+    internal const string Extension = "urn:ambertheory:a2a:template-lease:v1";
     private async Task<JsonElement> Call(string method, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, $"https://127.0.0.1:{binding.A2aPort}/a2a");
@@ -46,13 +46,13 @@ internal sealed class Control(HttpClient client, Binding binding, string token)
         // This is the authenticated host's report, not independent verification of its signed
         // native receipt. Persist/export that distinction. A task state alone is never a kill.
     }
-    // A Falco binding watches the cgroup SPLAT says the task runs in. A finished task has nothing left
-    // to revoke, and a cgroup SPLAT does not name cannot be bound by guesswork.
+    // A Falco binding watches the cgroup AmberTheory says the task runs in. A finished task has nothing left
+    // to revoke, and a cgroup AmberTheory does not name cannot be bound by guesswork.
     internal static string LeaseCgroup(JsonElement task)
     {
         if (Outcome(task) != null) throw new InvalidDataException("The task is already terminal.");
         return task.GetProperty("metadata").GetProperty(Extension).TryGetProperty("leaseCgroup", out var path)
-            && path.ValueKind == JsonValueKind.String ? path.GetString()! : throw new InvalidDataException("SPLAT reports no lease cgroup.");
+            && path.ValueKind == JsonValueKind.String ? path.GetString()! : throw new InvalidDataException("AmberTheory reports no lease cgroup.");
     }
     internal async Task<string> LeaseCgroupAsync(CancellationToken ct) => LeaseCgroup(await Call("GetTask", ct));
     internal async Task RunAsync(Latch latch, CancellationToken ct)
@@ -98,13 +98,13 @@ internal sealed class Control(HttpClient client, Binding binding, string token)
     }
     internal static async Task ExportAsync(HttpClient client, Binding binding, Latch latch, CancellationToken ct)
     {
-        string? endpoint = Environment.GetEnvironmentVariable("SPLAT_LOGSCALE_INGEST_URL");
+        string? endpoint = Environment.GetEnvironmentVariable("AMBERTHEORY_LOGSCALE_INGEST_URL");
         if (endpoint == null) { try { await Task.Delay(Timeout.Infinite, ct); } catch (OperationCanceledException) { } return; }
         var uri = new Uri(endpoint);
         if (uri.Scheme != "https" || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != ""
             || !uri.AbsolutePath.EndsWith("/api/v1/ingest/humio-structured", StringComparison.Ordinal))
             throw new InvalidDataException("Configure the exact HTTPS LogScale structured ingest URL.");
-        string ingestToken = Credentials.Required("SPLAT_LOGSCALE_INGEST_TOKEN");
+        string ingestToken = Credentials.Required("AMBERTHEORY_LOGSCALE_INGEST_TOKEN");
         try
         {
             while (!ct.IsCancellationRequested)
@@ -118,12 +118,12 @@ internal sealed class Control(HttpClient client, Binding binding, string token)
                         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ingestToken);
                         // Stable identity allows receiver-side deduplication if HTTP acceptance
                         // succeeds and the process dies before MarkReported. Never claim exactly-once.
-                        var body = new[] { new { tags = new { source = "splat-alert-sidecar" }, events = new[] { new {
+                        var body = new[] { new { tags = new { source = "ambertheory-alert-sidecar" }, events = new[] { new {
                             timestamp = DateTimeOffset.FromUnixTimeMilliseconds(row.Received).ToString("O", CultureInfo.InvariantCulture),
                             attributes = new Dictionary<string,string> {
-                                ["splat.task_id"] = binding.TaskId, ["splat.binding"] = binding.Fingerprint,
-                                ["splat.outcome"] = row.State, ["sensor.alert_id"] = row.Alert ?? "",
-                                ["splat.record_id"] = binding.TaskId + ":" + row.State
+                                ["ambertheory.task_id"] = binding.TaskId, ["ambertheory.binding"] = binding.Fingerprint,
+                                ["ambertheory.outcome"] = row.State, ["sensor.alert_id"] = row.Alert ?? "",
+                                ["ambertheory.record_id"] = binding.TaskId + ":" + row.State
                             } } } } };
                         request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
                         using var response = await client.SendAsync(request, ct);

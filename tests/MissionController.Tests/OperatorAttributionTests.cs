@@ -12,7 +12,7 @@ using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
 using MissionController.Infrastructure.Windows.Security;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;

@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 using MissionController.Infrastructure.Data;
 using MissionController.Core.Interfaces;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed record A2aTaskRecord(string Id, string ContextId, string TenantId, string CallerId,
     string MessageId, string RequestSha256, string Skill, string? CallerSuppliedParentTaskId,

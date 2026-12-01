@@ -25,7 +25,7 @@ TestResults/
 # Compiled Win2D shader bytecode — generated from the .hlsl sources at build time
 src/MissionController.UI/Effects/Win2D/*.bin
 
-# Python bytecode from the splat-langgraph package
+# Python bytecode from the ambertheory-langgraph package
 __pycache__/
 *.pyc
 
@@ -61,7 +61,7 @@ mount-manifest.json
 # somebody would eventually commit by reflex with `git add -A`.
 stdout.txt
 stderr.txt
-splat-proof.txt
+ambertheory-proof.txt
 *.log
 .agents/
 
@@ -86,7 +86,7 @@ private/
 demo/
 docs/A2A-TEMPLATE-BRIDGE.md
 docs/AGENT-MANIFEST-BINDING.md
-native/splat-agent/EXECUTION_POLICY.md
+native/ambertheory-agent/EXECUTION_POLICY.md
 
 # Local operator manuscripts at repo root
 *.docx
@@ -94,6 +94,6 @@ native/splat-agent/EXECUTION_POLICY.md
 # Upstream contribution checkouts, cloned here for convenience (2026-11-11). Each is its own git
 # repository with its own remotes - psfalcon and rusty-falcon are Spplatten forks of CrowdStrike's,
 # carrying the PSFalcon #539 and Rusty Falcon #215 work. Staging either one would embed a foreign
-# history in SPLAT's, so they are named here rather than left to `git add` to discover.
+# history in AmberTheory's, so they are named here rather than left to `git add` to discover.
 psfalcon/
 rusty-falcon/

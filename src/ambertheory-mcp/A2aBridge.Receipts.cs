@@ -1,7 +1,7 @@
 using System.Text.Json;
 using MissionController.Core.Interfaces;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed partial class A2aBridge
 {

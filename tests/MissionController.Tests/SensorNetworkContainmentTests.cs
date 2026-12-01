@@ -218,7 +218,7 @@ public class SensorNetworkContainmentTests
     [Fact]
     public async Task ContainedSensor_CannotResolveAName_NotEvenThroughTheDnsClientService()
     {
-        static string FreshName() => $"splat{Guid.NewGuid():N}.192.0.2.1.nip.io";
+        static string FreshName() => $"ambertheory{Guid.NewGuid():N}.192.0.2.1.nip.io";
         static string LookupScript(string name) =>
             $"try {{ [Net.Dns]::GetHostAddresses('{name}') | Out-Null; exit {Resolved} }} catch {{ exit {NotResolved} }}";
 
@@ -355,7 +355,7 @@ public class SensorNetworkContainmentTests
 
     /// <summary>
     /// The same conflation on the Linux substrate. Every template carries an EgressRule, and the
-    /// default one names the AI gateway that SPLAT's own process calls - so reading the FQDN alone
+    /// default one names the AI gateway that AmberTheory's own process calls - so reading the FQDN alone
     /// opened a kernel network lease for the entire catalogue when almost no sensor needs one.
     /// </summary>
     [Fact]
@@ -364,7 +364,7 @@ public class SensorNetworkContainmentTests
         var compiler = new TemplatePolicyCompiler();
         var gatewayOnly = GovernedTemplateCatalog.All.First(t => !t.EgressRule.ToolProcessNeedsNetwork);
 
-        var lease = compiler.CompileTemplatePolicy(gatewayOnly, Guid.NewGuid(), "/tmp/splat-test");
+        var lease = compiler.CompileTemplatePolicy(gatewayOnly, Guid.NewGuid(), "/tmp/ambertheory-test");
 
         Assert.False(lease.AllowNetwork);
         Assert.Empty(lease.AllowedEgressIps);
@@ -380,7 +380,7 @@ public class SensorNetworkContainmentTests
         var compiler = new TemplatePolicyCompiler();
         var reaching = GovernedTemplateCatalog.All.First(t => t.EgressRule.ToolProcessNeedsNetwork);
 
-        var lease = compiler.CompileTemplatePolicy(reaching, Guid.NewGuid(), "/tmp/splat-test");
+        var lease = compiler.CompileTemplatePolicy(reaching, Guid.NewGuid(), "/tmp/ambertheory-test");
 
         Assert.True(lease.AllowNetwork);
         Assert.Contains(443u, lease.AllowedEgressPorts);

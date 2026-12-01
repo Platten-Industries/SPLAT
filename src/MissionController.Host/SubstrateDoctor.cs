@@ -40,13 +40,13 @@ public static class SubstrateDoctor
         wsl ??= RunWslAsync;
         health ??= new WslSubstrateHealthChecker();
 
-        output.WriteLine("SPLAT doctor - what this host will enforce");
+        output.WriteLine("AmberTheory doctor - what this host will enforce");
         output.WriteLine();
 
-        string workspace = doctor.WorkspaceRoot ?? defaultWorkspace ?? SplatDataRoot.Layout.McpWorkspace;
+        string workspace = doctor.WorkspaceRoot ?? defaultWorkspace ?? AmberTheoryDataRoot.Layout.McpWorkspace;
         bool exists = Directory.Exists(workspace);
         output.WriteLine("Windows control plane");
-        var (dataMark, dataDetail) = DataRootLine(SplatDataRoot.Current);
+        var (dataMark, dataDetail) = DataRootLine(AmberTheoryDataRoot.Current);
         Line(output, dataMark, "data root", dataDetail);
         // The server creates the default folder when it first starts, so a host that has never served
         // has none - which a clean machine reported as FAIL above a verdict of enforcing (2026-09-18).
@@ -128,7 +128,7 @@ public static class SubstrateDoctor
                 !status.Authenticated
                     ? "unknown: the daemon would not answer this host"
                     : status.CeilingPolicy
-                        ? "the guest bounds every lease from /etc/splat/policy.json, whoever holds the token"
+                        ? "the guest bounds every lease from /etc/ambertheory/policy.json, whoever holds the token"
                         : $"none in the guest, so the token alone authorizes what a lease may name. {doctor.CeilingRemedy}");
         }
 
@@ -160,7 +160,7 @@ public static class SubstrateDoctor
         }
 
         output.WriteLine();
-        output.WriteLine("What a lease enforces when one runs (native/splat-agent/SUPPORTED_POLICY.md)");
+        output.WriteLine("What a lease enforces when one runs (native/ambertheory-agent/SUPPORTED_POLICY.md)");
         foreach (var group in CapabilityManifest.Lease.GroupBy(row => row.Where))
         {
             output.WriteLine($"  {Label(group.Key),-24}{string.Join("; ", group.Select(row => row.What))}");
@@ -254,7 +254,7 @@ public static class SubstrateDoctor
     /// a host exactly as it found it, so a root that does not exist yet is a fact to print rather than
     /// a directory to make.
     /// </summary>
-    private static (string Mark, string Detail) DataRootLine(SplatDataLocation location)
+    private static (string Mark, string Detail) DataRootLine(AmberTheoryDataLocation location)
     {
         string detail = $"{location.Root} ({location.Kind.ToString().ToLowerInvariant()}: {location.Reason})";
 
@@ -277,9 +277,9 @@ public static class SubstrateDoctor
     }
 
     private static string LedgerPath() =>
-        Environment.GetEnvironmentVariable("SPLAT_DB_PATH") is { Length: > 0 } configured
+        Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") is { Length: > 0 } configured
             ? configured
-            : SplatDataRoot.Layout.LedgerDatabase;
+            : AmberTheoryDataRoot.Layout.LedgerDatabase;
 
     private static string Short(string text) =>
         text.Length <= 90 ? text.ReplaceLineEndings(" ") : text.ReplaceLineEndings(" ")[..90] + "...";
@@ -291,7 +291,7 @@ public static class SubstrateDoctor
     internal static readonly TimeSpan ProbeBudget = TimeSpan.FromSeconds(15);
 
     /// <summary>
-    /// The real runner, shared with the provisioner, the unmounter and splat-mcp's managed bootstrap so
+    /// The real runner, shared with the provisioner, the unmounter and ambertheory-mcp's managed bootstrap so
     /// all of them reach the guest the same way. Two
     /// parameters, not three with a default: this signature is the one <see cref="WslRunner"/>
     /// names, and an optional parameter would stop it converting to that delegate.

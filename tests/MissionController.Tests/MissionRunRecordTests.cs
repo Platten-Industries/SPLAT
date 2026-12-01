@@ -238,7 +238,7 @@ public class MissionRunRecordTests
             new(1, DateTime.UtcNow, missionId, facts.TemplateId, MissionRunFacts.LedgerAction, JsonSerializer.Serialize(facts), facts.Principal, "prev0", "hash1", 2)
         }, growsOnEachRead: true);
 
-        string tempDir = Path.Combine(Path.GetTempPath(), "splat_test_once_" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_once_" + Guid.NewGuid().ToString("N"));
         try
         {
             string zipPath = await AssemblerFor(ledger).AssembleAndExportBundleAsync(missionId, tempDir);
@@ -260,7 +260,7 @@ public class MissionRunRecordTests
     public async Task AnUnsignedBundle_VerifiesAsConsistentButSaysSoLoudly()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"Unsigned_{Guid.NewGuid():N}.db");
-        string tempDir = Path.Combine(Path.GetTempPath(), "splat_test_unsigned_" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_unsigned_" + Guid.NewGuid().ToString("N"));
         try
         {
             var missionId = Guid.NewGuid();
@@ -297,7 +297,7 @@ public class MissionRunRecordTests
     public async Task AGuestSignedLeaseOutcome_Verifies_AndFailsOnceTheRecordSaysSomethingElse()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"GuestSigned_{Guid.NewGuid():N}.db");
-        string tempDir = Path.Combine(Path.GetTempPath(), "splat_test_guest_" + Guid.NewGuid().ToString("N"));
+        string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_guest_" + Guid.NewGuid().ToString("N"));
         try
         {
             var missionId = Guid.NewGuid();
@@ -307,8 +307,8 @@ public class MissionRunRecordTests
             using var guestKey = RSA.Create(2048);
             byte[] publicDer = guestKey.ExportRSAPublicKey();
             string canonical =
-                $"splat-lease-outcome/1|mission={missionId}|cgroup=4021|enforcing=true|uid=65534" +
-                "|exit=7|counted=2|reported=2|dropped=0|workspace=/var/lib/splat/missions/m|workspaceRemoved=true";
+                $"ambertheory-lease-outcome/1|mission={missionId}|cgroup=4021|enforcing=true|uid=65534" +
+                "|exit=7|counted=2|reported=2|dropped=0|workspace=/var/lib/ambertheory/missions/m|workspaceRemoved=true";
 
             var facts = SampleFacts(missionId);
             facts.Substrate = "LinuxLease";
@@ -352,8 +352,8 @@ public class MissionRunRecordTests
     public async Task ASignedBundle_Verifies_AndFailsOnceAnyOfItIsEdited()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"Signed_{Guid.NewGuid():N}.db");
-        string tempDir = Path.Combine(Path.GetTempPath(), "splat_test_signed_" + Guid.NewGuid().ToString("N"));
-        string keyPath = Path.Combine(Path.GetTempPath(), $"splat_test_key_{Guid.NewGuid():N}.pem");
+        string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_signed_" + Guid.NewGuid().ToString("N"));
+        string keyPath = Path.Combine(Path.GetTempPath(), $"ambertheory_test_key_{Guid.NewGuid():N}.pem");
         try
         {
             File.WriteAllText(keyPath, RunRecordKeyFile.NewKeyPem(out string keyId));
@@ -390,8 +390,8 @@ public class MissionRunRecordTests
     public async Task ASignatureFromAnotherKey_DoesNotPassAsThisOne()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"SwappedKey_{Guid.NewGuid():N}.db");
-        string tempDir = Path.Combine(Path.GetTempPath(), "splat_test_swapped_" + Guid.NewGuid().ToString("N"));
-        string keyPath = Path.Combine(Path.GetTempPath(), $"splat_test_key_{Guid.NewGuid():N}.pem");
+        string tempDir = Path.Combine(Path.GetTempPath(), "ambertheory_test_swapped_" + Guid.NewGuid().ToString("N"));
+        string keyPath = Path.Combine(Path.GetTempPath(), $"ambertheory_test_key_{Guid.NewGuid():N}.pem");
         try
         {
             File.WriteAllText(keyPath, RunRecordKeyFile.NewKeyPem(out _));
@@ -426,8 +426,8 @@ public class MissionRunRecordTests
     [Fact]
     public void AKeyFileThatIsNotAPrivateKey_IsRefusedByPath_NotByGuess()
     {
-        string publicOnly = Path.Combine(Path.GetTempPath(), $"splat_pub_{Guid.NewGuid():N}.pem");
-        string missing = Path.Combine(Path.GetTempPath(), $"splat_missing_{Guid.NewGuid():N}.pem");
+        string publicOnly = Path.Combine(Path.GetTempPath(), $"ambertheory_pub_{Guid.NewGuid():N}.pem");
+        string missing = Path.Combine(Path.GetTempPath(), $"ambertheory_missing_{Guid.NewGuid():N}.pem");
         try
         {
             using var rsa = RSA.Create(RunRecordKeyFile.CreatedKeyBits);

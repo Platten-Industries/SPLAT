@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace SplatMcp;
+namespace AmberTheoryMcp;
 
 internal sealed class ManagedGuest(string distribution)
 {
@@ -37,14 +37,14 @@ internal sealed class ManagedGuest(string distribution)
 
     internal async Task<string?> ReadTokenAsync(CancellationToken ct)
     {
-        var (exit, output) = await RunAsync(ct, "/bin/cat", "/etc/splat/agent.token");
+        var (exit, output) = await RunAsync(ct, "/bin/cat", "/etc/ambertheory/agent.token");
         string token = output.Trim();
         // Never turn WSL error text into a token by filtering its hex-looking characters.
         return exit == 0 && token.Length == 64 && token.All(Uri.IsHexDigit) ? token : null;
     }
 
     internal async Task<int> StartDaemonAsync(CancellationToken ct) =>
-        (await RunAsync(ct, "/bin/systemctl", "start", "splat-agent")).Exit;
+        (await RunAsync(ct, "/bin/systemctl", "start", "ambertheory-agent")).Exit;
 
     internal IDisposable HoldAwake() => new GuestSession(Process.Start(Start("/bin/cat"))
         ?? throw new IOException("Could not keep the managed guest awake."));

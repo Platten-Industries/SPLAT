@@ -19,15 +19,15 @@ class AuthorityProof(agent.AgentProof):
         super().run()
         environment = dict(os.environ)
         values = {
-            'SPLAT_AGENT_TOKEN': (self.root / 'token').read_text().strip(),
-            'SPLAT_A2A_PROOF_EXE': agent.windows_path(self.args.mcp_exe.resolve()),
-            'SPLAT_A2A_TEMPORARY_DAEMON_PID': str(self.process.pid),
-            'SPLAT_A2A_PROOF_DIRECTORY': agent.windows_path(self.artifacts),
+            'AMBERTHEORY_AGENT_TOKEN': (self.root / 'token').read_text().strip(),
+            'AMBERTHEORY_A2A_PROOF_EXE': agent.windows_path(self.args.mcp_exe.resolve()),
+            'AMBERTHEORY_A2A_TEMPORARY_DAEMON_PID': str(self.process.pid),
+            'AMBERTHEORY_A2A_PROOF_DIRECTORY': agent.windows_path(self.artifacts),
         }
         environment.update(values)
         environment['WSLENV'] = ':'.join(filter(None, [environment.get('WSLENV'), *(key + '/w' for key in values)]))
         # Consent for model calls is never inherited by a public-sensor containment proof.
-        for key in ('SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS', 'SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC', 'SPLAT_RECORD_CORPUS'):
+        for key in ('AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS', 'AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC', 'AMBERTHEORY_RECORD_CORPUS'):
             environment.pop(key, None)
         self.external_network_used = None  # Unknown until the test's local observations are available.
         result = subprocess.run([str(self.args.dotnet), 'test', agent.windows_path(self.args.test_project.resolve()),

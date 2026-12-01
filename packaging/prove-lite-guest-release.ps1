@@ -22,7 +22,7 @@
     a stage that failed is. The reboot stage ends the run with exit 3 and resumes after sign-in.
 
     It changes this machine in four ways, each announced first: it stops and restarts the
-    guest's splat-agent unit for the kernel proof, it runs `wsl --shutdown` in the restart stage
+    guest's ambertheory-agent unit for the kernel proof, it runs `wsl --shutdown` in the restart stage
     (every distribution stops), it writes one sentinel file in the guest, and in the last stage
     it unregisters the Lite guest after the operator types its name.
 
@@ -30,18 +30,18 @@
     carries the list of what this run does not measure.
 
 .PARAMETER Installer
-    SPLAT-Community-<version>-Setup.exe, with its .sha256 file beside it.
+    AmberTheory-Community-<version>-Setup.exe, with its .sha256 file beside it.
 
 .PARAMETER UpgradeInstaller
     A later package for the upgrade stage. Without it the same installer is run over the top,
     and the evidence records that as a reinstall, which is a weaker measurement.
 
 .PARAMETER CrateDirectory
-    A copy of native\splat-agent holding probe-daemon.sh and src\bpf\lease_lsm.bpf.c.
+    A copy of native\ambertheory-agent holding probe-daemon.sh and src\bpf\lease_lsm.bpf.c.
 
 .PARAMETER RunDirectory
-    Where stage records and the evidence go. Kept outside the SPLAT data root so the removal
-    stage can tell SPLAT's leftovers from this script's.
+    Where stage records and the evidence go. Kept outside the AmberTheory data root so the removal
+    stage can tell AmberTheory's leftovers from this script's.
 
 .PARAMETER Stage
     Run one stage again, whatever its recorded verdict.
@@ -53,15 +53,15 @@
     Record the sleep stage as SKIPPED. The run then cannot be PASS.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File packaging\prove-lite-guest-release.ps1 -Installer .\SPLAT-Community-0.2.0-Setup.exe
+    powershell -ExecutionPolicy Bypass -File packaging\prove-lite-guest-release.ps1 -Installer .\AmberTheory-Community-0.2.0-Setup.exe
 #>
 [CmdletBinding()]
 param(
     [string]$Installer,
     [string]$UpgradeInstaller,
-    [string]$InstallDirectory = (Join-Path $env:ProgramFiles 'Platten Industries\SPLAT Community'),
+    [string]$InstallDirectory = (Join-Path $env:ProgramFiles 'Platten Industries\AmberTheory Community'),
     [string]$CrateDirectory,
-    [string]$RunDirectory = (Join-Path $env:LOCALAPPDATA 'SPLAT-proof\lite-guest-release'),
+    [string]$RunDirectory = (Join-Path $env:LOCALAPPDATA 'AmberTheory-proof\lite-guest-release'),
     [ValidatePattern('^127\.0\.0\.1:\d{1,5}$')][string]$Listen = '127.0.0.1:50051',
     [ValidateSet('preflight', 'install', 'import', 'enforce', 'kernel-proof', 'restart', 'sleep', 'reboot',
         'upgrade', 'unmount', 'uninstall', 'remove-guest')][string]$Stage,
@@ -71,7 +71,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # Not a parameter default: Windows PowerShell 5.1 leaves $PSScriptRoot empty while binding them.
-if (-not $CrateDirectory) { $CrateDirectory = Join-Path $PSScriptRoot '..\native\splat-agent' }
+if (-not $CrateDirectory) { $CrateDirectory = Join-Path $PSScriptRoot '..\native\ambertheory-agent' }
 # Without this wsl.exe answers in UTF-16 and every name read from it carries NULs.
 $env:WSL_UTF8 = '1'
 $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
@@ -83,21 +83,21 @@ $notMeasured = @(
     'A configured managed service with a non-administrator operator.',
     'Recovery from a failed or interrupted import.',
     'A changed ownership marker being refused, as observed through the console.',
-    'A lease executed from the console or splat-mcp; the kernel proof drives the installed daemon directly.',
+    'A lease executed from the console or ambertheory-mcp; the kernel proof drives the installed daemon directly.',
     'Publisher authentication: the Authenticode status is recorded, not required.',
     'Completeness of the guest source bundle and relinking materials.'
 )
 
 # The same derivation as BundledWslGuest: the data root the console resolves, then a name from it.
-$dataRoot = if ($env:SPLAT_DATA_DIR) { $env:SPLAT_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'SPLAT' }
+$dataRoot = if ($env:AMBERTHEORY_DATA_DIR) { $env:AMBERTHEORY_DATA_DIR } else { Join-Path $env:LOCALAPPDATA 'AmberTheory' }
 $dataRoot = [IO.Path]::GetFullPath($dataRoot).TrimEnd('\')
 $sha = [Security.Cryptography.SHA256]::Create()
 $suffix = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($dataRoot.ToUpperInvariant()))) -replace '-', '').Substring(0, 12).ToLowerInvariant()
-$distro = "SPLAT-Lite-$suffix"
+$distro = "AmberTheory-Lite-$suffix"
 $stateDirectory = Join-Path $dataRoot 'lite-guest'
 $receiptPath = Join-Path $stateDirectory 'import.json'
 $storageDirectory = Join-Path $stateDirectory 'rootfs'
-$uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{FE65C0A1-120A-4DFD-B251-CF9533C0BEE0}_is1'
+$uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{BC70D39D-EC65-5358-A8E5-4EECF0F794FB}_is1'
 
 function Get-Sha256([string]$Path) { (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 
@@ -135,7 +135,7 @@ function Get-DefaultDistribution {
 
 function Invoke-Guest([string]$Script, [switch]$AsUser) {
     # From a file, not `sh -c`: Windows PowerShell 5.1 does not escape quotes in a native argument.
-    $file = Join-Path ([IO.Path]::GetTempPath()) ('splat-lite-proof-' + [guid]::NewGuid().ToString('N') + '.sh')
+    $file = Join-Path ([IO.Path]::GetTempPath()) ('ambertheory-lite-proof-' + [guid]::NewGuid().ToString('N') + '.sh')
     [IO.File]::WriteAllText($file, ("exec 2>&1`n" + $Script).Replace("`r`n", "`n"), $utf8)
     try {
         $guestFile = (& $wsl -d $distro -e wslpath -a $file | Out-String).Trim()
@@ -204,14 +204,14 @@ function Check-GuestIntact([switch]$ExpectDaemon) {
     $receipt = Get-Receipt
     Check 'guest still registered' ((Get-Distributions) -contains $distro)
     Check 'receipt identity unchanged' ($receipt -and $receipt.Identity -eq $baseline.identity)
-    $marker = (Invoke-Guest 'cat /etc/splat/guest.id').Output
+    $marker = (Invoke-Guest 'cat /etc/ambertheory/guest.id').Output
     Check 'ownership marker matches the receipt' ($receipt -and $marker -eq $receipt.Identity)
-    $kept = (Invoke-Guest 'cat /var/lib/splat-proof-sentinel').Output
+    $kept = (Invoke-Guest 'cat /var/lib/ambertheory-proof-sentinel').Output
     Check 'data written before this stage is retained' ($kept -eq $baseline.sentinel)
     Check 'default distribution unchanged' ((Get-DefaultDistribution) -eq $baseline.defaultDistribution)
     if ($ExpectDaemon) {
-        $active = Wait-Until { (Invoke-Guest 'systemctl is-active splat-agent').Output -eq 'active' } 90
-        Check 'splat-agent unit active' $active
+        $active = Wait-Until { (Invoke-Guest 'systemctl is-active ambertheory-agent').Output -eq 'active' } 90
+        Check 'ambertheory-agent unit active' $active
         Check "daemon answers at $Listen" (Wait-Until { Test-PortAnswers } 30)
     }
 }
@@ -253,10 +253,10 @@ $stageBody['preflight'] = {
     Check 'WSL is installed' ($LASTEXITCODE -eq 0)
     Check 'no Lite guest registered' ($distributions -notcontains $distro) $distro
     Check 'no Lite guest state in the data root' (-not (Test-Path -LiteralPath $stateDirectory)) $stateDirectory
-    Check 'SPLAT is not installed' (-not (Test-Path -LiteralPath $InstallDirectory) -and -not (Test-Path -LiteralPath $uninstallKey))
+    Check 'AmberTheory is not installed' (-not (Test-Path -LiteralPath $InstallDirectory) -and -not (Test-Path -LiteralPath $uninstallKey))
     # Every distribution shares one network namespace, so another guest's daemon on this port
     # would answer for the Lite guest and the proof would be of the wrong program.
-    Check "nothing answers at $Listen" (-not (Test-PortAnswers)) 'if this fails, another distribution runs splat-agent: disable that unit there first'
+    Check "nothing answers at $Listen" (-not (Test-PortAnswers)) 'if this fails, another distribution runs ambertheory-agent: disable that unit there first'
     Check 'installer present' ([bool]$Installer -and (Test-Path -LiteralPath $Installer -PathType Leaf))
     if ($Installer -and (Test-Path -LiteralPath $Installer -PathType Leaf)) {
         $sumFile = "$Installer.sha256"
@@ -296,25 +296,25 @@ $stageBody['install'] = {
 
 $stageBody['import'] = {
     Wait-Operator @(
-        'Start "SPLAT Community Test" from the Start menu and open the Kernel Lease page.',
+        'Start "AmberTheory Community Test" from the Start menu and open the Kernel Lease page.',
         'Press Plan mount, read the import plan, then press "Import Lite guest: apply the plan below".',
         'Wait for "Guest imported". Leave the console open.')
     Check 'Lite guest registered under the derived name' ((Get-Distributions) -contains $distro) $distro
     $receipt = Get-Receipt
     Check 'receipt is ready and names this guest' ($receipt -and $receipt.Phase -eq 'ready' -and $receipt.Distribution -eq $distro -and $receipt.Identity -match '^[0-9a-fA-F]{32}$')
-    Check 'ownership marker matches the receipt' ($receipt -and (Invoke-Guest 'cat /etc/splat/guest.id').Output -eq $receipt.Identity)
+    Check 'ownership marker matches the receipt' ($receipt -and (Invoke-Guest 'cat /etc/ambertheory/guest.id').Output -eq $receipt.Identity)
     $conf = (Invoke-Guest 'cat /etc/wsl.conf').Output
     Check 'guest boots systemd with restricted Windows-drive mounts' ($conf -match 'systemd=true' -and $conf -match 'umask=077')
     Check 'PID 1 is systemd' ((Invoke-Guest 'ps -p 1 -o comm=').Output -eq 'systemd')
     $release = (Invoke-Guest '. /etc/os-release; echo "$ID $VERSION_ID"').Output
     Check 'guest is Debian 13' ($release -eq 'debian 13') $release
     Check 'storage is under the data root' (Test-Path -LiteralPath (Join-Path $storageDirectory 'ext4.vhdx'))
-    Check 'import installed no daemon' ((Invoke-Guest 'test -e /opt/splat/splat-agent; echo $?').Output -eq '1')
+    Check 'import installed no daemon' ((Invoke-Guest 'test -e /opt/ambertheory/ambertheory-agent; echo $?').Output -eq '1')
     $baseline = Read-Json (Join-Path $RunDirectory 'baseline.json')
     Check 'default distribution unchanged' ((Get-DefaultDistribution) -eq $baseline.defaultDistribution)
     # One file the guest did not ship with, so upgrade and restart can show data is retained.
     $sentinel = [guid]::NewGuid().ToString('N')
-    $written = Invoke-Guest "umask 077; printf '%s\n' '$sentinel' > /var/lib/splat-proof-sentinel"
+    $written = Invoke-Guest "umask 077; printf '%s\n' '$sentinel' > /var/lib/ambertheory-proof-sentinel"
     Check 'sentinel written in the guest' ($written.ExitCode -eq 0)
     if ($receipt) { $baseline.identity = $receipt.Identity }
     $baseline.sentinel = $sentinel
@@ -329,13 +329,13 @@ $stageBody['enforce'] = {
     Check-GuestIntact -ExpectDaemon
     Check 'bpf is on the guest boot line' (Test-BpfOnBootLine)
     $manifest = Get-Manifest
-    $installed = ((Invoke-Guest 'sha256sum /opt/splat/splat-agent').Output -split '\s+')[0]
+    $installed = ((Invoke-Guest 'sha256sum /opt/ambertheory/ambertheory-agent').Output -split '\s+')[0]
     Check 'guest daemon is the packaged binary' ($manifest -and $installed -eq $manifest.daemonSha256) $installed
-    Check 'unit enabled for the next boot' ((Invoke-Guest 'systemctl is-enabled splat-agent').Output -eq 'enabled')
+    Check 'unit enabled for the next boot' ((Invoke-Guest 'systemctl is-enabled ambertheory-agent').Output -eq 'enabled')
     # Metadata only. The token's content is the daemon's and the console's, never this script's.
-    Check 'token is root-owned 0600' ((Invoke-Guest "stat -c '%a %U' /etc/splat/agent.token").Output -eq '600 root')
+    Check 'token is root-owned 0600' ((Invoke-Guest "stat -c '%a %U' /etc/ambertheory/agent.token").Output -eq '600 root')
     Check 'mount manifest recorded' (Test-Path -LiteralPath (Join-Path $stateDirectory 'mount-manifest.json'))
-    Note 'journalSaysEnforcementLive' ((Invoke-Guest "journalctl -u splat-agent -b --no-pager -o cat | grep -c 'kernel enforcement is live'").Output)
+    Note 'journalSaysEnforcementLive' ((Invoke-Guest "journalctl -u ambertheory-agent -b --no-pager -o cat | grep -c 'kernel enforcement is live'").Output)
 }
 
 $stageBody['kernel-proof'] = {
@@ -355,7 +355,7 @@ $stageBody['kernel-proof'] = {
     if ($canonical) { Note 'bpfSourceMatchesCanonicalEvidence' ($canonical.bpf_source_sha256 -eq $sourceHash) }
     $started = [DateTime]::UtcNow
     Write-Host '   stopping the installed unit; the probe must own the only daemon'
-    $stop = Invoke-Guest 'systemctl stop splat-agent; echo "RC=$?"'
+    $stop = Invoke-Guest 'systemctl stop ambertheory-agent; echo "RC=$?"'
     try {
         Check 'installed unit stopped' ($stop.Output -match 'RC=0')
         Check "$Listen is free for the probe" (Wait-Until { -not (Test-PortAnswers) } 15)
@@ -363,13 +363,13 @@ $stageBody['kernel-proof'] = {
         $probe = Invoke-Guest (@'
 mountpoint -q /sys/fs/bpf || mount -t bpf bpffs /sys/fs/bpf
 cd '__STAGE__'
-SPLAT_PROBE_DAEMON=/opt/splat/splat-agent SPLAT_EVIDENCE_DIR='__EVIDENCE__' bash probe-daemon.sh '__LISTEN__'
+AMBERTHEORY_PROBE_DAEMON=/opt/ambertheory/ambertheory-agent AMBERTHEORY_EVIDENCE_DIR='__EVIDENCE__' bash probe-daemon.sh '__LISTEN__'
 '@).Replace('__STAGE__', (Get-GuestPath $probeStage)).Replace('__EVIDENCE__', (Get-GuestPath $evidence)).Replace('__LISTEN__', $Listen)
         [IO.File]::WriteAllText((Join-Path $RunDirectory 'probe-output.txt'), $probe.Output + "`n", $utf8)
         $probe.Output -split "`n" | Select-Object -Last 25 | ForEach-Object { Write-Host "   $_" }
     }
     finally {
-        $start = Invoke-Guest 'systemctl start splat-agent; echo "RC=$?"'
+        $start = Invoke-Guest 'systemctl start ambertheory-agent; echo "RC=$?"'
         Check 'installed unit started again' ($start.Output -match 'RC=0')
     }
     $record = Read-Json (Join-Path $evidence 'daemon-probe.json')
@@ -430,7 +430,7 @@ $stageBody['upgrade'] = {
     if (-not $package -or -not (Test-Path -LiteralPath $package -PathType Leaf)) { return }
     $before = Get-Manifest
     $receiptBefore = Get-Sha256 $receiptPath
-    Wait-Operator @('Close the SPLAT console. The installer does not close it for you.')
+    Wait-Operator @('Close the AmberTheory console. The installer does not close it for you.')
     Check 'console closed' (-not (Get-Process -Name 'MissionController.UI' -ErrorAction SilentlyContinue))
     Check 'installer exited 0' ((Invoke-Setup $package) -eq 0)
     Check 'installed package verifies against its own records' (Test-InstalledPackage)
@@ -441,7 +441,7 @@ $stageBody['upgrade'] = {
     Note 'versionAfter' $after.version
     Check 'receipt file untouched by the installer' ((Get-Sha256 $receiptPath) -eq $receiptBefore)
     Check-GuestIntact -ExpectDaemon
-    $daemon = { ((Invoke-Guest 'sha256sum /opt/splat/splat-agent').Output -split '\s+')[0] }
+    $daemon = { ((Invoke-Guest 'sha256sum /opt/ambertheory/ambertheory-agent').Output -split '\s+')[0] }
     $remount = ((& $daemon) -ne $after.daemonSha256)
     Note 'daemonNeededRemount' $remount
     if ($remount) {
@@ -453,8 +453,8 @@ $stageBody['upgrade'] = {
 
 $stageBody['unmount'] = {
     Wait-Operator @('In the console: Plan unmount, read the plan, apply it. Then close the console.')
-    Check 'unit removed' ((Invoke-Guest 'test -e /etc/systemd/system/splat-agent.service; echo $?').Output -eq '1')
-    Check 'daemon binary removed' ((Invoke-Guest 'test -e /opt/splat/splat-agent; echo $?').Output -eq '1')
+    Check 'unit removed' ((Invoke-Guest 'test -e /etc/systemd/system/ambertheory-agent.service; echo $?').Output -eq '1')
+    Check 'daemon binary removed' ((Invoke-Guest 'test -e /opt/ambertheory/ambertheory-agent; echo $?').Output -eq '1')
     Check "nothing answers at $Listen" (Wait-Until { -not (Test-PortAnswers) } 15)
     Check-GuestIntact
     Note 'mountManifestRemains' (Test-Path -LiteralPath (Join-Path $stateDirectory 'mount-manifest.json'))
@@ -482,7 +482,7 @@ $stageBody['uninstall'] = {
 
 $stageBody['remove-guest'] = {
     $receipt = Get-Receipt
-    $owned = $receipt -and (Invoke-Guest 'cat /etc/splat/guest.id').Output -eq $receipt.Identity
+    $owned = $receipt -and (Invoke-Guest 'cat /etc/ambertheory/guest.id').Output -eq $receipt.Identity
     Check 'guest is the one this run imported' ([bool]$owned)
     if (-not $owned) { return }
     Write-Host ''

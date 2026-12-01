@@ -15,14 +15,14 @@ namespace MissionController.Infrastructure.Windows.Copilot;
 /// Ready-to-use Microsoft Semantic Kernel Plugin providing kernel-isolated tool execution
 /// for Windows 11 Copilot and Copilot Studio agents.
 /// </summary>
-public sealed class SplatCopilotPlugin
+public sealed class AmberTheoryCopilotPlugin
 {
     private readonly ICopilotSafetySubstrate _substrate;
     private readonly CopilotSafetyPolicy _policy;
     private readonly string _operatorIdentity;
     private readonly string _workspaceRoot;
 
-    public SplatCopilotPlugin(
+    public AmberTheoryCopilotPlugin(
         ICopilotSafetySubstrate substrate,
         CopilotSafetyPolicy? policy = null,
         string operatorIdentity = "copilot-agent-user",
@@ -31,7 +31,7 @@ public sealed class SplatCopilotPlugin
         _substrate = substrate ?? throw new ArgumentNullException(nameof(substrate));
         _policy = policy ?? CopilotSafetyPolicy.CreateEnterpriseDefault();
         _operatorIdentity = operatorIdentity;
-        _workspaceRoot = Path.GetFullPath(workspaceRoot ?? SplatDataRoot.Layout.CopilotWorkspace);
+        _workspaceRoot = Path.GetFullPath(workspaceRoot ?? AmberTheoryDataRoot.Layout.CopilotWorkspace);
         Directory.CreateDirectory(_workspaceRoot);
     }
 
@@ -125,7 +125,7 @@ public sealed class SplatCopilotPlugin
             return JsonSerializer.Serialize(new
             {
                 success = false,
-                error = $"[SPLAT POLICY] File access is confined to governed workspace '{_workspaceRoot}'. The path '{filePath}' resolves outside it and was refused."
+                error = $"[AMBERTHEORY POLICY] File access is confined to governed workspace '{_workspaceRoot}'. The path '{filePath}' resolves outside it and was refused."
             });
         }
 
@@ -181,7 +181,7 @@ public sealed class SplatCopilotPlugin
             return JsonSerializer.Serialize(new
             {
                 success = false,
-                error = $"[SPLAT POLICY] File access is confined to governed workspace '{_workspaceRoot}'. The path '{filePath}' resolves outside it and was refused."
+                error = $"[AMBERTHEORY POLICY] File access is confined to governed workspace '{_workspaceRoot}'. The path '{filePath}' resolves outside it and was refused."
             });
         }
 
@@ -226,12 +226,12 @@ public sealed class SplatCopilotPlugin
         }
     }
 
-    [Description("Returns the active SPLAT security posture, kernel hooks status, and CISO policy enforcement summary.")]
+    [Description("Returns the active AmberTheory security posture, kernel hooks status, and CISO policy enforcement summary.")]
     public string GetSubstrateSecurityStatus()
     {
         var status = new
         {
-            substrate = "SPLAT Native Windows Safety Substrate",
+            substrate = "AmberTheory Native Windows Safety Substrate",
             version = "2.0.0",
             osPlatform = Environment.OSVersion.ToString(),
             cisoPolicyId = _policy.PolicyId,

@@ -24,7 +24,7 @@ use sha2::{Digest, Sha256};
 #[cfg(not(target_endian = "little"))]
 compile_error!("the admission validator decodes BPF map bytes as little-endian");
 
-pub const VALIDATOR_ID: &str = "splat-native/1";
+pub const VALIDATOR_ID: &str = "ambertheory-native/1";
 
 // uapi/linux/bpf.h, fixed by the kernel ABI.
 pub const BPF_LINK_TYPE_TRACING: u32 = 2;

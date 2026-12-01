@@ -6,7 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#define TARGET "/etc/splat-842-target"
+#define TARGET "/etc/ambertheory-842-target"
 
 int main(void) {
     int fd = open(TARGET, O_RDONLY);

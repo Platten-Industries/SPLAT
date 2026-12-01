@@ -103,7 +103,7 @@ mod tests {
         if unsafe { libc::geteuid() } == 0 {
             return; // Root opens the directory whatever its mode, so nothing here would fail.
         }
-        let root = std::env::temp_dir().join(format!("splat-recovery-partial-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("ambertheory-recovery-partial-{}", std::process::id()));
         let directory = root.join(".secret-steps");
         fs::create_dir_all(&directory).unwrap();
         let registry = Registry { root: root.clone(), directory: directory.clone() };
@@ -125,7 +125,7 @@ mod tests {
     #[ignore = "root component proof; touches only a temporary fixture directory"]
     fn root_secret_recovery_removes_recorded_workspaces_and_rejects_path_escape() {
         assert_eq!(unsafe { libc::geteuid() }, 0);
-        let base = std::env::temp_dir().join(format!("splat-secret-recovery-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("ambertheory-secret-recovery-{}", std::process::id()));
         fs::create_dir(&base).unwrap();
         fs::set_permissions(&base, fs::Permissions::from_mode(0o700)).unwrap();
         let root = base.join("missions");

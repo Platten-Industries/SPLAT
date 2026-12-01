@@ -1,9 +1,9 @@
 # A2A requests bound to approved template leases
 
-The local adapter is implemented in `src/splat-mcp/A2aServer.cs`, `A2aBridge.cs`,
+The local adapter is implemented in `src/ambertheory-mcp/A2aServer.cs`, `A2aBridge.cs`,
 `A2aConfiguration.cs` and `A2aTaskStore.cs`. It exposes an authenticated HTTPS endpoint for
 the [A2A 1.0 JSON-RPC binding](https://a2a-protocol.org/latest/specification/), with a required
-SPLAT extension. It delegates each accepted skill to the existing manifest-bound MCP handler.
+AmberTheory extension. It delegates each accepted skill to the existing manifest-bound MCP handler.
 The approved template fixes the command, parameters, resources, network and optional execution
 policy; the requesting agent supplies no replacement execution authority.
 
@@ -15,17 +15,17 @@ An ordinary test run skips that live proof; a skip is not an enforcement result.
 
 ## Start an approved receiver
 
-1. Review and import an agent using `splat-mcp import-agent <manifest.json>`. Retain its returned
-   `agentId` and `contractSha256`. The receiver uses that same database through `SPLAT_DB_PATH`.
+1. Review and import an agent using `ambertheory-mcp import-agent <manifest.json>`. Retain its returned
+   `agentId` and `contractSha256`. The receiver uses that same database through `AMBERTHEORY_DB_PATH`.
 2. Provide a current PFX certificate with its private key and a SAN for `127.0.0.1`. Clients must
    validate its certificate chain or explicitly pin its certificate. No trust-store change or
-   plaintext HTTP fallback is performed by SPLAT. If the PFX is password-protected, supply
-   `SPLAT_A2A_CERT_PASSWORD` to the host process.
+   plaintext HTTP fallback is performed by AmberTheory. If the PFX is password-protected, supply
+   `AMBERTHEORY_A2A_CERT_PASSWORD` to the host process.
 3. Save the configuration below under operator-controlled permissions, using the actual imported
    ID, hash and certificate path. Give each caller a separately generated random credential of
    at least 32 bytes, encoded as hex or unpadded base64url. Store only its lowercase SHA-256 digest
    in the configuration. Deliver the credential to its intended agent through your secret store.
-4. Start `splat-mcp a2a --configuration <configuration.json>`.
+4. Start `ambertheory-mcp a2a --configuration <configuration.json>`.
 
 | Configuration field | Meaning |
 | --- | --- |
@@ -49,7 +49,7 @@ An ordinary test run skips that live proof; a skip is not an enforcement result.
 Unknown/duplicate fields, duplicate credentials or principals, unavailable approval, mismatched
 version and grants outside the manifest refuse startup. Only one host per agent and database may
 run at once. Configuration and approvals are snapshots; changes require a controlled restart.
-The existing `SPLAT_LEDGER_KEY_FILE` and `SPLAT_RUN_RECORD_KEY_FILE` settings also apply. Without
+The existing `AMBERTHEORY_LEDGER_KEY_FILE` and `AMBERTHEORY_RUN_RECORD_KEY_FILE` settings also apply. Without
 a ledger key the chain is unkeyed, as in the standard MCP host.
 
 Windows TLS loads the PFX into a temporary user-key container because Schannel does not support
@@ -62,7 +62,7 @@ HTTPS test, rather than inferred from certificate creation alone.
 All requests, including `GET /.well-known/agent-card.json`, require `Authorization: Bearer`.
 The returned card exposes only that caller's skills and the approved contract version.
 `POST /a2a` requires `Content-Type: application/json`, `A2A-Version: 1.0` and
-`A2A-Extensions: urn:splat:a2a:template-lease:v1`.
+`A2A-Extensions: urn:ambertheory:a2a:template-lease:v1`.
 
 An example request for the reviewed guest-identity manifest is:
 
@@ -151,7 +151,7 @@ gRPC, REST and multi-turn task continuation are outside this first profile.
 
 ## Signed delegation
 
-An authenticated parent-task owner calls the SPLAT extension `splat/DelegateTask` with
+An authenticated parent-task owner calls the AmberTheory extension `ambertheory/DelegateTask` with
 `parentTaskId`, `audience`, `audienceVersion`, `callerId` and `skill`. The host signs only the
 authority actually admitted for that parent, with its original expiry and a maximum depth of four.
 The recipient passes the returned `delegationToken` in its structured `SendMessage` data.
@@ -166,16 +166,16 @@ SQLite consumes each nonce atomically with task insertion. An exact retry return
 a new message ID cannot reuse that token, including after restart. `A2aDelegationTests` and
 `LeaseAuthorityTests` exercise narrowing and durable replay refusal.
 
-This is a SPLAT extension, not generic OAuth delegation or an A2A-standard capability token.
+This is a AmberTheory extension, not generic OAuth delegation or an A2A-standard capability token.
 Immediate issuers can be revoked as `a2a-agent:<agentId>@<contractSha256>`. Transitive federated
 revocation, cross-machine trust provisioning and public remote ingress remain outside this profile.
 
 ## Sensor registration
 
-A task's owner calls the SPLAT extension `splat/RegisterSensor` with the live task's `id`. The host
+A task's owner calls the AmberTheory extension `ambertheory/RegisterSensor` with the live task's `id`. The host
 returns a bearer `token` once, with the task's `leaseCgroup` and `expiresUtc`. That credential reads
 (`GetTask`) and cancels (`CancelTask`) that one task and nothing else: `SendMessage`, `ListTasks`,
-`splat/DelegateTask`, another registration or any other task id answers 403. It is what an alert
+`ambertheory/DelegateTask`, another registration or any other task id answers 403. It is what an alert
 sidecar should hold instead of the owner's credential, which can start new work under every skill
 the owner holds. It expires with the task's authority or the owner's credential, whichever comes
 first; registering again replaces it at once; revoking the owner revokes it, and it can be revoked
@@ -195,8 +195,8 @@ not convert a Community binary into a Corporate release, and the proof is not li
 ## Reproduce the live proof
 
 Build the test project first using the repository's .NET 10 SDK, and publish a separate proof
-artifact with `packaging/publish-splat-mcp.ps1 -OutputDir <proof-directory>`. Select it with
-`SPLAT_A2A_PROOF_EXE=<proof-directory>/splat-mcp.exe`, then run the built test project with
+artifact with `packaging/publish-ambertheory-mcp.ps1 -OutputDir <proof-directory>`. Select it with
+`AMBERTHEORY_A2A_PROOF_EXE=<proof-directory>/ambertheory-mcp.exe`, then run the built test project with
 `--no-build --filter FullyQualifiedName~A2aPublishedProofTests`.
 
 The runner requires an already enforcing, idle resident daemon whose running binary matches the
@@ -204,13 +204,13 @@ package. It preserves the service and BPF pins, uses isolated databases and expi
 credentials, and records both allowed public guest reads and a narrower contract's Landlock denial.
 It also checks wrong-version startup, poisoned/overriding requests, cross-tenant reads/cancellation,
 retry and restart behavior, audit correlation and unchanged enforcing service identity afterward.
-Diagnostics are retained under `dist/a2a-proof-results`. Set `SPLAT_RECORD_A2A_EVIDENCE=1` to record
-a successful source-bound result in `native/splat-agent/evidence/a2a-bridge-probe.json`.
+Diagnostics are retained under `dist/a2a-proof-results`. Set `AMBERTHEORY_RECORD_A2A_EVIDENCE=1` to record
+a successful source-bound result in `native/ambertheory-agent/evidence/a2a-bridge-probe.json`.
 
 ## Verification recorded 2026-10-17
 
-The [authority proof](../native/splat-agent/evidence/a2a-authority-probe.json) recorded **114/114
-passing checks** in the run started at 15:57:58 UTC, with [signed receipts and task observations](../native/splat-agent/evidence/a2a-authority-details.json).
+The [authority proof](../native/ambertheory-agent/evidence/a2a-authority-probe.json) recorded **114/114
+passing checks** in the run started at 15:57:58 UTC, with [signed receipts and task observations](../native/ambertheory-agent/evidence/a2a-authority-details.json).
 It exercised published Community host SHA-256
 `d35b71b9e35170edbf1dfd76a27af1e499d837c2689c6452a928c84de7a6fbe1` and daemon SHA-256
 `1a340b116c7b90b441058bd8e201fa22592860f8d559bbf1efafba0c1ad67743` against their recorded compiled
@@ -229,7 +229,7 @@ hypothetical compromised runtime below A2A; the endpoint itself never accepts ca
 These cases do not prove that a model resists every prompt injection or that public federation is safe.
 
 To reproduce this approved temporary-service workflow, build the tests and publish the package,
-then run `native/splat-agent/probe-a2a-authority.py` with explicit `--daemon`, `--mcp-exe`,
+then run `native/ambertheory-agent/probe-a2a-authority.py` with explicit `--daemon`, `--mcp-exe`,
 `--manifest`, `--client-root`, `--dotnet`, `--test-project` and `--output` paths. The runner refuses
 active leases and validates any `--retire-idle-pins` source hash before replacement. It restores
 the original service on failure as well as success. Do not point the old resident-daemon proof
@@ -288,7 +288,7 @@ evidence; the three-recording permission does not authorize other templates or h
 
 ## Historical verification recorded 2026-10-14
 
-The [packaged proof](../native/splat-agent/evidence/a2a-bridge-probe.json) recorded **52/52 passing
+The [packaged proof](../native/ambertheory-agent/evidence/a2a-bridge-probe.json) recorded **52/52 passing
 checks** at 20:43 UTC. It exercised the published Community host with SHA-256
 `da65d66d24b54f88228e47217b88534a0be595bf97040ec691d99a058ca94800` and the resident daemon with
 SHA-256 `870ad87ee3f5d9ba0077fb710583c9c6649798e22d08a89c2ac4d4c60e4adbeb`. Compiled source hashes

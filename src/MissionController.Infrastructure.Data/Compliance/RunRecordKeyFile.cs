@@ -7,14 +7,14 @@ namespace MissionController.Infrastructure.Data.Compliance;
 
 /// <summary>
 /// The operator's run record signing key: an RSA private key in a PEM file they keep, like the ledger
-/// key. SPLAT reads the file and never prints it; every message here names the path, never key
+/// key. AmberTheory reads the file and never prints it; every message here names the path, never key
 /// material. The public half travels in each bundle, and its fingerprint is what the operator
 /// publishes so a verifier can tell their bundles from anyone else's.
 /// </summary>
 public static class RunRecordKeyFile
 {
     /// <summary>How a host is given the key file without a command line option of its own.</summary>
-    public const string EnvironmentVariable = "SPLAT_RUN_RECORD_KEY_FILE";
+    public const string EnvironmentVariable = "AMBERTHEORY_RUN_RECORD_KEY_FILE";
 
     /// <summary>What <see cref="NewKeyPem"/> makes: 3072 bits holds past 2030 by NIST's reckoning.</summary>
     public const int CreatedKeyBits = 3072;
@@ -33,7 +33,7 @@ public static class RunRecordKeyFile
 
         if (!File.Exists(fullPath))
         {
-            return $"'{fullPath}' does not exist. Make one with `splat-mcp new-run-record-key <file>`.";
+            return $"'{fullPath}' does not exist. Make one with `ambertheory-mcp new-run-record-key <file>`.";
         }
 
         return new FileInfo(fullPath).Length > MaximumBytes
@@ -54,7 +54,7 @@ public static class RunRecordKeyFile
         if (pem.Contains("ENCRYPTED PRIVATE KEY", StringComparison.Ordinal))
         {
             throw new InvalidOperationException(
-                $"'{fullPath}' holds an encrypted key. SPLAT reads an unencrypted RSA key, kept where only you can read it.");
+                $"'{fullPath}' holds an encrypted key. AmberTheory reads an unencrypted RSA key, kept where only you can read it.");
         }
 
         var rsa = RSA.Create();

@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:core="using:MissionController.Core.Interfaces"
-    Style="{StaticResource SplatPageStyle}"
+    Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
     <Grid RowSpacing="16">
@@ -17,12 +17,12 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="Local Semantic Memory &amp; Incident Retrieval" Style="{StaticResource SplatPageTitleStyle}" />
-            <TextBlock Text="In-process vector embedding index for sub-second semantic search across historical diagnostic missions" Style="{StaticResource SplatPageSubtitleStyle}" />
+            <TextBlock Text="Local Semantic Memory &amp; Incident Retrieval" Style="{StaticResource AmberTheoryPageTitleStyle}" />
+            <TextBlock Text="In-process vector embedding index for sub-second semantic search across historical diagnostic missions" Style="{StaticResource AmberTheoryPageSubtitleStyle}" />
         </StackPanel>
 
         <!-- Search Bar Card -->
-        <Border Grid.Row="1" Style="{StaticResource SplatCardStyle}">
+        <Border Grid.Row="1" Style="{StaticResource AmberTheoryCardStyle}">
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -47,7 +47,7 @@
         </Border>
 
         <!-- Results View -->
-        <Border Grid.Row="2" Style="{StaticResource SplatCardStyle}">
+        <Border Grid.Row="2" Style="{StaticResource AmberTheoryCardStyle}">
             <Grid RowSpacing="12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -76,14 +76,14 @@
                                     </Grid.ColumnDefinitions>
 
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
-                                        <Border Background="{ThemeResource SplatAccentSubtleBrush}" CornerRadius="4" Padding="6,2">
-                                            <TextBlock Text="{x:Bind TemplateId}" FontSize="10" FontWeight="Bold" Foreground="{ThemeResource SplatVioletBrush}" />
+                                        <Border Background="{ThemeResource AmberTheoryAccentSubtleBrush}" CornerRadius="4" Padding="6,2">
+                                            <TextBlock Text="{x:Bind TemplateId}" FontSize="10" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryVioletBrush}" />
                                         </Border>
                                         <TextBlock Text="{x:Bind MissionId}" FontSize="11" FontFamily="Consolas" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                     </StackPanel>
 
-                                    <Border Grid.Column="1" Background="{ThemeResource SplatAccentSubtleBrush}" CornerRadius="4" Padding="6,2">
-                                        <TextBlock Text="{x:Bind SimilarityScore}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource SplatSuccessBrush}" />
+                                    <Border Grid.Column="1" Background="{ThemeResource AmberTheoryAccentSubtleBrush}" CornerRadius="4" Padding="6,2">
+                                        <TextBlock Text="{x:Bind SimilarityScore}" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource AmberTheorySuccessBrush}" />
                                     </Border>
                                 </Grid>
 

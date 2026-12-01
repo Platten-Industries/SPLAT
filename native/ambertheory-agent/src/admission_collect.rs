@@ -52,23 +52,23 @@ impl Collector {
     /// lease writer writes, by role, the research decoy included.
     pub fn new(skel: &LeaseLsmSkel<'_>, writer: BTreeMap<Role, u32>) -> Result<Self> {
         let held = [
-            (Hook::BprmCheck, skel.links.splat_bprm_check.as_ref(), skel.progs.splat_bprm_check.as_fd()),
-            (Hook::FileOpen, skel.links.splat_file_open.as_ref(), skel.progs.splat_file_open.as_fd()),
-            (Hook::SocketConnect, skel.links.splat_socket_connect.as_ref(), skel.progs.splat_socket_connect.as_fd()),
-            (Hook::SocketSendmsg, skel.links.splat_socket_sendmsg.as_ref(), skel.progs.splat_socket_sendmsg.as_fd()),
-            (Hook::PtraceAccess, skel.links.splat_ptrace_access.as_ref(), skel.progs.splat_ptrace_access.as_fd()),
-            (Hook::TaskKill, skel.links.splat_task_kill.as_ref(), skel.progs.splat_task_kill.as_fd()),
-            (Hook::TaskSetsched, skel.links.splat_task_setsched.as_ref(), skel.progs.splat_task_setsched.as_fd()),
-            (Hook::TaskSetnice, skel.links.splat_task_setnice.as_ref(), skel.progs.splat_task_setnice.as_fd()),
-            (Hook::TaskSetioprio, skel.links.splat_task_setioprio.as_ref(), skel.progs.splat_task_setioprio.as_fd()),
-            (Hook::TaskSetrlimit, skel.links.splat_task_setrlimit.as_ref(), skel.progs.splat_task_setrlimit.as_fd()),
-            (Hook::UnixConnect, skel.links.splat_unix_connect.as_ref(), skel.progs.splat_unix_connect.as_fd()),
-            (Hook::UnixSend, skel.links.splat_unix_send.as_ref(), skel.progs.splat_unix_send.as_fd()),
-            (Hook::SocketCreate, skel.links.splat_socket_create.as_ref(), skel.progs.splat_socket_create.as_fd()),
-            (Hook::SocketBind, skel.links.splat_socket_bind.as_ref(), skel.progs.splat_socket_bind.as_fd()),
-            (Hook::SocketListen, skel.links.splat_socket_listen.as_ref(), skel.progs.splat_socket_listen.as_fd()),
-            (Hook::SocketAccept, skel.links.splat_socket_accept.as_ref(), skel.progs.splat_socket_accept.as_fd()),
-            (Hook::UsernsCreate, skel.links.splat_userns_create.as_ref(), skel.progs.splat_userns_create.as_fd()),
+            (Hook::BprmCheck, skel.links.at_bprm_check.as_ref(), skel.progs.at_bprm_check.as_fd()),
+            (Hook::FileOpen, skel.links.at_file_open.as_ref(), skel.progs.at_file_open.as_fd()),
+            (Hook::SocketConnect, skel.links.at_socket_connect.as_ref(), skel.progs.at_socket_connect.as_fd()),
+            (Hook::SocketSendmsg, skel.links.at_socket_sendmsg.as_ref(), skel.progs.at_socket_sendmsg.as_fd()),
+            (Hook::PtraceAccess, skel.links.at_ptrace_access.as_ref(), skel.progs.at_ptrace_access.as_fd()),
+            (Hook::TaskKill, skel.links.at_task_kill.as_ref(), skel.progs.at_task_kill.as_fd()),
+            (Hook::TaskSetsched, skel.links.at_task_setsched.as_ref(), skel.progs.at_task_setsched.as_fd()),
+            (Hook::TaskSetnice, skel.links.at_task_setnice.as_ref(), skel.progs.at_task_setnice.as_fd()),
+            (Hook::TaskSetioprio, skel.links.at_task_setioprio.as_ref(), skel.progs.at_task_setioprio.as_fd()),
+            (Hook::TaskSetrlimit, skel.links.at_task_setrlimit.as_ref(), skel.progs.at_task_setrlimit.as_fd()),
+            (Hook::UnixConnect, skel.links.at_unix_connect.as_ref(), skel.progs.at_unix_connect.as_fd()),
+            (Hook::UnixSend, skel.links.at_unix_send.as_ref(), skel.progs.at_unix_send.as_fd()),
+            (Hook::SocketCreate, skel.links.at_socket_create.as_ref(), skel.progs.at_socket_create.as_fd()),
+            (Hook::SocketBind, skel.links.at_socket_bind.as_ref(), skel.progs.at_socket_bind.as_fd()),
+            (Hook::SocketListen, skel.links.at_socket_listen.as_ref(), skel.progs.at_socket_listen.as_fd()),
+            (Hook::SocketAccept, skel.links.at_socket_accept.as_ref(), skel.progs.at_socket_accept.as_fd()),
+            (Hook::UsernsCreate, skel.links.at_userns_create.as_ref(), skel.progs.at_userns_create.as_fd()),
         ];
         // A program added to lease_lsm.bpf.c but not to this list would be attached and never
         // checked, so a foreign program on its hook would pass every admission unseen.
@@ -561,7 +561,7 @@ mod tests {
 
     #[test]
     fn the_host_resolver_reads_a_real_file_without_root() {
-        let path = std::env::temp_dir().join(format!("splat_admission_{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("ambertheory_admission_{}", std::process::id()));
         std::fs::write(&path, b"x").unwrap();
         let md = std::fs::metadata(&path).unwrap();
         let resolved = HostResolver.resolve(&path);

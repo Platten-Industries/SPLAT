@@ -119,7 +119,7 @@ public record CopilotToolCallContext(
     CopilotExecutionEnvironment PreferredEnvironment = CopilotExecutionEnvironment.WindowsJobSandbox);
 
 /// <summary>
-/// Security violation detected by SPLAT pre-execution checks or in-kernel hooks.
+/// Security violation detected by AmberTheory pre-execution checks or in-kernel hooks.
 /// </summary>
 public record CopilotSecurityViolation(
     string ViolationType,
@@ -129,7 +129,7 @@ public record CopilotSecurityViolation(
     DateTime TimestampUtc);
 
 /// <summary>
-/// Result returned after executing a Copilot tool within the SPLAT safety substrate.
+/// Result returned after executing a Copilot tool within the AmberTheory safety substrate.
 /// </summary>
 public record CopilotExecutionResult(
     bool IsSuccess,
@@ -152,7 +152,7 @@ public record CopilotExecutionResult(
             PolicyBlocked: true,
             ExitCode: -1,
             StandardOutput: string.Empty,
-            StandardError: $"[SPLAT COPILOT SAFETY SUBSTRATE] Blocked tool execution: {reason}",
+            StandardError: $"[AMBERTHEORY COPILOT SAFETY SUBSTRATE] Blocked tool execution: {reason}",
             TimedOut: false,
             ResourceMetrics: null,
             Violations: violations,
