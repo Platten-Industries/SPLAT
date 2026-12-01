@@ -291,7 +291,7 @@ plans. In order:
 
 Licensed under either of the **[Apache License 2.0](LICENSE-APACHE)** or the **[MIT License](LICENSE-MIT)**,
 at your option — © 2026 Platten Industries LLC. Commercial use, closed products and redistribution need
-no further agreement. The eBPF programs are also offered under the GPL, because the kernel loads only
+no further agreement. The eBPF programs are also offered under the [GPL, version 2 or later](LICENSE-GPL-2.0), because the kernel loads only
 GPL-compatible LSM programs; [NOTICE](NOTICE) has the exceptions and the third-party components.
 
 Earlier versions were published under the licenses they stated (the GNU AGPL-3.0 from 2026-09-27, all
@@ -304,7 +304,8 @@ work by you, as defined in the Apache-2.0 license, shall be dual licensed as abo
 additional terms or conditions.
 
 Third-party components (.NET Runtime, Windows App SDK, Win2D, Microsoft.Data.Sqlite,
-CommunityToolkit, SQLite, the libbpf ecosystem) remain under their own licences.
+CommunityToolkit, SQLite, libbpf, libelf, zlib, zstd and the Rust crates in `native/*/Cargo.lock`)
+remain under their own licences.
 
 "SPLAT" and "Platten Industries", and their logos, are marks of Platten Industries LLC. Neither license
 grants trademark permission. Say your build is derived from SPLAT; do not call it SPLAT.
