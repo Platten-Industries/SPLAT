@@ -16,7 +16,7 @@ import sys
 import time
 import uuid
 
-BASE = "/sys/fs/cgroup/splat_leases"
+BASE = "/sys/fs/cgroup/ambertheory_leases"
 
 
 def read_command(stream):
@@ -126,7 +126,7 @@ class HeldProcess:
             membership = stream.read(65536).splitlines()
         if sample["startTicks"] != self.expected["startTicks"] or sample["state"] == "Z":
             raise ValueError("process birth mismatch")
-        if membership != ["0::/splat_leases/" + self.group_name]:
+        if membership != ["0::/ambertheory_leases/" + self.group_name]:
             raise ValueError("process escaped its expected cgroup")
         if os.stat(self.path, follow_symlinks=False).st_ino != self.expected["cgroup"] or not self.populated() or self.exited():
             raise ValueError("process/cgroup changed during capture")

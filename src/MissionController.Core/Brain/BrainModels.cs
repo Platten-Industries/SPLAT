@@ -69,7 +69,7 @@ public sealed class BrainWorkingMemory
 }
 
 /// <summary>
-/// Comprehensive outcome of an autonomous reasoning session performed by the SPLAT Agent Brain.
+/// Comprehensive outcome of an autonomous reasoning session performed by the AmberTheory Agent Brain.
 /// </summary>
 public record BrainExecutionResult(
     Guid SessionId,

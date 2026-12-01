@@ -7,8 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="../../LICENSE-MIT" LogicalName="Splat.Licenses.MIT.txt" />
-    <EmbeddedResource Include="../../LICENSE-APACHE" LogicalName="Splat.Licenses.Apache-2.0.txt" />
+    <EmbeddedResource Include="../../LICENSE-MIT" LogicalName="AmberTheory.Licenses.MIT.txt" />
+    <EmbeddedResource Include="../../LICENSE-APACHE" LogicalName="AmberTheory.Licenses.Apache-2.0.txt" />
   </ItemGroup>
 
 </Project>

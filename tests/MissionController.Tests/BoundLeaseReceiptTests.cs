@@ -38,7 +38,7 @@ public sealed class BoundLeaseReceiptTests
         string mission = scenario == "other-mission" ? Guid.NewGuid().ToString() : lease.MissionId.ToString();
         string effective = new('c', 64);
         bool drained = scenario != "undrained";
-        string canonical = $"splat-lease-outcome/{(scenario == "legacy" ? 1 : 2)}|mission={mission}|cgroup=77|enforcing=true|uid=200000|exit=-1"
+        string canonical = $"ambertheory-lease-outcome/{(scenario == "legacy" ? 1 : 2)}|mission={mission}|cgroup=77|enforcing=true|uid=200000|exit=-1"
             + $"|counted=0|reported=0|dropped=0|workspace=|workspaceRemoved=n/a|executionPolicySha256={filter}"
             + $"|executionContext={receiptContext}|effectivePolicySha256={effective}|workloadDrained={drained.ToString().ToLowerInvariant()}|cancellationAccepted=true";
         using var key = RSA.Create(2048);

@@ -3,7 +3,7 @@
 **Built on 2026-11-14, and not proven.** The three programs, their receipts and the probe section
 exist in the tree; no kernel has loaded them, so nothing on this page is enforcement yet. See
 *What is built and what has been checked* below. It is work queue item 3, the last large row in
-the *Not policed* table of [SUPPORTED_POLICY.md](../native/splat-agent/SUPPORTED_POLICY.md). That
+the *Not policed* table of [SUPPORTED_POLICY.md](../native/ambertheory-agent/SUPPORTED_POLICY.md). That
 row stays as it is until a root run proves what is built from this page.
 
 ## What is open today
@@ -38,7 +38,7 @@ closes that; see *What stays open*.
 ## The rule
 
 **A local-socket connection or datagram between two different cgroups is refused when either side
-is leased.** It is the cross-lease rule of [#39](https://github.com/Spplatten/SPLAT/pull/39),
+is leased.** It is the cross-lease rule of [#39](https://github.com/Platten-Industries/AmberTheory/pull/39),
 applied to socket peers, and it is symmetric:
 - a lease cannot reach a host daemon or another lease over AF_UNIX, pathname or abstract;
 - nothing outside a lease can connect into it. Without that half, a lease could bind an abstract
@@ -61,9 +61,9 @@ All three exist in the running kernel's BTF with these arguments:
 
 | Program | Hook | Covers |
 | --- | --- | --- |
-| `splat_unix_connect` | `lsm/unix_stream_connect(sock, other, newsk)` | `SOCK_STREAM` and `SOCK_SEQPACKET` connects, pathname and abstract, from a syscall or io_uring |
-| `splat_unix_send` | `lsm/unix_may_send(sock, other)` | `SOCK_DGRAM`: `connect`, and every `sendto`/`sendmsg` to a named peer |
-| `splat_socket_create` | `lsm/socket_create(family, type, protocol, kern)` | AF_NETLINK creation |
+| `at_unix_connect` | `lsm/unix_stream_connect(sock, other, newsk)` | `SOCK_STREAM` and `SOCK_SEQPACKET` connects, pathname and abstract, from a syscall or io_uring |
+| `at_unix_send` | `lsm/unix_may_send(sock, other)` | `SOCK_DGRAM`: `connect`, and every `sendto`/`sendmsg` to a named peer |
+| `at_socket_create` | `lsm/socket_create(family, type, protocol, kern)` | AF_NETLINK creation |
 
 The peer's cgroup comes from the peer socket itself. `sk->sk_cgrp_data.cgroup` is set when the
 socket is created, to its creator's cgroup (the probe confirms it), and its `kn->id` is the id `bpf_get_current_cgroup_id()`
@@ -141,7 +141,7 @@ interface enumeration.
 ## The root proof
 
 This is a new probe section, batched into the next milestone with the private `/tmp` (#43) and a
-first run inside the SPLAT Guest.
+first run inside the AmberTheory Guest.
 
 **Refused, each with EPERM and a receipt in the acting lease's session:**
 - lease X connecting to a host abstract stream listener;
@@ -167,7 +167,7 @@ Built on 2026-11-14, as this page describes, with these differences:
 - The admission check `frame_names_all_ten_programs` is now `frame_names_every_program` and
   expects thirteen.
 
-The proof is section 19c of [probe-daemon.sh](../native/splat-agent/probe-daemon.sh). Two
+The proof is section 19c of [probe-daemon.sh](../native/ambertheory-agent/probe-daemon.sh). Two
 ordinary leases run in their jails and the probe itself is the host side. Eight checks gate the
 verdict:
 

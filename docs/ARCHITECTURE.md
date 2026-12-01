@@ -7,10 +7,10 @@
 
 # Architecture
 
-SPLAT turns a request into a **governed mission**: one pre-approved tool, run once, inside limits
+AmberTheory turns a request into a **governed mission**: one pre-approved tool, run once, inside limits
 it cannot widen, its output scrubbed before anything leaves the process, and every step sealed into
 a hash-chained ledger. Most of the code answers one question — **who enforces this boundary?** —
-and the answer is always one of four: a kernel object, a kernel LSM hook, a check inside SPLAT's own
+and the answer is always one of four: a kernel object, a kernel LSM hook, a check inside AmberTheory's own
 process, or nobody, because the boundary is only declared. This page is written so that you can
 tell which, for every boundary, without opening a file.
 
@@ -19,8 +19,8 @@ tell which, for every boundary, without opening a file.
 | [CONTEXT.md](CONTEXT.md) | Why the project is shaped this way, the rules it holds itself to, its vocabulary, the traps |
 | [ARCHITECTURE-control-plane.md](ARCHITECTURE-control-plane.md) | The 1:1:1 template, the mission pipeline, the model leg, the engines built on missions, the ledger and memory |
 | [ARCHITECTURE-windows-substrate.md](ARCHITECTURE-windows-substrate.md) | What a sensor process experiences on Windows — jail, job object, restricted token, AppContainer — and which apply when |
-| [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md) | The BPF-LSM lease, the `splat-agent` daemon, the bridge on Windows, who authors a lease, and the evidence |
-| [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md) | How an external agent gets in: `splat-mcp`, the LangGraph adapter, the Copilot / Semantic Kernel adapter |
+| [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md) | The BPF-LSM lease, the `ambertheory-agent` daemon, the bridge on Windows, who authors a lease, and the evidence |
+| [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md) | How an external agent gets in: `ambertheory-mcp`, the LangGraph adapter, the Copilot / Semantic Kernel adapter |
 | [SCHEMA.md](SCHEMA.md) | The lease's contracts byte for byte and frame by frame — map keys, the ring-buffer record, protocol 3, the C# records — and what none of them promise |
 | [RUNBOOK.md](RUNBOOK.md) | What a kernel and a guest need for the daemon to enforce, the setup, the unit, and where developer shortcuts diverge from a hardened host |
 | [MODULE_INFO.md](MODULE_INFO.md) | Every buildable unit: target, references, what it owns, its tests, whether it ships |
@@ -33,7 +33,7 @@ tell which, for every boundary, without opening a file.
 flowchart LR
     subgraph HOSTS["Hosts - the two composition roots"]
         UI["MissionController.UI<br/>WinUI 3 console"]
-        MCP["splat-mcp<br/>stdio MCP server"]
+        MCP["ambertheory-mcp<br/>stdio MCP server"]
     end
     subgraph CORE["Control plane - MissionController.Core"]
         ENG["Investigation · projects · crews<br/>agent brain · workflows"]
@@ -52,7 +52,7 @@ flowchart LR
         MEMORY["Semantic memory"]
     end
     subgraph LNX["Linux substrate - WSL2 guest"]
-        BRIDGE["WslLeasedExecutor<br/>runs on Windows"] --> DAEMON["splat-agent<br/>root daemon"] --> LSM["BPF-LSM lease"]
+        BRIDGE["WslLeasedExecutor<br/>runs on Windows"] --> DAEMON["ambertheory-agent<br/>root daemon"] --> LSM["BPF-LSM lease"]
     end
     UI --> ENG
     UI --> MISSION
@@ -76,7 +76,7 @@ Two things the picture says on purpose.
   the Linux lease runs through the daemon from either host
   ([`LinuxLeaseSubstrate`](../src/MissionController.Infrastructure.Linux/LinuxLeaseSubstrate.cs)), and since
   2026-10-10 both check, mount and unmount the guest through
-  [`MissionController.Host`](../src/MissionController.Host). Only `splat-mcp` lets a caller author a
+  [`MissionController.Host`](../src/MissionController.Host). Only `ambertheory-mcp` lets a caller author a
   lease: `run_command` and `run_code` build one and call the bridge directly.
 
 ## Who enforces what
@@ -87,40 +87,40 @@ Two things the picture says on purpose.
 | A Windows sensor's privileges | [`RestrictedTokenProvider`](../src/MissionController.Infrastructure.Windows/RestrictedTokenProvider.cs) — privileges stripped, Administrators deny-only, Medium integrity | Kernel object (token) | Authority borrowed from the operator's admin membership |
 | A Windows sensor's network | [`SensorAppContainer`](../src/MissionController.Infrastructure.Windows/SensorAppContainer.cs) — zero capability SIDs, so no network stack | Kernel object | Only templates that are gateway-scoped *and* touch no WMI, Event Log, Defender or SCM; the rest keep a network stack |
 | **Which host** a Windows sensor reaches | — | Declaration | Nothing yet. An AppContainer is network-or-none, so a `ToolProcess`-scoped template's FQDN is an audited claim |
-| SPLAT's own outbound HTTP | [`EgressFirewallHandler`](../src/MissionController.Infrastructure.Network/EgressFirewallHandler.cs) — deny by default, one FQDN per async scope | Check in SPLAT's process | Model, SIEM and OAuth calls made through the hardened client |
-| What leaves a mission | Credential sanitizer, then regex DLP, before the first chunk is yielded | Transform in SPLAT's process | Every consumer of the stream: console, MCP result, model prompt, memory |
-| The sensor command line | [`GovernedArgumentBinder`](../src/MissionController.Core/GovernedArgumentBinder.cs) — one pass, position-aware allow-lists, refuse rather than repair | Check in SPLAT's process | Injection through operator- or agent-supplied parameters |
-| Linux exec, file open, IPv4 connect and datagram | [`lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c) — every map key carries the lease's cgroup id | Kernel LSM | A leased process of any uid, root included. The datagram hook closes the UDP path a connect hook never sees, DNS included |
+| AmberTheory's own outbound HTTP | [`EgressFirewallHandler`](../src/MissionController.Infrastructure.Network/EgressFirewallHandler.cs) — deny by default, one FQDN per async scope | Check in AmberTheory's process | Model, SIEM and OAuth calls made through the hardened client |
+| What leaves a mission | Credential sanitizer, then regex DLP, before the first chunk is yielded | Transform in AmberTheory's process | Every consumer of the stream: console, MCP result, model prompt, memory |
+| The sensor command line | [`GovernedArgumentBinder`](../src/MissionController.Core/GovernedArgumentBinder.cs) — one pass, position-aware allow-lists, refuse rather than repair | Check in AmberTheory's process | Injection through operator- or agent-supplied parameters |
+| Linux exec, file open, IPv4 connect and datagram | [`lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c) — every map key carries the lease's cgroup id | Kernel LSM | A leased process of any uid, root included. The datagram hook closes the UDP path a connect hook never sees, DNS included |
 | Linux CPU, memory, PIDs | cgroup v2, written then **read back** by the daemon | Kernel (cgroup) | The leased process tree |
-| What a Linux workload can see on disk | [`jail.rs`](../native/splat-agent/src/jail.rs) — a mount namespace and `pivot_root` in `pre_exec`: the system directories read-only, the working directory, a fresh `/tmp`, `/proc`, six device nodes | Kernel (mount namespace) | Every read or write outside those; `/home`, `/mnt`, `/var`, `/sys` are absent. Built 2026-09-20, root proof pending |
+| What a Linux workload can see on disk | [`jail.rs`](../native/ambertheory-agent/src/jail.rs) — a mount namespace and `pivot_root` in `pre_exec`: the system directories read-only, the working directory, a fresh `/tmp`, `/proc`, six device nodes | Kernel (mount namespace) | Every read or write outside those; `/home`, `/mnt`, `/var`, `/sys` are absent. Built 2026-09-20, root proof pending |
 | Linux workload identity | `pre_exec`: `setgroups`, `setresgid`, `setresuid` to `nobody` | Kernel (credentials) | The workload keeping or regaining root |
 | Linux lease lifetime | Daemon reaper — kill inside the policy, then withdraw it | Daemon | An overrunning workload |
 | Who may request a lease | Root-owned 0600 shared secret, loopback TCP | Daemon check | Unprivileged guest processes — **not** another Windows process running as the same user |
-| The most any lease may name | [`ceiling.rs`](../native/splat-agent/src/ceiling.rs) — root-owned `/etc/splat/policy.json` in the guest, written by `provision`, intersected with every request | Daemon check | A token holder asking for more than the operator allowed: executables outside the listed directories, endpoints outside the list, longer or larger than the file says |
-| Which endpoints a `run_command` / `run_code` lease names | [`McpEgressPolicy`](../src/MissionController.Host/McpEgressPolicy.cs) — the operator's `--egress` list; a caller may request part of it, never more | Check in `splat-mcp` | An agent writing its own destinations into the lease the kernel then enforces |
-| MCP `fs_read` / `fs_write` | [`WorkspaceGuard`](../src/splat-mcp/WorkspaceGuard.cs) — the final path of the opened handle | Check in `splat-mcp` | `..`, string-prefix tricks, junctions, symlinks, hard links |
-| Who acted | Windows logon session; in `splat-mcp`, optionally a validated credential | Check in SPLAT's process | Caller-supplied names |
-| The record of what happened | [`SqliteChainedAuditLedger`](../src/MissionController.Infrastructure.Data/SqliteChainedAuditLedger.cs) — SHA-256 chain over salted commitments; HMAC-SHA256 under the operator's key file once one is given (`SPLAT_LEDGER_KEY_FILE`, or `--ledger-key` on `splat-mcp`) | Tamper evidence | Unkeyed: editing a row in place, **not** a rewrite by anyone who can write the database file. Keyed: the rewrite too, since no one without the key can recompute a hash. Neither: the deletion of the newest rows, which only a saved anchor catches |
+| The most any lease may name | [`ceiling.rs`](../native/ambertheory-agent/src/ceiling.rs) — root-owned `/etc/ambertheory/policy.json` in the guest, written by `provision`, intersected with every request | Daemon check | A token holder asking for more than the operator allowed: executables outside the listed directories, endpoints outside the list, longer or larger than the file says |
+| Which endpoints a `run_command` / `run_code` lease names | [`McpEgressPolicy`](../src/MissionController.Host/McpEgressPolicy.cs) — the operator's `--egress` list; a caller may request part of it, never more | Check in `ambertheory-mcp` | An agent writing its own destinations into the lease the kernel then enforces |
+| MCP `fs_read` / `fs_write` | [`WorkspaceGuard`](../src/ambertheory-mcp/WorkspaceGuard.cs) — the final path of the opened handle | Check in `ambertheory-mcp` | `..`, string-prefix tricks, junctions, symlinks, hard links |
+| Who acted | Windows logon session; in `ambertheory-mcp`, optionally a validated credential | Check in AmberTheory's process | Caller-supplied names |
+| The record of what happened | [`SqliteChainedAuditLedger`](../src/MissionController.Infrastructure.Data/SqliteChainedAuditLedger.cs) — SHA-256 chain over salted commitments; HMAC-SHA256 under the operator's key file once one is given (`AMBERTHEORY_LEDGER_KEY_FILE`, or `--ledger-key` on `ambertheory-mcp`) | Tamper evidence | Unkeyed: editing a row in place, **not** a rewrite by anyone who can write the database file. Keyed: the rewrite too, since no one without the key can recompute a hash. Neither: the deletion of the newest rows, which only a saved anchor catches |
 
 ## Two hosts, one pipeline
 
 Both hosts build the same engines over the same libraries, and differ in what they wire around
 them.
 
-| | Console — [`App.xaml.cs`](../src/MissionController.UI/App.xaml.cs) | MCP server — [`Program.cs`](../src/splat-mcp/Program.cs) |
+| | Console — [`App.xaml.cs`](../src/MissionController.UI/App.xaml.cs) | MCP server — [`Program.cs`](../src/ambertheory-mcp/Program.cs) |
 | --- | --- | --- |
 | Construction | `Microsoft.Extensions.DependencyInjection` container | Hand-wired, in dependency order |
 | Runtime | `net10.0-windows10.0.19041.0`, Windows App SDK 2.5.1, self-contained | `net10.0-windows` |
 | Database | `<data root>\Data\missioncontroller.db` | `<data root>\audit_ledger.db` |
-| Data root | Both resolve it through [`SplatDataRoot`](../src/MissionController.Core/SplatDataRoot.cs): `SPLAT_DATA_DIR`, else a `splat.portable` marker beside the executable or one directory above, else `%LOCALAPPDATA%\SPLAT`. Both adopt an older installation's `%LOCALAPPDATA%\MissionController\{Data,Vault}` once, and record what they moved | Same, and `doctor` prints the root and which rule chose it |
-| Operator identity | `WindowsOperatorIdentityProvider("winui-console")` | `McpOperatorIdentityProvider` — the logon session, or a validated `SPLAT_MCP_CLIENT_CREDENTIAL` |
+| Data root | Both resolve it through [`AmberTheoryDataRoot`](../src/MissionController.Core/AmberTheoryDataRoot.cs): `AMBERTHEORY_DATA_DIR`, else a `ambertheory.portable` marker beside the executable or one directory above, else `%LOCALAPPDATA%\AmberTheory`. Both adopt an older installation's `%LOCALAPPDATA%\MissionController\{Data,Vault}` once, and record what they moved | Same, and `doctor` prints the root and which rule chose it |
+| Operator identity | `WindowsOperatorIdentityProvider("winui-console")` | `McpOperatorIdentityProvider` — the logon session, or a validated `AMBERTHEORY_MCP_CLIENT_CREDENTIAL` |
 | Revocation check before a mission | Wired | Wired since 2026-09-19 (F19): `Program.cs` passes the same `IncidentRevocationManager` the tool-call gate uses. This row said "constructed with `null`" until 2026-09-23 |
 | Remediation engine | Wired | Absent |
 | Linux substrate | Not referenced | `WslLeasedExecutor` behind `run_command` and `run_code` |
 | Workflow engine | Registered; no screen resolves it yet | Absent |
 | Copilot safety substrate | Registered; no screen resolves it | Absent |
 
-The two hosts share no state. An action taken through `splat-mcp` lands in a different hash chain
+The two hosts share no state. An action taken through `ambertheory-mcp` lands in a different hash chain
 and a different incident memory from one taken in the console, and the console's Security Audit
 screen verifies only its own.
 
@@ -201,10 +201,10 @@ The code holds itself to these; each one exists because its absence shipped once
   refuses the request. None of them fall back to running uncontained.
 - **Refuse what cannot be enforced, rather than accept it and drop it.** The daemon refuses
   `overlayFs.enableCow`, version-1 envelopes, and `readOnlyFs` when it is not enforcing;
-  [`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md) is the list. A tool whose
+  [`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md) is the list. A tool whose
   parameter is not enforced says so in its description.
 - **Scrub at the boundary.** Tool output is sanitized before the stream yields it, because the
-  stream is itself an egress path — `splat-mcp` hands it to an external agent.
+  stream is itself an egress path — `ambertheory-mcp` hands it to an external agent.
 - **Every refusal leaves evidence.** Refusals and failures seal a ledger row before the stream
   ends.
 - **Never present simulation as output.** No model key means a `SimulatedNotice` in the stream; a
@@ -221,14 +221,14 @@ A class that no host constructs is not a capability, however well it is tested. 
 
 | Code | State |
 | --- | --- |
-| [`TemplatePolicyCompiler`](../src/MissionController.Infrastructure.Linux/TemplatePolicyCompiler.cs) | **Wired 2026-09-24**, and kept in this table only so the row records the change: `LinuxLeaseSubstrate` compiles every catalog template whose tool names the Linux lease into that mission's `LeaseSpec`, from the console and `splat-mcp` alike. `run_command` still builds its own lease inline |
-| HMAC keying in [`SqliteChainedAuditLedger`](../src/MissionController.Infrastructure.Data/SqliteChainedAuditLedger.cs) | Since 2026-09-18, from a key file the operator keeps: `--ledger-key` on `splat-mcp`, `SPLAT_LEDGER_KEY_FILE` for either host. Unkeyed until one is given |
+| [`TemplatePolicyCompiler`](../src/MissionController.Infrastructure.Linux/TemplatePolicyCompiler.cs) | **Wired 2026-09-24**, and kept in this table only so the row records the change: `LinuxLeaseSubstrate` compiles every catalog template whose tool names the Linux lease into that mission's `LeaseSpec`, from the console and `ambertheory-mcp` alike. `run_command` still builds its own lease inline |
+| HMAC keying in [`SqliteChainedAuditLedger`](../src/MissionController.Infrastructure.Data/SqliteChainedAuditLedger.cs) | Since 2026-09-18, from a key file the operator keeps: `--ledger-key` on `ambertheory-mcp`, `AMBERTHEORY_LEDGER_KEY_FILE` for either host. Unkeyed until one is given |
 | [`DataRetentionService`](../src/MissionController.Infrastructure.Data/Retention/DataRetentionService.cs) | Implemented and tested; no host schedules it |
 | [`VertexAiStreamClient`](../src/MissionController.Infrastructure.Network/VertexAiStreamClient.cs), [`PkceLoopbackAuthService`](../src/MissionController.Infrastructure.Network/PkceLoopbackAuthService.cs), [`ServiceAccountAuthService`](../src/MissionController.Infrastructure.Network/ServiceAccountAuthService.cs) | Constructed by neither host |
 | [`EmbeddedWebhookListener`](../src/MissionController.Infrastructure.Network/Triggers/EmbeddedWebhookListener.cs), `OAuthCallbackCoordinator`, `WorkflowScheduler` | Trigger hosting, constructed by neither host — the orchestration plan's Phase 1, subtracted on 2026-09-09 |
 | `InMemoryWorkflowRegistry`, `SqliteGovernedCrewRegistry` | Tests only |
 | `IWorkflowExecutionEngine`, `ICopilotSafetySubstrate` in the console | Registered in the container; no view model resolves them |
-| [`cow.rs`](../native/splat-agent/src/cow.rs) | Overlay mount code, parked; the workload has had its own mount namespace since 2026-09-20, and mounting the overlay inside it as the working directory is the step that lifts the `overlayFs.enableCow` refusal |
+| [`cow.rs`](../native/ambertheory-agent/src/cow.rs) | Overlay mount code, parked; the workload has had its own mount namespace since 2026-09-20, and mounting the overlay inside it as the working directory is the step that lifts the `overlayFs.enableCow` refusal |
 
 To re-check a row: `git grep -lw <TypeName> -- src`. A type named only by its own file, and by
 files under `tests/`, is not wired.

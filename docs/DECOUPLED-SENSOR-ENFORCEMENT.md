@@ -1,6 +1,6 @@
 # Decoupled sensor-to-enforcer integration
 
-SPLAT must decide before the protected operation completes. An asynchronous sensor can cancel
+AmberTheory must decide before the protected operation completes. An asynchronous sensor can cancel
 future work; it cannot reverse a completed read or retroactively protect an inherited descriptor.
 This is a hardened interoperability prototype, not a production-qualified connector or a measured
 sub-millisecond response system. It does not establish SOC 2 compliance.
@@ -12,7 +12,7 @@ collector may request a monotone reduction in authority for an already admitted 
 binary, sensor BPF program, shared tail-call table or proprietary agent memory is modified.
 
 Implemented prototype: one immutable task binding per sidecar, an authenticated HTTPS input,
-a one-row SQLite cancellation mailbox, the existing SPLAT A2A control interface, and a separate
+a one-row SQLite cancellation mailbox, the existing AmberTheory A2A control interface, and a separate
 LogScale structured-ingest exporter. The mailbox coalesces all matching alerts into the same
 cancellation. The source token cannot name another task or mint, renew or widen a lease.
 
@@ -29,9 +29,9 @@ flowchart TD
     S["Falco or Falcon sensor"] --> C["Trusted collector and identity enrichment: required"]
     C --> H["HTTPS sidecar: fixed admitted task"]
     H --> Q["Durable cancellation mailbox"]
-    Q --> A["Authenticated SPLAT A2A owner"]
+    Q --> A["Authenticated AmberTheory A2A owner"]
     A --> D["Existing daemon cancellation and drain"]
-    D --> K["SPLAT-owned policy and BPF-LSM hooks"]
+    D --> K["AmberTheory-owned policy and BPF-LSM hooks"]
     Q --> X["Independent outcome export worker"]
     X --> L["LogScale structured ingest"]
 ```
@@ -45,9 +45,9 @@ flowchart TD
 
 Falco's documented JSON includes rule, time, hostname, source and output_fields. Falco has no field
 for a guest boot ID or a cgroup inode, so it cannot fill the normalized tuple below. It does print
-`thread.cgroups`, and SPLAT names a lease's cgroup by its task: GetTask's extension metadata carries
-`leaseCgroup`, `/splat_leases/mission_<task GUID>`, the directory the daemon creates exclusively
-(`native/splat-agent/src/cgroup.rs`) and an enforcing daemon refuses to run a lease without. The
+`thread.cgroups`, and AmberTheory names a lease's cgroup by its task: GetTask's extension metadata carries
+`leaseCgroup`, `/ambertheory_leases/mission_<task GUID>`, the directory the daemon creates exclusively
+(`native/ambertheory-agent/src/cgroup.rs`) and an enforcing daemon refuses to run a lease without. The
 A2A test `ApprovedDelegationPinsTheLeaseAndPersistsAttributableTaskEvidence` checks the reported
 path against the admitted lease and against those two lines of `cgroup.rs`. Other sensors use the
 versioned normalized contract by default. An opt-in Falcon adapter also accepts a single JSON event
@@ -72,7 +72,7 @@ its only action targets an immutable A2A task UUID, which also limits PID-reuse 
 
 A binding with a `falco` object (`onDrop`, `maxSilenceMs`, optionally a pinned `leaseCgroup`) leaves
 `boot`, `cgroup`, `pid` and `startTicks` out, and `Check` refuses one that carries both identities.
-At startup the sidecar calls GetTask, takes `leaseCgroup` from SPLAT's answer, refuses a task that is
+At startup the sidecar calls GetTask, takes `leaseCgroup` from AmberTheory's answer, refuses a task that is
 already terminal or a pin that disagrees, and only then fingerprints the mailbox and listens. The cgroup
 holds every descendant, the unprivileged workload cannot leave it, and its name carries a GUID, so
 PID recycling has nothing to confuse: `proc.pid` is never read. `FalcoAdapter.Classify` decides:
@@ -107,12 +107,12 @@ captured alert offline: run it on a real alert from the node before trusting a b
 
 ## 3. Pass 1 and pass 2 implementation
 
-Pass 1: `src/splat-alert-sidecar/minimal-cancel.ps1` invokes the existing CancelTask RPC for a
+Pass 1: `src/ambertheory-alert-sidecar/minimal-cancel.ps1` invokes the existing CancelTask RPC for a
 disposable admitted task. It uses the task owner's token, normal TLS validation, the required
 A2A extension header and a bounded timeout. The result must be inspected for termination evidence;
 a successful HTTP response is not sufficient.
 
-Pass 2: `src/splat-alert-sidecar/` is a standalone .NET 10 executable. The repository targets
+Pass 2: `src/ambertheory-alert-sidecar/` is a standalone .NET 10 executable. The repository targets
 .NET 10; introducing .NET 9 for this adapter would split the build contract. It binds only to
 127.0.0.1 over HTTPS, requires an independent 32-byte random alert token, rejects browser Origin,
 limits bodies to 16 KiB, connections to 16 and simultaneous admitted handlers to four. A request waits
@@ -121,10 +121,10 @@ up to one second for a handler before it is refused, so a sensor's burst becomes
 Startup arguments are admission-binding JSON, SQLite mailbox path and HTTPS PFX path, plus an
 approved profile JSON path in Falcon mode. A Falcon binding without its profile refuses startup;
 that mode exposes `/v1/falcon/alerts` rather than the normalized `/v1/alerts` route. Environment
-inputs are SPLAT_ALERT_TOKEN (base64 32 bytes), SPLAT_ALERT_CERT_PASSWORD (when needed),
-SPLAT_A2A_CALLER_TOKEN, and optionally SPLAT_LOGSCALE_INGEST_URL plus SPLAT_LOGSCALE_INGEST_TOKEN.
+inputs are AMBERTHEORY_ALERT_TOKEN (base64 32 bytes), AMBERTHEORY_ALERT_CERT_PASSWORD (when needed),
+AMBERTHEORY_A2A_CALLER_TOKEN, and optionally AMBERTHEORY_LOGSCALE_INGEST_URL plus AMBERTHEORY_LOGSCALE_INGEST_TOKEN.
 Protect those inputs and the mailbox directory with operator ACLs. The A2A credential should be the
-one `splat/RegisterSensor` issues for the bound task, which reads and cancels that task only
+one `ambertheory/RegisterSensor` issues for the bound task, which reads and cancels that task only
 ([sensor registration](A2A-TEMPLATE-BRIDGE.md#sensor-registration)); the task owner's own credential
 still works, but whoever reads it can also start new work under every skill the owner holds.
 The listener certificate must validate for 127.0.0.1; no certificate bypass is installed.
@@ -148,7 +148,7 @@ Those responses require retry at the collector. No response says an alert restor
 
 `native/experiments/lease-open/open_guard.bpf.c` is separate lab source. It does not replace the
 shipping 16-byte `struct lease_state` (`__u64 deadline_ns` and a reserved `__u64 epoch` the kernel does
-not yet check, `native/splat-agent/src/bpf/lease_lsm.bpf.c`).
+not yet check, `native/ambertheory-agent/src/bpf/lease_lsm.bpf.c`).
 Its 32-byte open_lease holds a BOOTTIME deadline, protected inode,
 epoch, kernel device number and denied read/write f_mode bits. Preallocated hash entries are installed
 before launch and remain immutable during a workload. Do not edit a multiword policy in place and
@@ -169,7 +169,7 @@ A 32-byte value is not automatically cache-line aligned. BPF ringbuf reservation
 internal spinlock; describe the user-space SPSC primitive separately from the kernel ring.
 
 Use a public dummy key fixture, never real SSH credentials. Its exact contents for the supplied
-measurement utility are the ASCII line SPLAT_PUBLIC_DUMMY_KEY_DO_NOT_USE followed by LF.
+measurement utility are the ASCII line AMBERTHEORY_PUBLIC_DUMMY_KEY_DO_NOT_USE followed by LF.
 
 1. Baseline: the dummy read succeeds. Record elapsed syscall samples with all other sensors fixed.
 2. Preinstalled lease: the same attempted open returns EPERM while a separate permitted-file control
@@ -199,7 +199,7 @@ No 12 ms, 380 ms, 3.8 us or sub-microsecond result is asserted. All are proposed
 | Control.Call, GetTask, CancelTask | Existing authenticated A2A operations. JSON-RPC id, result.id and version are checked; request params.id comes only from Binding. |
 | A2A-Version, A2A-Extensions | Existing repository protocol/contract headers; no new privileged daemon API is exposed. |
 | workloadTerminationConfirmed | Trusted host report only; signed native receipt verification remains separate. |
-| ExportAsync, tags, events, timestamp, attributes | LogScale structured-ingest envelope. splat.record_id is stable across retry; HTTP 200 means ingestion-queue acceptance, not final retention. |
+| ExportAsync, tags, events, timestamp, attributes | LogScale structured-ingest envelope. ambertheory.record_id is stable across retry; HTTP 200 means ingestion-queue acceptance, not final retention. |
 | ArrayPool, SemaphoreSlim, CancellationTokenSource | Cold-path body-buffer ownership, bounded concurrent admission and read/request time budgets. They are not kernel hot-path primitives. |
 | SqliteConnection, FULL synchronous, owner FileStream | Durable coalescing mailbox and exclusive worker ownership; local administrator/storage compromise remains outside its guarantee. |
 | open_lease, policies | Experimental 32-byte value and default-preallocated BPF_MAP_TYPE_HASH keyed by cgroup. Fixed 256-entry capacity; admission must fail if installation fails. |
@@ -217,8 +217,8 @@ No 12 ms, 380 ms, 3.8 us or sub-microsecond result is asserted. All are proposed
 | Counter, repr(align(64)), CAPACITY | Separate 64-byte-aligned counters and 1024 records; 64-byte cache lines are a target assumption, not universal hardware truth. |
 | try_push, try_pop | Bounded nonblocking native operations; full returns the original record, empty returns None. No implicit drop, sleep or allocation. |
 | os.open/read/fstat/close, perf_counter_ns | Dummy-file benchmark operations and userspace duration measurement, not a kernel-only profiler. |
-| leaseCgroup (A2A metadata), LinuxLeaseSubstrate.LeaseCgroupPath | SPLAT's statement of the guest cgroup a task's lease runs in; the one place the host spells the daemon's naming. |
-| FalcoScope, LeaseCgroup, OnDrop, MaxSilenceMs | The Falco binding's identity (resolved from GetTask, optionally pinned) and its two blindness policies; Valid accepts only SPLAT's canonical lowercase spelling. |
+| leaseCgroup (A2A metadata), LinuxLeaseSubstrate.LeaseCgroupPath | AmberTheory's statement of the guest cgroup a task's lease runs in; the one place the host spells the daemon's naming. |
+| FalcoScope, LeaseCgroup, OnDrop, MaxSilenceMs | The Falco binding's identity (resolved from GetTask, optionally pinned) and its two blindness policies; Valid accepts only AmberTheory's canonical lowercase spelling. |
 | FalcoAdapter.Classify | Falco alert to an id to admit, or null for authentic traffic about something else; throws for malformed (400) or unattributable bound-rule (409) events. |
 | LeaseOf | Reads the lease out of `thread.cgroups`; refuses a thread that names two. |
 | Continuity, _sensorStart, _losses | Snapshot-to-snapshot comparison of Falco's process identity and loss counters, under a lock. |

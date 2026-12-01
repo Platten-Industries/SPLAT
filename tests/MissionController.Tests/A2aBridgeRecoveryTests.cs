@@ -2,7 +2,7 @@ using System.Text.Json;
 using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 

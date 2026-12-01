@@ -5,7 +5,7 @@ using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Host;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -160,7 +160,7 @@ public sealed class EgressHostPolicyTests
         string effective = new('c', 64);
 
         string signedHosts = scenario == "carried-nothing" ? "" : "files.pythonhosted.org:443,pypi.org:443";
-        string canonical = $"splat-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=0"
+        string canonical = $"ambertheory-lease-outcome/2|mission={lease.MissionId}|cgroup=77|enforcing=true|uid=200000|exit=0"
             + "|counted=0|reported=0|dropped=0|workspace=|workspaceRemoved=n/a|executionPolicySha256=none"
             + $"|executionContext={context}|effectivePolicySha256={effective}|workloadDrained=true|cancellationAccepted=false"
             + scenario switch

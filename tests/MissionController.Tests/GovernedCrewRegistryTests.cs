@@ -16,7 +16,7 @@ public class GovernedCrewRegistryTests : IDisposable
 
     public GovernedCrewRegistryTests()
     {
-        _tempDbPath = Path.Combine(Path.GetTempPath(), $"splat_crew_test_{Guid.NewGuid():N}.db");
+        _tempDbPath = Path.Combine(Path.GetTempPath(), $"ambertheory_crew_test_{Guid.NewGuid():N}.db");
         _context = new SqliteStorageContext(_tempDbPath);
     }
 

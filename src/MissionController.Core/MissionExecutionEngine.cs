@@ -200,7 +200,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         // This runs ahead of the jail and the job object on purpose: a refused parameter must cost
         // nothing and leave nothing behind. Binding is also where the mission's single most
         // dangerous input is handled - values reaching this point come from an operator's text box
-        // or, through splat-mcp, from an agent that may itself have been prompt-injected, and they
+        // or, through ambertheory-mcp, from an agent that may itself have been prompt-injected, and they
         // land inside `cmd.exe /c` and `powershell.exe -Command` strings.
         // Captured rather than handled in the catch: C# forbids yield inside a catch clause, and the
         // refusal has to reach the operator's stream. Same shape as the launch-failure path below.
@@ -376,7 +376,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 cancellationToken,
                 // Two conditions, and both must hold. The egress declaration says whether the SENSOR
                 // needs a destination at all (almost never - the usual rule names the AI gateway,
-                // which SPLAT's own process calls). The subsystem check says whether containment
+                // which AmberTheory's own process calls). The subsystem check says whether containment
                 // would cost more than it buys: the AppContainer that removes the network also walls
                 // the tool off from WMI, the Event Log service and Defender, so a template built on
                 // those is left uncontained rather than silently broken in front of an operator.
@@ -459,7 +459,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
         // The scrub used to run after the raw stdout/stderr chunks had already left the engine, on
         // the assumption that the model call was the only egress. It is not: the MCP server appends
         // these very chunks to its tool result, so an external agent client received the credentials
-        // that SPLAT then carefully withheld from its own model. The stream is a boundary, and every
+        // that AmberTheory then carefully withheld from its own model. The stream is a boundary, and every
         // consumer of it - UI, MCP, log sink - crosses the same one.
         string rawStdout = execResult.StandardOutput ?? string.Empty;
         string rawStderr = execResult.StandardError ?? string.Empty;
@@ -774,7 +774,7 @@ public sealed class MissionExecutionEngine : IMissionExecutionEngine
                 : null,
             // The haystack stays UNDELIMITED. Grounding asks whether a claim is supported by what
             // the sensor actually said; handing it the wrapper would let a model earn its grounding
-            // score by quoting SPLAT's own banner back.
+            // score by quoting AmberTheory's own banner back.
             ExpectedTelemetryHaystack: sanitizedPayload);
 
         var islandResult = await _qualityIsland.ExecuteIslandAsync(

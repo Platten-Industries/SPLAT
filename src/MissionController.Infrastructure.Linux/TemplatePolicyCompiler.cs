@@ -59,7 +59,7 @@ public class TemplatePolicyCompiler : ITemplatePolicyCompiler
             throw new PolicyCompilationException("Execution policies require the Linux lease substrate.");
         if (string.IsNullOrWhiteSpace(workingDirectory))
         {
-            workingDirectory = "/tmp/splat_sandboxes/" + missionId;
+            workingDirectory = "/tmp/ambertheory_sandboxes/" + missionId;
         }
 
         // Clamp duration between 5s and 300s (seconds-scoped, single-use lease)
@@ -127,7 +127,7 @@ public class TemplatePolicyCompiler : ITemplatePolicyCompiler
 
         // Only a rule whose destination is opened by the SENSOR earns a network lease. This used to
         // read the FQDN alone, and since every template carries one - defaulting to the AI gateway,
-        // which SPLAT's own process calls rather than the tool - the compiler opened the network for
+        // which AmberTheory's own process calls rather than the tool - the compiler opened the network for
         // the entire catalogue when almost no sensor touches it. Scope is what separates the two.
         string targetFqdn = template.EgressRule.ToolProcessNeedsNetwork
             ? template.EgressRule.AllowedFqdn?.Trim() ?? string.Empty
@@ -235,8 +235,8 @@ public class TemplatePolicyCompiler : ITemplatePolicyCompiler
         // separate explicit grant and must never be enabled merely by compiling a template.
         var overlay = new OverlayFsSpec(
             EnableCow: false,
-            LowerDir: "/var/splat/baseline",
-            ScratchDir: $"/tmp/splat_scratch/{missionId}");
+            LowerDir: "/var/ambertheory/baseline",
+            ScratchDir: $"/tmp/ambertheory_scratch/{missionId}");
 
         return new LeaseSpec(
             MissionId: missionId,

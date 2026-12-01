@@ -5,15 +5,15 @@ using Xunit;
 namespace MissionController.Tests;
 
 /// <summary>
-/// Holds <c>docs/TUTORIAL.md</c> to <c>docs/SPLAT-Field-Guide.html</c>, so the plain-English guide has
+/// Holds <c>docs/TUTORIAL.md</c> to <c>docs/AmberTheory-Field-Guide.html</c>, so the plain-English guide has
 /// one author and two renderings rather than two documents that agree by hand.
 /// </summary>
 public class FieldGuideTutorialTests
 {
-    private const string SyncEnvironmentVariable = "SPLAT_SYNC_TUTORIAL";
+    private const string SyncEnvironmentVariable = "AMBERTHEORY_SYNC_TUTORIAL";
 
     /// <summary>
-    /// The markdown copy is generated. Set <c>SPLAT_SYNC_TUTORIAL=1</c> to rewrite it instead of
+    /// The markdown copy is generated. Set <c>AMBERTHEORY_SYNC_TUTORIAL=1</c> to rewrite it instead of
     /// asserting it - the same bargain the test count strikes, for the same reason: a derived file a
     /// human has to reproduce by hand is a derived file that will eventually disagree.
     ///
@@ -28,7 +28,7 @@ public class FieldGuideTutorialTests
         string root = RepositoryRoot();
         string tutorial = Path.Combine(root, "docs", "TUTORIAL.md");
         string expected = FieldGuideMarkdown.Convert(
-            File.ReadAllText(Path.Combine(root, "docs", "SPLAT-Field-Guide.html")));
+            File.ReadAllText(Path.Combine(root, "docs", "AmberTheory-Field-Guide.html")));
 
         if (Environment.GetEnvironmentVariable(SyncEnvironmentVariable) == "1")
         {
@@ -42,7 +42,7 @@ public class FieldGuideTutorialTests
 
         Assert.True(
             actual == expected,
-            "docs/TUTORIAL.md is not what docs/SPLAT-Field-Guide.html generates. Do not edit it by " +
+            "docs/TUTORIAL.md is not what docs/AmberTheory-Field-Guide.html generates. Do not edit it by " +
             "hand - it is derived. Change the HTML, then re-derive it with:" + Environment.NewLine +
             $"    {SyncEnvironmentVariable}=1 dotnet test --filter TheTutorial_IsTheFieldGuideAsMarkdown");
     }

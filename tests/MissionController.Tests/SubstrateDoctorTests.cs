@@ -3,13 +3,13 @@ using System.Net.Sockets;
 using System.Text;
 using MissionController.Host;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
 
 /// <summary>
-/// `splat-mcp doctor` is what a stranger runs before trusting this host with an agent, so both of its
+/// `ambertheory-mcp doctor` is what a stranger runs before trusting this host with an agent, so both of its
 /// jobs are held here: it must report what THIS machine can do rather than what the product can do on
 /// some other machine, and its summary of a lease must not drift from the substrate's own policy
 /// tables. The probes are injected, so the report is tested without a WSL distro or a live daemon.
@@ -133,7 +133,7 @@ public sealed class SubstrateDoctorTests
             wsl: (_, _) => Task.FromResult((-1, "wsl.exe not found")),
             health: NoDaemon,
             // Not this machine's ledger, which the operator may since have keyed.
-            ledgerPath: Path.Combine(Path.GetTempPath(), "splat-no-ledger-" + Guid.NewGuid().ToString("N") + ".db"));
+            ledgerPath: Path.Combine(Path.GetTempPath(), "ambertheory-no-ledger-" + Guid.NewGuid().ToString("N") + ".db"));
 
         string text = report.ToString();
         Assert.Equal(1, exit);
@@ -154,7 +154,7 @@ public sealed class SubstrateDoctorTests
     [Fact]
     public async Task ADefaultWorkspaceNotCreatedYet_IsNotAFailure()
     {
-        string absent = Path.Combine(Path.GetTempPath(), "splat-never-served-" + Guid.NewGuid().ToString("N"));
+        string absent = Path.Combine(Path.GetTempPath(), "ambertheory-never-served-" + Guid.NewGuid().ToString("N"));
         var report = new StringWriter();
 
         await SubstrateDoctor.RunAsync(
@@ -250,7 +250,7 @@ public sealed class SubstrateDoctorTests
         Assert.Equal(0, exit);
         Assert.Contains("accepted: a request from this host authenticated", text);
         Assert.Contains("live: a lease reaches the kernel (1 active)", text);
-        Assert.Contains("bounds every lease from /etc/splat/policy.json", text);
+        Assert.Contains("bounds every lease from /etc/ambertheory/policy.json", text);
     }
 
     /// <summary>

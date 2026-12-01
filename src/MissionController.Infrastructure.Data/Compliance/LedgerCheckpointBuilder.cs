@@ -29,7 +29,7 @@ public sealed class LedgerCheckpointBuilder
     public const int MaxChainEntries = 1_000_000;
 
     /// <summary>First line of the signed statement, so a checkpoint signature cannot pass as a bundle's.</summary>
-    public const string StatementHeader = "splat-ledger-checkpoint-v1";
+    public const string StatementHeader = "ambertheory-ledger-checkpoint-v1";
 
     private readonly IAuditLedger _ledger;
     private readonly IMerkleProofEngine _merkle;

@@ -15,11 +15,11 @@ public sealed class OAuthCallbackCoordinator
     private readonly ICredentialVault _vault;
 
     /// <summary>
-    /// The state value SPLAT issued for each provider, and when it stops being valid.
+    /// The state value AmberTheory issued for each provider, and when it stops being valid.
     ///
     /// RFC 6749 s10.12 exists because the callback URL is reachable by anything that can point the
     /// operator's browser at 127.0.0.1. Without this check an attacker could send the operator to
-    /// /oauth/callback/tiktok?code=ATTACKER_CODE and SPLAT would vault a credential bound to the
+    /// /oauth/callback/tiktok?code=ATTACKER_CODE and AmberTheory would vault a credential bound to the
     /// attacker's account, then use it as if it were the operator's.
     /// </summary>
     private readonly ConcurrentDictionary<string, (string Nonce, DateTime ExpiresUtc)> _pendingStates =
@@ -65,7 +65,7 @@ public sealed class OAuthCallbackCoordinator
         _listener.RegisterOAuthHandler(provider, async (code, state) =>
         {
             // The state was received and discarded before this check existed, so any callback that
-            // named a provider SPLAT was waiting on got its code vaulted - including one an attacker
+            // named a provider AmberTheory was waiting on got its code vaulted - including one an attacker
             // sent. A mismatch is refused and the pending state is NOT consumed, so a guessing
             // attacker cannot burn the operator's legitimate handshake by racing it.
             if (!StateMatchesPendingRequest(provider, state))
@@ -98,7 +98,7 @@ public sealed class OAuthCallbackCoordinator
     }
 
     /// <summary>
-    /// True when the callback's state is the one SPLAT issued for this provider and has not expired.
+    /// True when the callback's state is the one AmberTheory issued for this provider and has not expired.
     /// Compared in fixed time: the state is a secret for exactly as long as the handshake lasts.
     /// </summary>
     private bool StateMatchesPendingRequest(string provider, string presentedState)

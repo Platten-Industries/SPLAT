@@ -21,7 +21,7 @@ def main():
     # The fixture must be created by the operator and contain ONLY this public marker.
     # Verify it BEFORE moving the benchmark into the constrained cgroup. A launcher retaining
     # this fd can guard against inode recycling; this script does not serve as that launcher.
-    marker = b"SPLAT_PUBLIC_DUMMY_KEY_DO_NOT_USE\n"
+    marker = b"AMBERTHEORY_PUBLIC_DUMMY_KEY_DO_NOT_USE\n"
     expected_inode = os.stat(args.fixture)
     durations, outcomes = [], []
     for _ in range(args.samples):

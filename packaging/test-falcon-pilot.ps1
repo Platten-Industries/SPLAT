@@ -31,17 +31,17 @@ function Count-Result([string]$Name,[string]$Pattern) {
 function Digest([string]$Path) { return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant() }
 Push-Location $repoRoot
 try {
-    Run-Gate 'build' $DotNetPath @('build','src/splat-alert-sidecar/splat-alert-sidecar.csproj','-c','Release','-m:1','-p:UseSharedCompilation=false')
-    $assembly=Join-Path $repoRoot 'src/splat-alert-sidecar/bin/Release/net10.0/splat-alert-sidecar.dll'
+    Run-Gate 'build' $DotNetPath @('build','src/ambertheory-alert-sidecar/ambertheory-alert-sidecar.csproj','-c','Release','-m:1','-p:UseSharedCompilation=false')
+    $assembly=Join-Path $repoRoot 'src/ambertheory-alert-sidecar/bin/Release/net10.0/ambertheory-alert-sidecar.dll'
     Run-Gate 'sidecar' $DotNetPath @($assembly,'--self-test')
     Run-Gate 'witness-contract' $python @('-I','native/experiments/alert-cancellation/test_witness.py')
     Run-Gate 'witness-wire' $DotNetPath @($assembly,'--self-test-witness-wire',$python,(Join-Path $repoRoot 'native/experiments/alert-cancellation/test_witness.py'))
-    Run-Gate 'offline-audit' $python @('-I','native/splat-agent/validation/test_audit_gaps.py')
+    Run-Gate 'offline-audit' $python @('-I','native/ambertheory-agent/validation/test_audit_gaps.py')
     Run-Gate 'python-syntax' $python @('-I','-m','py_compile','native/experiments/alert-cancellation/witness.py','native/experiments/alert-cancellation/workload_fixture.py','native/experiments/alert-cancellation/native_witness_run.py')
     $sources=[ordered]@{}
-    $sourcePaths=@(Get-ChildItem -LiteralPath 'src/splat-alert-sidecar' -File | Where-Object { $_.Extension -in '.cs','.csproj' })
+    $sourcePaths=@(Get-ChildItem -LiteralPath 'src/ambertheory-alert-sidecar' -File | Where-Object { $_.Extension -in '.cs','.csproj' })
     $sourcePaths+=@(Get-ChildItem -LiteralPath 'native/experiments/alert-cancellation' -Filter '*.py' -File)
-    $sourcePaths+=@(Get-Item 'src/Directory.Build.props','packaging/test-falcon-pilot.ps1','native/splat-agent/validation/test_audit_gaps.py')
+    $sourcePaths+=@(Get-Item 'src/Directory.Build.props','packaging/test-falcon-pilot.ps1','native/ambertheory-agent/validation/test_audit_gaps.py')
     foreach ($file in ($sourcePaths | Sort-Object FullName)) { $sources[$file.FullName.Substring($repoRoot.Length+1).Replace('\','/')]=Digest $file.FullName }
     $logs=[ordered]@{}
     foreach ($file in (Get-ChildItem -LiteralPath $results -Filter '*.txt' -File | Sort-Object Name)) { $logs[$file.Name]=Digest $file.FullName }

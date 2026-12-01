@@ -18,8 +18,8 @@ const LABS_01_03 = [
     stages: [
       {
         title: "Stage 1: Multi-Tier Topological Wiring Puzzle",
-        theory: "SPLAT strictly mandates a 1:1:1 boundary: one host orchestrator (.NET 10 C#), one bridge daemon (Rust splat-agent), one Linux kernel security hook (eBPF LSM in C), and one isolated worker (AppContainer/cgroup). Bypassing the bridge daemon or allowing unauthenticated host-worker communication violates kernel governance invariants.",
-        task: "Configure the four critical interconnect protocols to establish the airtight SPLAT runtime pipeline.",
+        theory: "AmberTheory strictly mandates a 1:1:1 boundary: one host orchestrator (.NET 10 C#), one bridge daemon (Rust ambertheory-agent), one Linux kernel security hook (eBPF LSM in C), and one isolated worker (AppContainer/cgroup). Bypassing the bridge daemon or allowing unauthenticated host-worker communication violates kernel governance invariants.",
+        task: "Configure the four critical interconnect protocols to establish the airtight AmberTheory runtime pipeline.",
         leftTitle: "TOPOLOGY CONNECTION SCHEMATIC",
         leftSub: "SYSTEM INTERCONNECT",
         renderLeft: (labId, sId) => `
@@ -29,7 +29,7 @@ const LABS_01_03 = [
               <div style="line-height:1.7; color:#8b949e;">
                 [Host Orchestrator (.NET 10)]<br>
                 &nbsp;&nbsp;&nbsp;&nbsp;│ ──(1) Host-to-Bridge Protocol──►<br>
-                [Bridge Daemon (Rust splat-agent)]<br>
+                [Bridge Daemon (Rust ambertheory-agent)]<br>
                 &nbsp;&nbsp;&nbsp;&nbsp;├──(2) Kernel Policy Hook──► [eBPF LSM (C)]<br>
                 &nbsp;&nbsp;&nbsp;&nbsp;└──(3) Process Containment──► [Constrained Worker]
               </div>
@@ -48,7 +48,7 @@ const LABS_01_03 = [
               <div>
                 <label style="color:#c9d1d9; font-weight:600; display:block; margin-bottom:4px;">(2) Bridge-to-Kernel Hook Channel:</label>
                 <select id="lab1_s1_p2" style="width:100%; background:#161b22; border:1px solid #30363d; color:#fff; padding:6px 8px; border-radius:4px; font-family:var(--font-mono);">
-                  <option value="bpf_maps" selected>BPF Hash Maps (splat_leases) & Ring Buffer</option>
+                  <option value="bpf_maps" selected>BPF Hash Maps (ambertheory_leases) & Ring Buffer</option>
                   <option value="ptrace">ptrace(PTRACE_ATTACH) sys_enter hook</option>
                   <option value="signals">POSIX Signals (SIGSTOP / SIGCONT)</option>
                 </select>
@@ -78,7 +78,7 @@ const LABS_01_03 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">TERMINAL: /bin/splat-verify-topology</span>
+              <span class="terminal-title">TERMINAL: /bin/ambertheory-verify-topology</span>
               <span style="color:#8b949e;">eBPF Core Ring</span>
             </div>
             <div class="terminal-body" id="lab1_s1_term">
@@ -86,7 +86,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab1_s1_verify()">▶ Verify Topology Architecture</button>
-              <button class="btn-action-next" id="lab1_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab1_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `
@@ -94,8 +94,8 @@ const LABS_01_03 = [
 
       {
         title: "Stage 2: CLI Parameter Injection & Security Gate",
-        theory: "The splat-agent daemon is configured via command-line arguments. In production, parameter injection bugs can expose network ports (0.0.0.0), trigger path traversal (../../etc/shadow), or grant root privileges (workload UID 0). Strict parameter validation is the first defense line.",
-        task: "Inspect CLI arguments for splat-agent and run security tests against injection attacks to configure a hardened daemon.",
+        theory: "The ambertheory-agent daemon is configured via command-line arguments. In production, parameter injection bugs can expose network ports (0.0.0.0), trigger path traversal (../../etc/shadow), or grant root privileges (workload UID 0). Strict parameter validation is the first defense line.",
+        task: "Inspect CLI arguments for ambertheory-agent and run security tests against injection attacks to configure a hardened daemon.",
         leftTitle: "DAEMON LAUNCH CONFIGURATION",
         leftSub: "CLI FLAGS INSPECTOR",
         renderLeft: (labId, sId) => `
@@ -107,7 +107,7 @@ const LABS_01_03 = [
 
             <div>
               <label style="color:#c9d1d9; font-size:12px; font-weight:600; display:block; margin-bottom:4px;">--auth-token-file [Absolute Path]:</label>
-              <input type="text" id="lab1_s2_auth" value="/var/run/splat/auth.token" style="width:100%; background:#161b22; border:1px solid #30363d; color:#fff; padding:6px 10px; border-radius:4px; font-family:var(--font-mono); font-size:12px;">
+              <input type="text" id="lab1_s2_auth" value="/var/run/ambertheory/auth.token" style="width:100%; background:#161b22; border:1px solid #30363d; color:#fff; padding:6px 10px; border-radius:4px; font-family:var(--font-mono); font-size:12px;">
             </div>
 
             <div>
@@ -138,7 +138,7 @@ const LABS_01_03 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">EVALUATOR: splat_agent::cli_parser</span>
+              <span class="terminal-title">EVALUATOR: ambertheory_agent::cli_parser</span>
               <span style="color:#8b949e;">Argument Guard</span>
             </div>
             <div class="terminal-body" id="lab1_s2_term">
@@ -146,7 +146,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab1_s2_verify()">▶ Audit CLI Parameters</button>
-              <button class="btn-action-next" id="lab1_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab1_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `
@@ -184,7 +184,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab1_s3_verify()">▶ Run Test Suite</button>
-              <button class="btn-action-next" id="lab1_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab1_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -216,11 +216,11 @@ const LABS_01_03 = [
 }`;
           const ta = document.getElementById('lab1_s3_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab1_s3'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab1_s3'] || starter;
             LAB_RUNNERS.updateGutter('lab1_s3_code', 'lab1_s3_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab1_s3_code', 'lab1_s3_gutter');
-              SPLAT_APP.state.userCode['lab1_s3'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab1_s3'] = ta.value;
             };
           }
         }
@@ -275,7 +275,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab2_s1_verify()">▶ Verify Struct Optimization</button>
-              <button class="btn-action-next" id="lab2_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab2_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -345,7 +345,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab2_s2_verify()">▶ Verify Formula</button>
-              <button class="btn-action-next" id="lab2_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab2_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -359,11 +359,11 @@ const LABS_01_03 = [
         theory: "The eBPF kernel verifier rejects unaligned 64-bit loads with 'misaligned stack access off (0x0 + 4) size 8'. To guarantee zero verifier rejections across Clang optimizations, binary structs passed over BPF ringbuf must feature explicit padding or 8-byte field alignment.",
         task: "Patch the C event struct so that timestamp_ns is placed at an 8-byte aligned offset and total struct size is a multiple of 8.",
         leftTitle: "C eBPF CONTRACT HEADER",
-        leftSub: "splat_event.h",
+        leftSub: "ambertheory_event.h",
         renderLeft: (labId, sId) => `
           <div class="editor-container">
             <div class="editor-header">
-              <span class="editor-filename">📄 splat_event.h</span>
+              <span class="editor-filename">📄 ambertheory_event.h</span>
               <div class="editor-actions">
                 <button class="btn-editor" onclick="LAB_RUNNERS.lab2_s3_resetCode()">Reset Code</button>
               </div>
@@ -386,12 +386,12 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab2_s3_verify()">▶ Validate with eBPF Verifier</button>
-              <button class="btn-action-next" id="lab2_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab2_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
         onMount: () => {
-          const starter = `struct splat_event {
+          const starter = `struct ambertheory_event {
     __u32 pid;
     __u32 _pad1;          /* Explicit 4-byte padding to align 64-bit field */
     __u64 timestamp_ns;   /* 8-byte aligned at offset 8 */
@@ -401,11 +401,11 @@ const LABS_01_03 = [
 };`;
           const ta = document.getElementById('lab2_s3_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab2_s3'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab2_s3'] || starter;
             LAB_RUNNERS.updateGutter('lab2_s3_code', 'lab2_s3_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab2_s3_code', 'lab2_s3_gutter');
-              SPLAT_APP.state.userCode['lab2_s3'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab2_s3'] = ta.value;
             };
           }
         }
@@ -426,7 +426,7 @@ const LABS_01_03 = [
     stages: [
       {
         title: "Stage 1: Windows Token Privilege Deconstruction",
-        theory: "Windows processes inherit powerful privileges by default. SeDebugPrivilege enables injecting DLLs into lsass.exe or any system process; SeImpersonatePrivilege enables local privilege escalation via named pipe potato attacks. SPLAT strips all dangerous privileges before releasing suspended threads.",
+        theory: "Windows processes inherit powerful privileges by default. SeDebugPrivilege enables injecting DLLs into lsass.exe or any system process; SeImpersonatePrivilege enables local privilege escalation via named pipe potato attacks. AmberTheory strips all dangerous privileges before releasing suspended threads.",
         task: "Strip all high-risk privileges from the worker access token, leaving only harmless essential privileges like SeChangeNotifyPrivilege.",
         leftTitle: "TOKEN PRIVILEGE AUDITOR",
         leftSub: "ADJUSTTOKENPRIVILEGES",
@@ -446,7 +446,7 @@ const LABS_01_03 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">SECURITY SCANNER: splat::win32::token</span>
+              <span class="terminal-title">SECURITY SCANNER: ambertheory::win32::token</span>
               <span style="color:#8b949e;">Restricted Token</span>
             </div>
             <div class="terminal-body" id="lab3_s1_term">
@@ -454,7 +454,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab3_s1_verify()">▶ Apply Token Policy</button>
-              <button class="btn-action-next" id="lab3_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab3_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -495,7 +495,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab3_s2_verify()">▶ Run P/Invoke Test</button>
-              <button class="btn-action-next" id="lab3_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab3_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -510,11 +510,11 @@ const LABS_01_03 = [
 }`;
           const ta = document.getElementById('lab3_s2_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab3_s2'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab3_s2'] || starter;
             LAB_RUNNERS.updateGutter('lab3_s2_code', 'lab3_s2_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab3_s2_code', 'lab3_s2_gutter');
-              SPLAT_APP.state.userCode['lab3_s2'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab3_s2'] = ta.value;
             };
           }
         }
@@ -565,7 +565,7 @@ const LABS_01_03 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab3_s3_verify()">▶ Execute Attack Probes</button>
-              <button class="btn-action-next" id="lab3_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab3_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `

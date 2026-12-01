@@ -6,13 +6,13 @@ using MissionController.Infrastructure.Windows.Native;
 namespace MissionController.Infrastructure.Windows.Security;
 
 /// <summary>
-/// SPLAT's single AppContainer identity, and the reason a sensor tool can be told "no network" as a
+/// AmberTheory's single AppContainer identity, and the reason a sensor tool can be told "no network" as a
 /// fact rather than as a promise.
 ///
 /// A Win32 job object clamps CPU, memory, PIDs and (with the restricted token) privilege, but it has
 /// no concept of a socket - so before this existed, a template that declared it only reads the local
 /// machine was free to open any connection it liked, and the Field Guide's "one phone line" claim
-/// held only for SPLAT's own model call. An AppContainer closes exactly that gap: a process launched
+/// held only for AmberTheory's own model call. An AppContainer closes exactly that gap: a process launched
 /// into one reaches the network ONLY through capability SIDs granted at creation, so granting the
 /// empty set removes the network stack instead of filtering it. Measured on Windows 11 26200: a
 /// tool inside this container fails DNS resolution AND fails a raw-IP TCP connect, while the same
@@ -31,10 +31,10 @@ namespace MissionController.Infrastructure.Windows.Security;
 public static class SensorAppContainer
 {
     /// <summary>
-    /// Stable, SPLAT-specific container name. It also appears in the jail directory's ACL, so
+    /// Stable, AmberTheory-specific container name. It also appears in the jail directory's ACL, so
     /// renaming it strands the ACE granted to the previous name.
     /// </summary>
-    public const string ProfileName = "SPLAT.Sensor.Contained";
+    public const string ProfileName = "AmberTheory.Sensor.Contained";
 
     private const int S_OK = 0;
     private const int HRESULT_ERROR_ALREADY_EXISTS = unchecked((int)0x800700B7);
@@ -46,7 +46,7 @@ public static class SensorAppContainer
 
     /// <summary>
     /// Resolves the container SID, creating the profile on first use. Cached for the process
-    /// lifetime because the answer cannot change while SPLAT is running.
+    /// lifetime because the answer cannot change while AmberTheory is running.
     /// </summary>
     /// <returns>False when this machine cannot provide an AppContainer; callers must then REFUSE to
     /// launch rather than fall back to an unconfined process.</returns>
@@ -73,8 +73,8 @@ public static class SensorAppContainer
         {
             int hr = Win32Interop.CreateAppContainerProfile(
                 ProfileName,
-                "SPLAT Contained Sensor",
-                "Network-denied container for SPLAT governed sensor tools.",
+                "AmberTheory Contained Sensor",
+                "Network-denied container for AmberTheory governed sensor tools.",
                 IntPtr.Zero,
                 0,
                 out rawSid);

@@ -33,7 +33,7 @@ def read_page(url, limit):
     connection = PinnedConnection(uri.hostname, timeout=8, context=ssl.create_default_context())
     try:
         connection.request('GET', uri.path + ('?' + uri.query if uri.query else ''),
-                           headers={'User-Agent': 'SPLAT-RARE/1.0', 'Accept-Encoding': 'identity'})
+                           headers={'User-Agent': 'AMBERTHEORY-RARE/1.0', 'Accept-Encoding': 'identity'})
         response = connection.getresponse()
         if response.status in (301, 302, 303, 307, 308):
             return {'redirect': response.getheader('Location'), 'text': ''}

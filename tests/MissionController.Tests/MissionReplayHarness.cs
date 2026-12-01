@@ -23,7 +23,7 @@ namespace MissionController.Tests;
 /// Runs a recorded mission's post-tool path again with no model and no sandbox: the fixture's sensor
 /// text stands in for the tool, its recorded answers stand in for the provider, and everything between
 /// them - the credential and DLP scrub, the prompt, the quality island, the extractor, the grounder,
-/// the ledger rows and the run facts - is the real code the console and splat-mcp run.
+/// the ledger rows and the run facts - is the real code the console and ambertheory-mcp run.
 ///
 /// The Windows substrate is the one thing not under test here, and it is the one thing this harness
 /// fakes: a jail path, a job that holds nothing, and a launcher that answers with the recorded output.

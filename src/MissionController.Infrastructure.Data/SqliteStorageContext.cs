@@ -17,10 +17,10 @@ public sealed class SqliteStorageContext
     /// the working directory happened to be.
     /// </summary>
     public static string GetDefaultDatabasePath() =>
-        Environment.GetEnvironmentVariable("SPLAT_DB_PATH") is { Length: > 0 } configured
+        Environment.GetEnvironmentVariable("AMBERTHEORY_DB_PATH") is { Length: > 0 } configured
         && !string.IsNullOrWhiteSpace(configured)
             ? configured
-            : SplatDataRoot.Layout.Database;
+            : AmberTheoryDataRoot.Layout.Database;
 
     public SqliteStorageContext(string? dbPath = null)
     {

@@ -17,7 +17,7 @@ namespace MissionController.Tests;
 /// The sensor command line was previously assembled with a bare <c>string.Replace</c> per
 /// parameter - no quoting, no validation - over roughly 35 placeholders that land inside
 /// <c>cmd.exe /c</c> and <c>powershell.exe -Command</c> strings. Anyone who could name a template
-/// could choose what the machine executed, and splat-mcp exposes that to an unauthenticated agent.
+/// could choose what the machine executed, and ambertheory-mcp exposes that to an unauthenticated agent.
 ///
 /// These tests pin the two properties that close it: a value that cannot be placed safely is
 /// REFUSED rather than repaired, and substitution is single-pass so a value can never be re-scanned.
@@ -105,7 +105,7 @@ public class GovernedArgumentBinderTests
     [InlineData("corp.contoso.com")]
     [InlineData("time.windows.com")]
     [InlineData("250")]
-    [InlineData("https://github.com/Spplatten/SPLAT")]
+    [InlineData("https://github.com/Platten-Industries/AmberTheory")]
     [InlineData(@"C:\Logs\output")]
     [InlineData("read:telemetry,write:leases")]
     public void BarePosition_StillAcceptsTheValuesTheProductActuallyUses(string legitimate)
@@ -131,7 +131,7 @@ public class GovernedArgumentBinderTests
     /// </summary>
     [Theory]
     [InlineData("Enterprise SecOps, AI Engineers & DevOps")]
-    [InlineData("SPLAT: Kernel-Enforced AI Agent Containment")]
+    [InlineData("AmberTheory: Kernel-Enforced AI Agent Containment")]
     [InlineData("npm run build")]
     [InlineData("$notAVariableInSingleQuotes")]
     public void QuotedLiteral_AcceptsTextThatWouldBeUnsafeUnquoted(string value)

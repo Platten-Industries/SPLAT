@@ -1,12 +1,12 @@
 namespace MissionController.Host;
 
 /// <summary>
-/// What a doctor run reports against. Each host fills it from its own configuration - splat-mcp from
+/// What a doctor run reports against. Each host fills it from its own configuration - ambertheory-mcp from
 /// its command line, the console from the environment it was started with - so the report is one
 /// program, read by two doors.
 /// </summary>
 /// <param name="Egress">
-/// The network a caller's lease may name, for a host that lets callers author leases (splat-mcp's
+/// The network a caller's lease may name, for a host that lets callers author leases (ambertheory-mcp's
 /// <c>--egress</c>). Null for a host whose leases are compiled from templates alone, where each lease's
 /// destination is its template's and the report says so instead.
 /// </param>
@@ -20,11 +20,11 @@ public sealed record DoctorOptions(
     public string LeasedWork { get; init; } = "run_command and run_code";
 
     /// <summary>How this host's operator replaces a daemon that predates proven frames.</summary>
-    public string DaemonRemedy { get; init; } = "`splat-mcp provision --apply` installs the one this executable carries";
+    public string DaemonRemedy { get; init; } = "`ambertheory-mcp provision --apply` installs the one this executable carries";
 
     /// <summary>How this host's operator gives the guest a lease ceiling it lacks.</summary>
     public string CeilingRemedy { get; init; } =
-        "`splat-mcp provision --apply` writes one; add --egress <list> to bound the network from there too";
+        "`ambertheory-mcp provision --apply` writes one; add --egress <list> to bound the network from there too";
 }
 
 /// <summary>

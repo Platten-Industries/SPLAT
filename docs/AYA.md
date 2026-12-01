@@ -7,18 +7,18 @@ This page is a plan. Nothing in it is built.
 
 ## The daemon today
 
-- **Kernel half.** [`lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c): 789 lines of C on
+- **Kernel half.** [`lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c): 789 lines of C on
   thirteen LSM hooks (`bprm_check_security`, `file_open`, `socket_connect`, `socket_sendmsg`, six task
   hooks for cross-lease isolation from `ptrace_access_check` to `task_setrlimit`, and three for local
   IPC, `unix_stream_connect`, `unix_may_send` and `socket_create`, which are built and not yet run
   under root), compiled by
-  clang through `libbpf-cargo` in [`build.rs`](../native/splat-agent/build.rs).
+  clang through `libbpf-cargo` in [`build.rs`](../native/ambertheory-agent/build.rs).
 - **User half.** `libbpf-rs` 0.24, about 36 call sites across `main.rs`, `pinning.rs` and `jail.rs`.
   Pinning is what keeps the hooks in force after the daemon dies (`pin_ids_after_sigkill` in
-  [`daemon-probe.json`](../native/splat-agent/evidence/daemon-probe.json)).
+  [`daemon-probe.json`](../native/ambertheory-agent/evidence/daemon-probe.json)).
 - **Packaging cost.** libbpf brings libelf, zlib and zstd. The `portable` feature in
-  [`Cargo.toml`](../native/splat-agent/Cargo.toml) links them statically, and
-  [`publish-splat-mcp.ps1`](../packaging/publish-splat-mcp.ps1) refuses a daemon that links them
+  [`Cargo.toml`](../native/ambertheory-agent/Cargo.toml) links them statically, and
+  [`publish-ambertheory-mcp.ps1`](../packaging/publish-ambertheory-mcp.ps1) refuses a daemon that links them
   dynamically. The daemon still links glibc, so provisioning requires glibc 2.39 or newer in the guest.
 - **Proof.** The root probe recorded on 2026-10-06 (74 checks, PASS) is bound to the SHA-256 of the C
   source.

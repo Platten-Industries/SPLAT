@@ -34,17 +34,17 @@ public sealed class LinuxLeaseSubstrate : IMissionSubstrateSelector
     public const string SubstrateName = "Linux lease";
 
     /// <summary>Where the daemon makes each mission's workspace, unless the host names another root.</summary>
-    public const string DefaultMissionsRoot = "/var/lib/splat/missions";
+    public const string DefaultMissionsRoot = "/var/lib/ambertheory/missions";
 
     /// <summary>
     /// The guest cgroup holding a lease's workload, relative to the cgroup v2 root. The daemon creates
-    /// it exclusively as <c>mission_{missionId}</c> under <c>/sys/fs/cgroup/splat_leases</c>
-    /// (native/splat-agent/src/cgroup.rs) from the id <see cref="WslLeasedExecutor"/> sends, and an
+    /// it exclusively as <c>mission_{missionId}</c> under <c>/sys/fs/cgroup/ambertheory_leases</c>
+    /// (native/ambertheory-agent/src/cgroup.rs) from the id <see cref="WslLeasedExecutor"/> sends, and an
     /// enforcing daemon refuses to run a lease without it. Every descendant inherits it and the
     /// unprivileged workload cannot leave it, so it names the whole process tree by a GUID the kernel
     /// never hands to another lease, where a PID is recycled.
     /// </summary>
-    public static string LeaseCgroupPath(Guid missionId) => "/splat_leases/mission_" + missionId.ToString("D");
+    public static string LeaseCgroupPath(Guid missionId) => "/ambertheory_leases/mission_" + missionId.ToString("D");
 
     /// <summary>
     /// A bound lease's execution context exactly as it is sent to the daemon, which signs these bytes

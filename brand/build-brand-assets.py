@@ -1,4 +1,4 @@
-"""Derive every shipped SPLAT brand asset from the two source renders in this folder.
+"""Derive every shipped AmberTheory brand asset from the two source renders in this folder.
 
     py -3 brand/build-brand-assets.py
 
@@ -392,21 +392,21 @@ def save(img, name):
 def main():
     ASSETS.mkdir(parents=True, exist_ok=True)
 
-    print("keying SPLAT-primary.jpg ...")
-    primary = key(BRAND / "SPLAT-primary.jpg")
-    # Row bands measured off the alpha channel: crystal 125-470, SPLAT 500-603, strapline 623-645,
+    print("keying AmberTheory-primary.jpg ...")
+    primary = key(BRAND / "AmberTheory-primary.jpg")
+    # Row bands measured off the alpha channel: crystal 125-470, AmberTheory 500-603, strapline 623-645,
     # copyright 729-740. The copyright strip is cut everywhere - the app draws its own.
     p_emblem = cut(primary, 118, 478)
     p_lockup = cut(primary, 118, 652)
-    save(p_emblem, "splat-emblem.png")
-    save(p_lockup, "splat-lockup.png")
+    save(p_emblem, "ambertheory-emblem.png")
+    save(p_lockup, "ambertheory-lockup.png")
 
-    print("keying SPLAT-enterprise.jpg ...")
-    enterprise = key(BRAND / "SPLAT-enterprise.jpg")
-    # Bands here: hexagon 134-458, SPLAT 478-567, strapline 581-606, copyright 660-676.
+    print("keying AmberTheory-enterprise.jpg ...")
+    enterprise = key(BRAND / "AmberTheory-enterprise.jpg")
+    # Bands here: hexagon 134-458, AmberTheory 478-567, strapline 581-606, copyright 660-676.
     e_emblem = cut(enterprise, 126, 466)
-    save(e_emblem, "splat-enterprise-emblem.png")
-    save(cut(enterprise, 126, 614), "splat-enterprise-lockup.png")
+    save(e_emblem, "ambertheory-enterprise-emblem.png")
+    save(cut(enterprise, 126, 614), "ambertheory-enterprise-lockup.png")
 
     # The shadowed marks are intermediates now, not assets: they exist only inside the splash
     # bitmap, which is the one place anything is drawn on a transparent window.
@@ -416,20 +416,20 @@ def main():
     # so a bloom that wide swallows strokes that are already sub-pixel. One tighter, darker pass
     # keeps the white legible on a light desktop without eating the letterforms.
     # The splash takes the mark without its strapline - rows 623-645 - because it draws that line
-    # as live type at its own scale. The saved splat-lockup.png keeps the full artwork.
+    # as live type at its own scale. The saved ambertheory-lockup.png keeps the full artwork.
     p_mark = cut(primary, 118, 610)
     splash = splash_bitmap(on_glass(p_mark, radius=7, opacity=0.85, passes=1),
                            on_glass(e_emblem, radius=5, opacity=0.8, passes=1))
-    write_splash(splash, ASSETS / "splat-splash.bgra.gz")
-    print(f"  {'splat-splash.bgra.gz':<32} {splash.width}x{splash.height}  "
-          f"{(ASSETS / 'splat-splash.bgra.gz').stat().st_size / 1024:6.1f} KB")
+    write_splash(splash, ASSETS / "ambertheory-splash.bgra.gz")
+    print(f"  {'ambertheory-splash.bgra.gz':<32} {splash.width}x{splash.height}  "
+          f"{(ASSETS / 'ambertheory-splash.bgra.gz').stat().st_size / 1024:6.1f} KB")
     splash.save(BRAND / "splash-preview.png")
 
     print("icons ...")
-    write_icon(p_emblem, ASSETS / "splat.ico")
-    print(f"  {'splat.ico':<32} {','.join(str(s) for s in ICON_SIZES)}")
-    write_icon(e_emblem, ASSETS / "splat-enterprise.ico")
-    print(f"  {'splat-enterprise.ico':<32} {','.join(str(s) for s in ICON_SIZES)}")
+    write_icon(p_emblem, ASSETS / "ambertheory.ico")
+    print(f"  {'ambertheory.ico':<32} {','.join(str(s) for s in ICON_SIZES)}")
+    write_icon(e_emblem, ASSETS / "ambertheory-enterprise.ico")
+    print(f"  {'ambertheory-enterprise.ico':<32} {','.join(str(s) for s in ICON_SIZES)}")
 
     # MSIX tiles. Package.appxmanifest has named these four files since the manifest was written and
     # none of them existed, so makeappx packed a package whose tiles were blank.
@@ -439,7 +439,7 @@ def main():
     save(centred(p_emblem, (50, 50)), "StoreLogo.png")
     save(centred(cut(primary, 118, 652), (310, 150), fill=0.86), "Wide310x150Logo.png")
 
-    # The community installer's wizard: packaging/splat-community.iss names these by wildcard, so a
+    # The community installer's wizard: packaging/ambertheory-community.iss names these by wildcard, so a
     # size added here is picked up without touching the script.
     print("installer wizard bitmaps ...")
     write_wizard_bitmaps(p_lockup, p_emblem)

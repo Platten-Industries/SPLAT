@@ -4,10 +4,10 @@
 def get_shared_js():
     return """
 // ==========================================================================
-// SPLAT LEARNING WORKBENCH RUNTIME ENGINE
+// AMBERTHEORY LEARNING WORKBENCH RUNTIME ENGINE
 // ==========================================================================
 
-const SPLAT_APP = {
+const AMBERTHEORY_APP = {
   activeLab: 1,
   activeStage: 1,
   state: {
@@ -26,13 +26,13 @@ const SPLAT_APP = {
     this.renderSidebarNav();
     this.switchLab(1, 1);
     this.updateMasterUI();
-    console.log("[*] SPLAT Learning Workbench runtime successfully initialized.");
+    console.log("[*] AmberTheory Learning Workbench runtime successfully initialized.");
   },
 
   // State Persistence
   saveState() {
     try {
-      localStorage.setItem('splat_workbench_progress_v1', JSON.stringify(this.state));
+      localStorage.setItem('ambertheory_workbench_progress_v1', JSON.stringify(this.state));
     } catch (e) {
       console.warn("LocalStorage save error:", e);
     }
@@ -41,7 +41,7 @@ const SPLAT_APP = {
 
   loadState() {
     try {
-      const saved = localStorage.getItem('splat_workbench_progress_v1');
+      const saved = localStorage.getItem('ambertheory_workbench_progress_v1');
       if (saved) {
         this.state = Object.assign(this.state, JSON.parse(saved));
       }

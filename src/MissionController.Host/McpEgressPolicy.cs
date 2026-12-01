@@ -81,7 +81,7 @@ public sealed class McpEgressPolicy
         {
             return EgressHostDecision.Refused(
                 "this host has no operator egress host policy, so a request to reach a hostname is refused. " +
-                "Which names a leased command may reach is the operator's decision (splat-mcp --egress-host).");
+                "Which names a leased command may reach is the operator's decision (ambertheory-mcp --egress-host).");
         }
 
         if (requestedRules.Count == 0)

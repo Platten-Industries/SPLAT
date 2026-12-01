@@ -10,8 +10,8 @@ not deleted, because something still cites it — the row below says what — an
 out of the way of the documents that are still moving. The prefix changes nothing else:
 `DocumentationDriftTests` enumerates `*.*` and filters on extension, so a renamed file is still
 scanned for unmeasured claims and broken links exactly as before. It cannot be applied to
-`README.md`, `ROADMAP.md`, `RUNBOOK-human-steps.md`, `TUTORIAL.md`, `SPLAT-Field-Guide.html` or
-`SPLAT-Field-Guide.published`, which the tests read by literal name.
+`README.md`, `ROADMAP.md`, `RUNBOOK-human-steps.md`, `TUTORIAL.md`, `AmberTheory-Field-Guide.html` or
+`AmberTheory-Field-Guide.published`, which the tests read by literal name.
 
 Finished is not the same as removed. Five build plans were deleted outright on 2026-09-09 and are
 recorded at the bottom of this file; those had nothing left citing them.
@@ -26,7 +26,7 @@ out of the repository on 2026-10-14. To change the code, start with [CONTEXT.md]
 
 | Document | What it is |
 | --- | --- |
-| [SCOPE-acting-agents.md](SCOPE-acting-agents.md) | **What SPLAT is for.** Agents that act, not only read: where each part runs, why every action goes through the Linux lease, how a secret lives for one step, and the order of work. Roadmap P5 tracks it. |
+| [SCOPE-acting-agents.md](SCOPE-acting-agents.md) | **What AmberTheory is for.** Agents that act, not only read: where each part runs, why every action goes through the Linux lease, how a secret lives for one step, and the order of work. Roadmap P5 tracks it. |
 | [AYA.md](AYA.md) | Whether to replace `libbpf-rs` with Aya: what it would give and cost, the 2026-10-11 decision (not now), and the loader-only trial to run when the daemon is packaged for Linux hosts. A plan, not a claim. |
 | [audits/2026-10-10-desktop-substrate.md](audits/2026-10-10-desktop-substrate.md) | Local 5.0 verification, the remaining live proof and the exact external-data scope awaiting approval. |
 | [ROADMAP.md](ROADMAP.md) | **The status record.** Every open item, who can do it, what "done" means, and the evidence for its current state — checked against the tree, not carried forward from older plans. |
@@ -41,12 +41,12 @@ Reference, not plan: these describe the tree as it is, and are corrected when th
 
 | Document | What it is |
 | --- | --- |
-| [CONTEXT.md](CONTEXT.md) | **Start here to change the code.** What SPLAT is for, where it stands, the rules this repository holds itself to, its vocabulary, and the traps. |
+| [CONTEXT.md](CONTEXT.md) | **Start here to change the code.** What AmberTheory is for, where it stands, the rules this repository holds itself to, its vocabulary, and the traps. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The map: which layer enforces each boundary, how the two hosts differ, the life of a mission, and what is built but not wired. |
 | [ARCHITECTURE-control-plane.md](ARCHITECTURE-control-plane.md) | Core, Network and Data: the 1:1:1 template, the mission pipeline, the model leg, the engines that compose missions, the ledger and memory. |
 | [ARCHITECTURE-windows-substrate.md](ARCHITECTURE-windows-substrate.md) | What a Windows sensor process experiences — jail, job object, restricted token, AppContainer — and which apply when. |
-| [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md) | The BPF-LSM lease, the `splat-agent` daemon, the bridge on Windows, who authors a lease, and the evidence behind it. |
-| [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md) | How an external agent gets in: `splat-mcp`, the LangGraph adapter, the Copilot / Semantic Kernel adapter. |
+| [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md) | The BPF-LSM lease, the `ambertheory-agent` daemon, the bridge on Windows, who authors a lease, and the evidence behind it. |
+| [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md) | How an external agent gets in: `ambertheory-mcp`, the LangGraph adapter, the Copilot / Semantic Kernel adapter. |
 | [AGENT-MANIFEST-BINDING.md](AGENT-MANIFEST-BINDING.md) | Reviewed manifest import, immutable tool/version binding and its dated MCP/kernel proof boundaries. |
 | [A2A-TEMPLATE-BRIDGE.md](A2A-TEMPLATE-BRIDGE.md) | Local authenticated A2A requests mapped to approved template leases; 52-check packaged proof, caller isolation, replay and the remaining federation/cancellation limits. |
 | [SCHEMA.md](SCHEMA.md) | The lease's three contracts: BPF map keys and the ring-buffer record byte for byte, the protocol 3 frames and proofs, and the C# records they map to — with what the protocol does not promise. Added 2026-09-20. |
@@ -61,7 +61,7 @@ exist. Write accordingly.
 
 | Document | Audience | Status |
 | --- | --- | --- |
-| [SPLAT-Field-Guide.html](SPLAT-Field-Guide.html) | Someone learning what SPLAT does, from zero | **Current, and the source of truth** for [TUTORIAL.md](TUTORIAL.md) and the published artifact. Change this one first, then re-sync the other two. |
+| [AmberTheory-Field-Guide.html](AmberTheory-Field-Guide.html) | Someone learning what AmberTheory does, from zero | **Current, and the source of truth** for [TUTORIAL.md](TUTORIAL.md) and the published artifact. Change this one first, then re-sync the other two. |
 | [TUTORIAL.md](TUTORIAL.md) | Same reader, in the repo | Derived from the Field Guide. Do not edit independently. |
 
 ## The record — audits, and why they stay
@@ -93,11 +93,11 @@ one, it now says what the claim was and that the file moved.
 | `audits/2026-09-09-oem-subtraction-plan.md` | The plan of record: phases P0–P3, the monetization argument, the term-sheet defects. |
 | `audits/2026-09-05-orchestration-plan.md` | The orchestration strategy: the verifiable run record before connector breadth. |
 | `audits/2026-09-04-competition-and-scope.md` | The positioning corrections, and the contradiction table that forced the F15/F17 decision. |
-| `END-GOAL.md` | The destination: SPLAT as a kit you mount and unmount. A design, never a claim. |
+| `END-GOAL.md` | The destination: AmberTheory as a kit you mount and unmount. A design, never a claim. |
 | `DAEMON-PRODUCT-PLAN.md` | The 2026-10-10 daemon priorities and acceptance gates, including a licensed Linux service. |
 | `BRIEF-technical-one-pager.md` | The prospect-facing one-pager. |
-| `...SPLAT-Enterprise-Executive-Brief.md` | Long-form positioning for a direct enterprise buyer. |
-| `...ARCHITECTURAL-BREAKTHROUGHS.md` | The lineage brief: what SPLAT builds on and what it adds. |
+| `...AmberTheory-Enterprise-Executive-Brief.md` | Long-form positioning for a direct enterprise buyer. |
+| `...ARCHITECTURAL-BREAKTHROUGHS.md` | The lineage brief: what AmberTheory builds on and what it adds. |
 | `...EXECUTIVE_STATUS_TEMPLATE.md`, `...RFC_TEMPLATE.md` | The two governance templates. |
 | `HANDOFF-caller-identity.md`, `HANDOFF-community-exposure.md`, `HANDOFF-community-feedback-survey.md`, `...HANDOFF-first-remediation.md` | Handoffs between agents. The caller-identity threat model the 2.4 handoff assumed stays in [THREAT-MODEL.md](THREAT-MODEL.md). |
 | `course/` (16 files), `textbook/` (15 files) | The ten-week systems and cybersecurity course, and the textbook. |
@@ -131,7 +131,7 @@ Five build plans for work that has since shipped. Git has them —
 | `PLAN-kernel-substrate.md` | Opened with "there is no Rust, no eBPF, no vsock, no WSL code." All four now exist and are proven under root. |
 | `PLAN-agent-trust-layer.md` | Eight phases productizing the substrate. Phases 0, 1, 2 and 6 shipped; 3, 4 and 7 are now P2, P3 and §7 of the live plan. Its successor already recorded that it stated falsehoods about the tree. |
 | `PLAN-substrate-completion.md` | Two of four gates closed — the transport ambiguity settled by deleting `proto/`, kernel evidence machine-checked. Windows egress is not closed: 33 of 49 catalog templates run network-denied and 16 keep a network stack — see [the roadmap](ROADMAP.md). This row said "closed", then "half closed, four templates", until 2026-09-11. First-run provisioning moved to P1. |
-| `PLAN-versatility-paths.md` | Both paths built: `WorkflowSynthesizerEngine` for Path A, `splat-mcp` for Path B. |
+| `PLAN-versatility-paths.md` | Both paths built: `WorkflowSynthesizerEngine` for Path A, `ambertheory-mcp` for Path B. |
 | `AGENT-BUILD-BRIEF.md` | A seed prompt for a session that would build the kernel substrate. That substrate is built, and its "ground truth already established" block had gone stale in the dangerous direction. |
 
 ---
@@ -140,6 +140,6 @@ Five build plans for work that has since shipped. Git has them —
 
 | Where | What |
 | --- | --- |
-| [`../native/splat-agent/SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md) | What a lease actually enforces, what the daemon refuses, and what is reachable and not claimed. The most load-bearing document in the repository, and the one to attach to any commercial conversation. |
+| [`../native/ambertheory-agent/SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md) | What a lease actually enforces, what the daemon refuses, and what is reachable and not claimed. The most load-bearing document in the repository, and the one to attach to any commercial conversation. |
 | [`../README.md`](../README.md) | The repository's own front page. Test-bound: claims about kernel enforcement are checked against the hash of the BPF source that ships. |
 | [`../scope.md`](../scope.md) | Early scope capture. Historical; the competition audit that reconciled it against the tree moved to the untracked `private/` on 2026-10-14. Its companion idea ledger moved to the untracked `private/` on 2026-10-01 — see the row below. |

@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Install','Upgrade','Remove','GuestInstall','GuestUpgrade','GuestRemove')][string]$Mode,
-    [ValidatePattern('^Splat[A-Za-z0-9]{0,14}$')][string]$Instance = 'SplatManaged',
+    [ValidatePattern('^AmberTheory[A-Za-z0-9]{0,8}$')][string]$Instance = 'AmberTheoryManaged',
     [string]$Executable, [string]$Rootfs, [string]$RootfsSha256,
     [string]$OperatorSid, [string]$Egress = '',
     [switch]$WindowsOnly
@@ -12,7 +12,7 @@ $root = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) $Insta
 $manifestPath = Join-Path $root 'deployment.json'
 $configPath = Join-Path $root 'bridge.json'
 $state = Join-Path $root 'state'
-$installedExe = Join-Path $root 'bin\splat-mcp.exe'
+$installedExe = Join-Path $root 'bin\ambertheory-mcp.exe'
 $installedScript = Join-Path $root 'bin\managed-deployment.ps1'
 $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
 $adminSid = [Security.Principal.SecurityIdentifier]'S-1-5-32-544'
@@ -57,9 +57,9 @@ function Invoke-Guest([string]$Script) {
     # '﻿set', wrote /etc/wsl.conf as 'wsl.conf\r', and compared pid 1 against 'systemd\r', so
     # systemd never started and every managed install failed with an empty error (2026-10-14).
     $id = [Guid]::NewGuid().ToString('N')
-    $scriptFile = Join-Path $env:TEMP "splat-guest-$id.sh"
-    $stdoutFile = Join-Path $env:TEMP "splat-guest-$id.out"
-    $stderrFile = Join-Path $env:TEMP "splat-guest-$id.err"
+    $scriptFile = Join-Path $env:TEMP "ambertheory-guest-$id.sh"
+    $stdoutFile = Join-Path $env:TEMP "ambertheory-guest-$id.out"
+    $stderrFile = Join-Path $env:TEMP "ambertheory-guest-$id.err"
     [IO.File]::WriteAllBytes($scriptFile, [Text.UTF8Encoding]::new($false).GetBytes($Script.Replace("`r", '').TrimEnd("`n") + "`n"))
     try {
         $process = Start-Process -FilePath $wsl -ArgumentList @('-d', $Instance, '-u', 'root', '-e', '/bin/sh', '-s') -NoNewWindow -PassThru `
@@ -85,7 +85,7 @@ if ($Mode -in @('GuestInstall', 'GuestUpgrade', 'GuestRemove')) {
     # Windows drives mounted in the guest.
     # The daemon guards /etc/sudoers in every lease and refuses a lease whose guarded path does not
     # resolve, so a guest without sudo could run no lease at all (2026-10-20). This guest belongs to
-    # SPLAT and has no sudo, so it gets an empty, root-only sudoers: nothing reads it, and a lease has an
+    # AmberTheory and has no sudo, so it gets an empty, root-only sudoers: nothing reads it, and a lease has an
     # inode to protect. Only here, never on an operator's own distro, where a stray sudoers would keep
     # a later sudo install from bringing its own.
     function Invoke-Bootstrap([string]$LogName) {
@@ -181,7 +181,7 @@ if ($Mode -eq 'Remove') {
     # inside it is running. Started from the installed copy, a removal took everything else away, then
     # could not move the root, and the reinstall refused the root it left (2026-10-21).
     if ($Executable -and [IO.Path]::GetFullPath($Executable).StartsWith("$root\", [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Run the unmount from a published splat-mcp.exe, not the installed copy under $root."
+        throw "Run the unmount from a published ambertheory-mcp.exe, not the installed copy under $root."
     }
     $windowsOnly = Test-WindowsOnly $manifest
     $account = Get-LocalUser -Name $Instance -ErrorAction SilentlyContinue
@@ -240,7 +240,7 @@ if ($Mode -eq 'Upgrade') {
     $service = Get-CimInstance Win32_Service -Filter "Name='$Instance'"
     if (-not $service -or $service.PathName -ne $manifest.ServiceCommand -or $service.StartName -ne ".\$Instance") { throw 'Service is missing or was substituted; refusing upgrade.' }
     if (-not (Test-Path -LiteralPath $Executable -PathType Leaf)) { throw 'Published executable is missing.' }
-    if ([IO.Path]::GetFullPath($Executable) -eq [IO.Path]::GetFullPath($installedExe)) { throw 'Run the upgrade from the newly published splat-mcp.exe, not the installed copy.' }
+    if ([IO.Path]::GetFullPath($Executable) -eq [IO.Path]::GetFullPath($installedExe)) { throw 'Run the upgrade from the newly published ambertheory-mcp.exe, not the installed copy.' }
     $newHash = (Get-FileHash -LiteralPath $Executable -Algorithm SHA256).Hash
     if ($newHash -eq (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash) {
         Write-Output "$Instance already runs this build ($newHash); nothing to upgrade."
@@ -326,7 +326,7 @@ using System;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
-public static class SplatServiceLogon {
+public static class AmberTheoryServiceLogon {
     [StructLayout(LayoutKind.Sequential)] struct Attributes { public uint Length; public IntPtr Root, Name; public uint Flags; public IntPtr Descriptor, Qos; }
     [StructLayout(LayoutKind.Sequential)] struct Unicode { public ushort Length, MaximumLength; public IntPtr Buffer; }
     [DllImport("advapi32.dll")] static extern uint LsaOpenPolicy(IntPtr system, ref Attributes attributes, uint access, out IntPtr handle);
@@ -349,7 +349,7 @@ public static class SplatServiceLogon {
 $null = New-Item -ItemType Directory -Path $root
 Set-ProtectedDirectory $root @()
 $password = New-Password
-$account = New-LocalUser -Name $Instance -Password $password -PasswordNeverExpires -UserMayNotChangePassword -Description 'SPLAT managed endpoint; do not use interactively'
+$account = New-LocalUser -Name $Instance -Password $password -PasswordNeverExpires -UserMayNotChangePassword -Description 'AmberTheory managed endpoint; do not use interactively'
 # A Windows-only manifest is schema 2. A deployment script from before Windows-only installs accepts only
 # schema 1, so it refuses one up front; reading it as a guest install, an older upgrade stopped the service
 # and then failed its own rollback on the missing distro.
@@ -382,15 +382,15 @@ Write-Json $configPath @{ Schema = 1; ServiceName = $Instance; ServiceSid = $acc
 $key = New-Object byte[] 64
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 try { $rng.GetBytes($key); [IO.File]::WriteAllBytes((Join-Path $state 'ledger.key'), $key) } finally { [Array]::Clear($key, 0, $key.Length); $rng.Dispose() }
-[SplatServiceLogon]::Grant($account.SID.Value)
+[AmberTheoryServiceLogon]::Grant($account.SID.Value)
 $credential = [PSCredential]::new(".\$Instance", $password)
 if (-not $WindowsOnly) {
     Start-Owner $credential 'GuestInstall'
     # Only this exact newly created staging file is removed. The guest's disk is never the input image.
     Remove-Item -LiteralPath (Join-Path $root $rootfsFile)
 }
-$null = New-Service -Name $Instance -BinaryPathName $manifest.ServiceCommand -Credential $credential -StartupType Automatic -Description 'SPLAT Windows caller boundary and private policy/audit host'
+$null = New-Service -Name $Instance -BinaryPathName $manifest.ServiceCommand -Credential $credential -StartupType Automatic -Description 'AmberTheory Windows caller boundary and private policy/audit host'
 Start-Service -Name $Instance
 $manifest.Status = 'Installed; requires managed boundary probe'
 Write-Json $manifestPath $manifest
-Write-Output "Installed $Instance$(if ($WindowsOnly) { ' Windows-only: no WSL guest, so run_command and run_code are refused' }). Client: splat-mcp managed --configuration `"$configPath`"."
+Write-Output "Installed $Instance$(if ($WindowsOnly) { ' Windows-only: no WSL guest, so run_command and run_code are refused' }). Client: ambertheory-mcp managed --configuration `"$configPath`"."

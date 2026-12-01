@@ -1,6 +1,6 @@
 # Commercial support and the Corporate edition
 
-SPLAT is licensed under the MIT License or the Apache License 2.0, at your option
+AmberTheory is licensed under the MIT License or the Apache License 2.0, at your option
 ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE); the exceptions are in
 [NOTICE](NOTICE)). Copyright © 2026 Platten Industries LLC.
 
@@ -9,19 +9,19 @@ SPLAT is licensed under the MIT License or the Apache License 2.0, at your optio
 Everything: run it, read it, change it, ship it, embed it in a closed product, sell it. There is no
 evaluation period, no seat count and no telemetry, and nothing is owed to Platten Industries. Keep
 the copyright and license notices; under Apache-2.0, also keep the NOTICE file and mark the files
-you changed. The daemon in `native/splat-agent` is the whole enforcement engine, not a reduced
+you changed. The daemon in `native/ambertheory-agent` is the whole enforcement engine, not a reduced
 edition of it.
 
 Earlier versions were published under the licenses they stated: the GNU AGPL-3.0 from 2026-09-27,
 all rights reserved before ([NOTICE](NOTICE) has the detail). Anyone who received one keeps the
 rights it gave.
 
-Run records, ledgers, evidence bundles and mission outputs carry no license claim from SPLAT merely
-because SPLAT produced them. Third-party components keep their own licenses.
+Run records, ledgers, evidence bundles and mission outputs carry no license claim from AmberTheory merely
+because AmberTheory produced them. Third-party components keep their own licenses.
 
 ## What Platten Industries offers
 
-None of it is needed to use SPLAT. Each is a separate written agreement:
+None of it is needed to use AmberTheory. Each is a separate written agreement:
 
 - **The Corporate edition**: extensions supplied separately, under their own terms. They are not
   part of this repository, and they take away nothing the licenses above give.

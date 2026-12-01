@@ -16,7 +16,7 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Data.Templates;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -185,7 +185,7 @@ public class McpServerTests
 
         var doc = JsonDocument.Parse(response.Result.Value.GetRawText());
         Assert.Equal("2024-11-05", doc.RootElement.GetProperty("protocolVersion").GetString());
-        Assert.Equal("splat-mcp", doc.RootElement.GetProperty("serverInfo").GetProperty("name").GetString());
+        Assert.Equal("ambertheory-mcp", doc.RootElement.GetProperty("serverInfo").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -337,7 +337,7 @@ public class McpServerTests
     /// </summary>
     private static (McpServerHandler Handler, MockAuditLedger Ledger, string Root) CreateFsHandler()
     {
-        string root = Path.Combine(Path.GetTempPath(), "splat-fs-tests", Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "ambertheory-fs-tests", Guid.NewGuid().ToString("N"));
         var ledger = new MockAuditLedger();
         var handler = new McpServerHandler(
             new MockLeasedExecutor(),
@@ -379,7 +379,7 @@ public class McpServerTests
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("[SPLAT POLICY]", outputText);
+        Assert.Contains("[AMBERTHEORY POLICY]", outputText);
         // The refusal must not dress a user-space check up as kernel enforcement. It may still say
         // the words "not a kernel denial" - disclaiming the mechanism is the point.
         Assert.DoesNotContain("[KERNEL -EPERM BLOCK]", outputText);
@@ -405,7 +405,7 @@ public class McpServerTests
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("[SPLAT POLICY]", outputText);
+        Assert.Contains("[AMBERTHEORY POLICY]", outputText);
         // The refusal must not dress a user-space check up as kernel enforcement. It may still say
         // the words "not a kernel denial" - disclaiming the mechanism is the point.
         Assert.DoesNotContain("[KERNEL -EPERM BLOCK]", outputText);
@@ -535,7 +535,7 @@ public class McpServerTests
         Assert.False(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("SPLAT INVESTIGATION REPORT", outputText);
+        Assert.Contains("AMBERTHEORY INVESTIGATION REPORT", outputText);
         Assert.Contains("All gateways reachable", outputText);
     }
 
@@ -626,7 +626,7 @@ public class McpServerTests
         Assert.False(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("SPLAT AUTONOMOUS AGENT BRAIN REPORT", outputText);
+        Assert.Contains("AMBERTHEORY AUTONOMOUS AGENT BRAIN REPORT", outputText);
         Assert.Contains("Autonomous Brain: All Systems Healthy", outputText);
         Assert.Contains("Flush DNS Cache", outputText);
         Assert.Contains("sha256:abc123merkleproof", outputText);
@@ -791,7 +791,7 @@ public class McpServerTests
 
         var doc = JsonDocument.Parse(response.Result!.Value.GetRawText());
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
-        Assert.Contains("[SPLAT POLICY]", doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
+        Assert.Contains("[AMBERTHEORY POLICY]", doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
         Assert.Null(executor.LastLease);
         Assert.Contains(ledger.Logs, log => log.action == "EGRESS_REQUEST_REFUSED");
     }

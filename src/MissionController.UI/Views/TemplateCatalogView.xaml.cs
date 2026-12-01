@@ -74,7 +74,7 @@ public sealed partial class TemplateCatalogView : Page
                 Title = "This checkup cannot be edited",
                 Content = new TextBlock
                 {
-                    Text = $"'{selected.Name}' ships with SPLAT and is restored from source every time the app "
+                    Text = $"'{selected.Name}' ships with AmberTheory and is restored from source every time the app "
                          + "starts, so an edit here would disappear at the next launch. Use \"Create a checkup\" "
                          + "and pick it as the base: the copy runs the same command and destination, and its "
                          + "wording is yours to change.",

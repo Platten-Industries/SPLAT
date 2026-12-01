@@ -7,7 +7,7 @@ namespace MissionController.Tests;
 /// <summary>
 /// The console's brand assets and the copy of the Field Guide it ships.
 ///
-/// Both exist because of the same defect: the onboarding wizard's "Read the SPLAT Field Guide"
+/// Both exist because of the same defect: the onboarding wizard's "Read the AmberTheory Field Guide"
 /// link pointed at a file in a GitHub repository that is private, so the one person the link was
 /// written for - somebody who has just installed the console and wants the plain-English
 /// explanation - was sent to a 404 behind a sign-in wall. The fix is to ship the guide inside the
@@ -90,7 +90,7 @@ public sealed class BrandAndShippedGuideTests
     [Fact]
     public void TheGuideSearch_FindsBothShippedLayouts()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"splat-guide-{Guid.NewGuid():N}");
+        string root = Path.Combine(Path.GetTempPath(), $"ambertheory-guide-{Guid.NewGuid():N}");
         string app = Path.Combine(root, "App");
 
         try
@@ -191,9 +191,9 @@ public sealed class BrandAndShippedGuideTests
     [Fact]
     public void TheWindowIcon_CarriesEverySizeWindowsAsksFor()
     {
-        byte[] ico = File.ReadAllBytes(Path.Combine(UiProject(), "Assets", "splat.ico"));
+        byte[] ico = File.ReadAllBytes(Path.Combine(UiProject(), "Assets", "ambertheory.ico"));
 
-        Assert.True(ico.Length > 512, "splat.ico is too small to hold any real artwork.");
+        Assert.True(ico.Length > 512, "ambertheory.ico is too small to hold any real artwork.");
         Assert.Equal(0, BitConverter.ToUInt16(ico, 0));         // reserved
         Assert.Equal(1, BitConverter.ToUInt16(ico, 2));         // type: icon, not cursor
 

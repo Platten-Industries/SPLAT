@@ -197,8 +197,8 @@ public class ProbeScoringTests
     private JsonElement RunReplayRaw(string fixtureName)
     {
         string root = RepositoryRoot();
-        string script = Path.Combine(root, "native", "splat-agent", "probe-daemon.sh");
-        string fixture = Path.Combine(root, "native", "splat-agent", "fixtures", fixtureName);
+        string script = Path.Combine(root, "native", "ambertheory-agent", "probe-daemon.sh");
+        string fixture = Path.Combine(root, "native", "ambertheory-agent", "fixtures", fixtureName);
         Assert.True(File.Exists(script), $"{script} is missing.");
         Assert.True(File.Exists(fixture), $"{fixture} is missing.");
 
@@ -208,7 +208,7 @@ public class ProbeScoringTests
         int end = Array.FindIndex(lines, start + 1, l => l.Trim() == "PY");
         Assert.True(end > start, "the probe's embedded python block is not terminated by a line reading PY.");
 
-        string work = Path.Combine(Path.GetTempPath(), $"splat-probe-replay-{Guid.NewGuid():N}");
+        string work = Path.Combine(Path.GetTempPath(), $"ambertheory-probe-replay-{Guid.NewGuid():N}");
         Directory.CreateDirectory(work);
         try
         {
@@ -221,8 +221,8 @@ public class ProbeScoringTests
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
             };
-            psi.Environment["SPLAT_PROBE_REPLAY"] = fixture;
-            psi.Environment["SPLAT_EVIDENCE_DIR"] = work;
+            psi.Environment["AMBERTHEORY_PROBE_REPLAY"] = fixture;
+            psi.Environment["AMBERTHEORY_EVIDENCE_DIR"] = work;
 
             using var process = Process.Start(psi)!;
             string output = process.StandardOutput.ReadToEnd() + process.StandardError.ReadToEnd();
@@ -254,7 +254,7 @@ public class ProbeScoringTests
     private static string RepositoryRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "native", "splat-agent")))
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "native", "ambertheory-agent")))
         {
             dir = dir.Parent;
         }

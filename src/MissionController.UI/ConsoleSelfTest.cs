@@ -64,7 +64,7 @@ internal sealed class ConsoleSelfTest
 
     public string ReportPath { get; }
 
-    public static string DefaultReportPath => SplatDataRoot.Layout.SelfTestReport;
+    public static string DefaultReportPath => AmberTheoryDataRoot.Layout.SelfTestReport;
 
     /// <summary>The self-test the command line asks for, or null for a normal start.</summary>
     public static ConsoleSelfTest? FromCommandLine(string[] args)

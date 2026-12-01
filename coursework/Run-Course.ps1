@@ -53,7 +53,7 @@ try {
         throw "Select a .NET 10 SDK with -DotNetPath. Selected SDK: $courseSdk"
     }
     if ($Gate -eq 'Lab') {
-        & $DotNetPath run --project coursework/Splat.CourseLab/Splat.CourseLab.csproj -- $LabMode
+        & $DotNetPath run --project coursework/AmberTheory.CourseLab/AmberTheory.CourseLab.csproj -- $LabMode
     } else {
         # These suites exercise local fixtures and repository evidence; they do not start a root daemon.
         $courseFilter = @(
@@ -66,7 +66,7 @@ try {
             'ProjectExecutionEngineTests',
             'DocumentationDriftTests'
         ) | ForEach-Object { "FullyQualifiedName~$_" }
-        $courseEvidence = Join-Path ([IO.Path]::GetTempPath()) ('SplatCourse-' + [Guid]::NewGuid().ToString('N'))
+        $courseEvidence = Join-Path ([IO.Path]::GetTempPath()) ('AmberTheoryCourse-' + [Guid]::NewGuid().ToString('N'))
         & $DotNetPath test tests/MissionController.Tests/MissionController.Tests.csproj --nologo --filter ($courseFilter -join '|') --logger 'trx;LogFileName=course.trx' --results-directory $courseEvidence --verbosity minimal
     }
     if ($LASTEXITCODE -ne 0) { throw "Course gate $Gate failed with exit code $LASTEXITCODE." }

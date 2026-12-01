@@ -24,7 +24,7 @@ internal static class StandInAgent
     internal sealed record Exchange(byte[] Raw, string? Request, bool Proven);
 
     private const string Refusal =
-        """{"type":"STDERR","data":"SPLAT refused the request: the request's proof does not match this daemon's token.\n"}""";
+        """{"type":"STDERR","data":"AmberTheory refused the request: the request's proof does not match this daemon's token.\n"}""";
 
     /// <summary>Plays the daemon on one connection: the handshake, one request, then <paramref name="replies"/>.</summary>
     /// <param name="beforeReply">Awaited before each reply with its index, for a daemon that takes its time over one.</param>

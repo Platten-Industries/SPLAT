@@ -7,7 +7,7 @@ body:
       value: |
         **Not for security problems.** If a lease failed to hold, or something got out of
         containment, that goes to plattenindustries@gmail.com — see
-        [SECURITY.md](https://github.com/Spplatten/SPLAT/blob/main/SECURITY.md).
+        [SECURITY.md](https://github.com/Platten-Industries/AmberTheory/blob/main/SECURITY.md).
 
         Keep real tokens, keys and host details out of this form. It is public.
 
@@ -77,7 +77,7 @@ body:
     attributes:
       label: Relevant output
       description: >
-        Error text, exit codes, the crash log at %LOCALAPPDATA%\SPLAT\crash.log if the console died.
+        Error text, exit codes, the crash log at %LOCALAPPDATA%\AmberTheory\crash.log if the console died.
         Redact anything of yours first.
       render: shell
 

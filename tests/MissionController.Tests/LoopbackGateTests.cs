@@ -18,7 +18,7 @@ namespace MissionController.Tests;
 /// local account can POST to it, and so can any page the operator's browser happens to load.
 ///
 /// The gate that landed first returned true whenever no token was configured, which is the default,
-/// so a host that had never set SPLAT_API_KEY was exactly as open as before it existed - while the
+/// so a host that had never set AMBERTHEORY_API_KEY was exactly as open as before it existed - while the
 /// test asserting a 401 for a wrong token still passed. These pin the properties that were missing.
 /// </summary>
 public class LoopbackGateTests : IDisposable
@@ -213,7 +213,7 @@ public class LoopbackGateTests : IDisposable
         coordinator.BuildAuthorizationUrl("tiktok", "https://example.test/auth", "client", new[] { "ads.read" }, state);
 
         // Arm the handler, then send the callback an attacker would craft: a real-looking code,
-        // and a state SPLAT never issued.
+        // and a state AmberTheory never issued.
         _ = coordinator.AwaitTokenAsync("tiktok", timeoutSeconds: 5);
         coordinator.BuildAuthorizationUrl("tiktok", "https://example.test/auth", "client", new[] { "ads.read" }, state);
 

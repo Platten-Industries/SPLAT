@@ -78,7 +78,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     public WslLeasedExecutor(
         string host = "127.0.0.1",
         int port = 50051,
-        string authTokenPath = "/etc/splat/agent.token",
+        string authTokenPath = "/etc/ambertheory/agent.token",
         string? authToken = null,
         Func<IDisposable>? holdGuestAwake = null)
         // The shared default unless this caller named its own path or token, so one host reads the
@@ -91,7 +91,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
     /// <param name="token">The daemon's secret, for a host or a test that obtains it its own way.</param>
     /// <param name="startDaemon">
-    /// What to run when nothing is listening; by default `systemctl start splat-agent` as root in the
+    /// What to run when nothing is listening; by default `systemctl start ambertheory-agent` as root in the
     /// guest. Replaceable so that a test can stand in for the service instead of starting the real one.
     /// </param>
     /// <param name="holdGuestAwake">
@@ -179,7 +179,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
             if (string.IsNullOrEmpty(authToken))
             {
                 throw new InvalidOperationException(
-                    $"Could not read the SPLAT daemon auth token at {_token.Path} inside WSL. " +
+                    $"Could not read the AmberTheory daemon auth token at {_token.Path} inside WSL. " +
                     "The daemon generates it on first run as root; without it no lease can be requested.");
             }
 
@@ -645,12 +645,12 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     /// An open connection to the daemon, starting the installed service first if nothing is listening.
     ///
     /// This used to race a probe connect against 200 ms and, whenever the probe lost - which load makes
-    /// likely - run a root script that launched the first splat-agent it found at
-    /// /tmp/splat_agent_target or in this repository's target/, if pgrep saw none running. A connect
+    /// likely - run a root script that launched the first ambertheory-agent it found at
+    /// /tmp/ambertheory_agent_target or in this repository's target/, if pgrep saw none running. A connect
     /// that loses a race is not an absent daemon; and the guest's /tmp is world-writable, so any
     /// unprivileged process in it, a leased workload included, could leave a file there for root to
     /// run. Now only a refused connection means nothing is listening, and the one thing started is the
-    /// unit `splat-mcp provision` installs, whose binary is root's own under /opt/splat.
+    /// unit `ambertheory-mcp provision` installs, whose binary is root's own under /opt/ambertheory.
     /// </summary>
     public async Task<TcpClient> ConnectToDaemonAsync(CancellationToken ct)
     {
@@ -688,18 +688,18 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
                 if (!started)
                 {
-                    waitingFor = "`systemctl start splat-agent` in WSL to return";
+                    waitingFor = "`systemctl start ambertheory-agent` in WSL to return";
                     int exit = await _startDaemon(budget.Token);
                     if (exit != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Nothing is listening at {_host}:{_port}, and `systemctl start splat-agent` in WSL exited {exit}"
+                            $"Nothing is listening at {_host}:{_port}, and `systemctl start ambertheory-agent` in WSL exited {exit}"
                             + (exit == 5 ? " - the service is not installed." : ".")
-                            + " `splat-mcp provision --apply` installs and starts it.");
+                            + " `ambertheory-mcp provision --apply` installs and starts it.");
                     }
 
                     started = true;
-                    waitingFor = $"splat-agent to listen at {_host}:{_port} once started; `journalctl -u splat-agent` in WSL says why it did not";
+                    waitingFor = $"ambertheory-agent to listen at {_host}:{_port} once started; `journalctl -u ambertheory-agent` in WSL says why it did not";
                 }
 
                 // Windows paces this already - a refused loopback connect takes it about two seconds - but
@@ -714,7 +714,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     }
 
     /// <summary>
-    /// `systemctl start splat-agent` as root in the guest, booting the guest first if it has stopped, and
+    /// `systemctl start ambertheory-agent` as root in the guest, booting the guest first if it has stopped, and
     /// its exit code: 0 once the unit is running, 5 when it is not installed.
     /// </summary>
     private static async Task<int> StartInstalledServiceAsync(CancellationToken ct)
@@ -723,9 +723,9 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
         {
             FileName = "wsl.exe",
             // An absolute path and no shell: this runs as root, so nothing in it is looked up.
-            Arguments = "-u root -e /bin/systemctl start splat-agent",
+            Arguments = "-u root -e /bin/systemctl start ambertheory-agent",
             UseShellExecute = false,
-            // All three. Under splat-mcp this process's stdin and stdout are the JSON-RPC channel: an
+            // All three. Under ambertheory-mcp this process's stdin and stdout are the JSON-RPC channel: an
             // inherited stdin is consumed by wsl.exe, and anything written to an inherited stdout lands
             // in the middle of a reply.
             RedirectStandardInput = true,
@@ -765,7 +765,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 // Root and an absolute path, like every child here; `-` is stdin, which is all it reads.
                 Arguments = "-u root -e /bin/cat -",
                 UseShellExecute = false,
-                // All three, as for systemctl above: under splat-mcp this process's stdin and stdout
+                // All three, as for systemctl above: under ambertheory-mcp this process's stdin and stdout
                 // are the JSON-RPC channel.
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,

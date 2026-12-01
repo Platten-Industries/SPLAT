@@ -46,7 +46,7 @@ public sealed class MissionCorpusPrivacyTests
         Assert.True(problems.Count == 0,
             "A promoted fixture carries identifying details of the machine it was recorded on. This repository is " +
             "public, so a merge publishes them. Replace each with a synthetic value of the same width in BOTH the " +
-            "telemetry and the model's answer, re-derive with SPLAT_BLESS_MISSION_FIXTURES=1, and say in the Note " +
+            "telemetry and the model's answer, re-derive with AMBERTHEORY_BLESS_MISSION_FIXTURES=1, and say in the Note " +
             "what was replaced - the recording guide beside the fixtures has the pattern:\n" +
             string.Join("\n", problems));
     }

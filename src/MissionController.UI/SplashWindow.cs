@@ -33,7 +33,7 @@ internal sealed partial class SplashWindow
     private const int WidthDips = 460;
     private const int HeightDips = 392;
 
-    private const string BitmapAsset = @"Assets\splat-splash.bgra.gz";
+    private const string BitmapAsset = @"Assets\ambertheory-splash.bgra.gz";
 
     private IntPtr _hwnd;
 

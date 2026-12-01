@@ -20,7 +20,7 @@ namespace MissionController.Core;
 public static class ShippedFieldGuide
 {
     /// <summary>The file name every copy of the guide carries, in the repository and in a package.</summary>
-    public const string FileName = "SPLAT-Field-Guide.html";
+    public const string FileName = "AmberTheory-Field-Guide.html";
 
     /// <summary>
     /// Returns the full path of the guide that shipped beside <paramref name="baseDirectory"/>, or

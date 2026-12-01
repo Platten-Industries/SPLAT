@@ -111,7 +111,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         {
             throw new InvalidOperationException(
                 "This audit ledger is keyed and no key was supplied, so it was not extended: an unkeyed entry " +
-                "would let anyone rewrite everything after it. Give SPLAT the operator's key file.");
+                "would let anyone rewrite everything after it. Give AmberTheory the operator's key file.");
         }
 
         if (keyed && !newest!.RecomputesUnder(_explicitHmacKey))
@@ -125,9 +125,9 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
             // The recorded migration. One keyed entry commits to the unkeyed history, which from here
             // on cannot be rewritten without breaking a hash only the key can recompute.
             previousHash = await InsertAsync(
-                conn, tx, Guid.Empty, "splat.ledger", KeyedAction,
+                conn, tx, Guid.Empty, "ambertheory.ledger", KeyedAction,
                 "From this entry the chain is keyed: this entry and every later one are HMAC-SHA256 under the operator's key.",
-                "splat", previousHash, cancellationToken);
+                "ambertheory", previousHash, cancellationToken);
         }
 
         await InsertAsync(conn, tx, missionId, templateId, action, details, operatorIdentity, previousHash, cancellationToken);

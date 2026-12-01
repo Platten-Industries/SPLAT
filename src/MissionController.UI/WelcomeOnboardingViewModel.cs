@@ -45,15 +45,15 @@ public partial class WelcomeOnboardingViewModel : ObservableObject
     private string _selectedLegalKey = "eula";
 
     [ObservableProperty]
-    private string _activeLegalTitle = SplatLegalTerms.EulaTitle;
+    private string _activeLegalTitle = AmberTheoryLegalTerms.EulaTitle;
 
     [ObservableProperty]
-    private string _activeLegalSummary = SplatLegalTerms.AllDocuments[0].Summary;
+    private string _activeLegalSummary = AmberTheoryLegalTerms.AllDocuments[0].Summary;
 
     [ObservableProperty]
-    private string _activeLegalText = SplatLegalTerms.EulaText;
+    private string _activeLegalText = AmberTheoryLegalTerms.EulaText;
 
-    public string LegalShortNotice => SplatLegalTerms.ShortNotice;
+    public string LegalShortNotice => AmberTheoryLegalTerms.ShortNotice;
 
     public WelcomeOnboardingViewModel(
         ICredentialVault vault,
@@ -74,12 +74,12 @@ public partial class WelcomeOnboardingViewModel : ObservableObject
             SelectedLegalKey = "all";
             ActiveLegalTitle = "PLATTEN INDUSTRIES LLC — Complete Legal Agreement Bundle";
             ActiveLegalSummary = "License (MIT OR Apache-2.0), warranty notice, operating guidance and privacy policy. No EULA acceptance is required.";
-            ActiveLegalText = SplatLegalTerms.FormatAll();
+            ActiveLegalText = AmberTheoryLegalTerms.FormatAll();
             IsLegalViewerExpanded = true;
             return;
         }
 
-        var doc = SplatLegalTerms.TryGetByKeyOrUri(normalized) ?? SplatLegalTerms.AllDocuments[0];
+        var doc = AmberTheoryLegalTerms.TryGetByKeyOrUri(normalized) ?? AmberTheoryLegalTerms.AllDocuments[0];
         SelectedLegalKey = doc.Key;
         ActiveLegalTitle = doc.Title;
         ActiveLegalSummary = doc.Summary;

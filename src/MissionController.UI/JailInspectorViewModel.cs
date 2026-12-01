@@ -48,7 +48,7 @@ public partial class JailInspectorViewModel : ObservableObject
         // The same path the jail manager provisions into, read from the one place that computes it:
         // these two were separate expressions of the same literal, and a move would have emptied this
         // page without failing anything.
-        _jailsBasePath = SplatDataRoot.Layout.Jails;
+        _jailsBasePath = AmberTheoryDataRoot.Layout.Jails;
     }
 
     [RelayCommand]

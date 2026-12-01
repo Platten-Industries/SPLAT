@@ -7,7 +7,7 @@ using MissionController.Core.Models;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -20,7 +20,7 @@ public sealed class ManagedLedgerAuditTests : IDisposable
     private const string ServiceSid = "S-1-5-21-1-2-3-1500";
     private static readonly OperatorIdentity Caller = new(@"HOST\operator", "S-1-5-21-1-2-3-1001",
         OperatorAuthenticationMethod.WindowsAuthenticated, ManagedBridgeHost.Transport);
-    private readonly string _state = Path.Combine(Path.GetTempPath(), "splat-ledger-audit-test-" + Guid.NewGuid().ToString("N"));
+    private readonly string _state = Path.Combine(Path.GetTempPath(), "ambertheory-ledger-audit-test-" + Guid.NewGuid().ToString("N"));
     private readonly byte[] _key = RandomNumberGenerator.GetBytes(64);
 
     public ManagedLedgerAuditTests()

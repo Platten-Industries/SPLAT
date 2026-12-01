@@ -14,7 +14,7 @@ namespace MissionController.Tests;
 public class FatalErrorLogTests
 {
     private static string NewTempPath() => Path.Combine(
-        Path.GetTempPath(), "splat-fatal-log-tests", Guid.NewGuid().ToString("N"), "crash.log");
+        Path.GetTempPath(), "ambertheory-fatal-log-tests", Guid.NewGuid().ToString("N"), "crash.log");
 
     [Fact]
     public void Write_CreatesMissingDirectories_AndRecordsSourceAndDetail()

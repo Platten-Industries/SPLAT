@@ -11,7 +11,7 @@ using MissionController.Core.Models;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -23,7 +23,7 @@ public class HmacAuditLedgerAndAstValidatorTests : IDisposable
 
     public HmacAuditLedgerAndAstValidatorTests()
     {
-        _tempDbPath = Path.Combine(Path.GetTempPath(), $"splat_hmac_test_{Guid.NewGuid():N}.db");
+        _tempDbPath = Path.Combine(Path.GetTempPath(), $"ambertheory_hmac_test_{Guid.NewGuid():N}.db");
         _context = new SqliteStorageContext(_tempDbPath);
     }
 

@@ -12,7 +12,7 @@ public sealed record SecretGrant(string GrantHex, DateTimeOffset IssuedUtc, Time
 
 /// <summary>
 /// Bridges the host credential vault to the daemon's root-only secret broker. Retrieves a
-/// scoped credential from DPAPI, pipes it into <c>splat-agent --issue-secret</c>, and returns
+/// scoped credential from DPAPI, pipes it into <c>ambertheory-agent --issue-secret</c>, and returns
 /// the opaque grant the caller attaches to the EXECUTE_TOOL frame.
 /// </summary>
 public interface ISecretIssuance

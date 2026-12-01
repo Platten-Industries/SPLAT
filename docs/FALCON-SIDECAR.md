@@ -1,19 +1,19 @@
 # Falcon sidecar operator procedure
 
 An alert can request cancellation only for the task in the operator-owned admission binding.
-The adapter never modifies a Falcon sensor or SPLAT's native lease maps. This is a prototype
+The adapter never modifies a Falcon sensor or AmberTheory's native lease maps. This is a prototype
 webhook adapter with local contract tests, not a qualified CrowdStrike deployment.
 
-Implementation: `src/splat-alert-sidecar/`. Evidence and limits:
+Implementation: `src/ambertheory-alert-sidecar/`. Evidence and limits:
 [reconciliation follow-up](audits/2026-11-05-reconciliation-follow-up.md).
 Architecture: [decoupled sensor enforcement](DECOUPLED-SENSOR-ENFORCEMENT.md).
 
-SPLAT's own license: [NOTICE](../NOTICE). API-access scope and data-handling questions:
+AmberTheory's own license: [NOTICE](../NOTICE). API-access scope and data-handling questions:
 [2026-11-10 decision record](audits/2026-11-10-falcon-api-access-boundary.md).
 
 ## Prepare the admission boundary
 
-The admission owner must establish a relationship between the SPLAT task UUID, native process
+The admission owner must establish a relationship between the AmberTheory task UUID, native process
 generation and the tenant's Falcon process-instance identity before enabling cancellation.
 The sidecar does not discover this relationship. An OS PID, hostname, alert timestamp or Windows
 process creation timestamp alone cannot supply the Linux boot/cgroup/PID/start-ticks tuple.
@@ -67,7 +67,7 @@ and exponent encodings are rejected. Configuration files and request bodies are 
 ```powershell
 $sdk = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
 ./packaging/test-alert-sidecar.ps1 -DotNetPath $sdk
-$sidecar = './src/splat-alert-sidecar/bin/Release/net10.0/splat-alert-sidecar.dll'
+$sidecar = './src/ambertheory-alert-sidecar/bin/Release/net10.0/ambertheory-alert-sidecar.dll'
 & $sdk $sidecar --inspect-falcon-profile ./approved-falcon-profile.json
 & $sdk $sidecar --check-falcon-event ./admission-binding.json ./approved-falcon-profile.json ./sample-event.json
 ```
@@ -85,12 +85,12 @@ $sidecar = './src/splat-alert-sidecar/bin/Release/net10.0/splat-alert-sidecar.dl
 
 ## Start an isolated pilot
 
-Provide `SPLAT_ALERT_TOKEN` as a separate base64-encoded 32-byte random secret and
-`SPLAT_A2A_CALLER_TOKEN` as the token `splat/RegisterSensor` returns for the bound task
+Provide `AMBERTHEORY_ALERT_TOKEN` as a separate base64-encoded 32-byte random secret and
+`AMBERTHEORY_A2A_CALLER_TOKEN` as the token `ambertheory/RegisterSensor` returns for the bound task
 ([sensor registration](A2A-TEMPLATE-BRIDGE.md#sensor-registration)), which reads and cancels that
 task only. The owner's own credential also works, but it can start new work under every skill the
 owner holds. Supply
-`SPLAT_ALERT_CERT_PASSWORD` if the PFX requires it. The listener certificate must validate for
+`AMBERTHEORY_ALERT_CERT_PASSWORD` if the PFX requires it. The listener certificate must validate for
 `127.0.0.1`. A2A peer certificate validation remains enabled; never bypass it to make a pilot work.
 
 ```powershell
@@ -104,7 +104,7 @@ owner holds. Supply
 - `approved-falcon-profile.json` enables Falcon mode and must match the binding's exact profile hash.
 
 The relay sends authenticated JSON POSTs to `https://127.0.0.1:<listenPort>/v1/falcon/alerts`
-with `Authorization: Bearer <SPLAT_ALERT_TOKEN>` and `Content-Type: application/json`.
+with `Authorization: Bearer <AMBERTHEORY_ALERT_TOKEN>` and `Content-Type: application/json`.
 A Falcon-mode process does not also expose the normalized `/v1/alerts` route. Binding a Falcon
 identity without supplying the profile is a startup error. There is no unauthenticated fallback.
 The listener is loopback-only: remote Falcon/LogScale delivery needs a separately secured relay.
@@ -123,9 +123,9 @@ The observation must be no older than 30 seconds, no more than 2 seconds in the 
 earlier than admission. Do not relabel an expired event with the current time. A cloud pipeline
 whose delay exceeds this contract needs a reviewed design change before use.
 
-Optional outcome export uses `SPLAT_LOGSCALE_INGEST_URL` and `SPLAT_LOGSCALE_INGEST_TOKEN`.
+Optional outcome export uses `AMBERTHEORY_LOGSCALE_INGEST_URL` and `AMBERTHEORY_LOGSCALE_INGEST_TOKEN`.
 It runs separately from cancellation and records an export only on HTTP 200. Receivers must
-deduplicate `splat.record_id`. The terminal outcome distinguishes a host report of drain from
+deduplicate `ambertheory.record_id`. The terminal outcome distinguishes a host report of drain from
 a terminal task with no drain proof; neither the adapter nor the exporter independently verifies
 the signed native receipt.
 
@@ -139,6 +139,6 @@ failure, restart recovery and coexistence with the installed sensor. Local handl
 establish those deployment properties or SOC 2 compliance.
 
 For rollback, disable relay delivery and stop the sidecar, retaining its mailbox for investigation.
-This removes reactive cancellation; preinstalled SPLAT lease expiry remains independent. Stopping
+This removes reactive cancellation; preinstalled AmberTheory lease expiry remains independent. Stopping
 the sidecar is not evidence that the workload stopped. Confirm drain through the existing host
 control path before retiring the task binding or removing its durable state.

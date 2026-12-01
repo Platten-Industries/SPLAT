@@ -1,4 +1,4 @@
-# Contributing to SPLAT
+# Contributing to AmberTheory
 
 Thanks for looking. Read this before you write code — not for etiquette, but because two of the
 rules below will fail your build if you do not know them, and one of them is a legal prerequisite
@@ -21,7 +21,7 @@ to be established before either is touched.
 
 ## Before you can contribute code
 
-SPLAT is licensed under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE),
+AmberTheory is licensed under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE),
 at your option. Unless you explicitly state otherwise, any contribution intentionally submitted for
 inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above,
 without any additional terms or conditions. There is no separate contributor agreement.
@@ -84,7 +84,7 @@ before believing it.
   what it exercised, bound to the hash of the source it exercised, so the proof cannot outlive the
   program it proved.
 - Do not weaken, trim or soften a row in
-  [`native/splat-agent/SUPPORTED_POLICY.md`](native/splat-agent/SUPPORTED_POLICY.md) without a
+  [`native/ambertheory-agent/SUPPORTED_POLICY.md`](native/ambertheory-agent/SUPPORTED_POLICY.md) without a
   measurement that earns the change. It is attached to commercial agreements as an exhibit.
 - Expect the response to be slow and specific. One person reviews these.
 
@@ -92,7 +92,7 @@ before believing it.
 
 - Attacking the export bundle and its two verifiers. It needs no install, no WSL and no
   administrator, and format-and-crypto is where the interesting failures are.
-- Independent verification of anything in `native/splat-agent/evidence/` on hardware that is not
+- Independent verification of anything in `native/ambertheory-agent/evidence/` on hardware that is not
   this project's.
 - Templates whose output overstates what they did.
 - Measurements that contradict a document. Those are the most valuable contribution this project can

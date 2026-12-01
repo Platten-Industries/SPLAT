@@ -6,7 +6,7 @@
     The Field Guide has three copies. Two live here and are checked against the code by the suite.
     The third is a published page outside this repository - the one a non-engineer actually reads -
     and DocumentationDriftTests.ThePublishedFieldGuide_IsTheSourceAsItStandsToday holds it by
-    recording the source's hash in docs\SPLAT-Field-Guide.published.
+    recording the source's hash in docs\AmberTheory-Field-Guide.published.
 
     That check has one weakness, and this script exists to close it: nothing local can prove the
     republish happened, so the cheapest way to make the build go green is to edit the hash and skip
@@ -42,8 +42,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..").Path
-$source = Join-Path $root 'docs\SPLAT-Field-Guide.html'
-$record = Join-Path $root 'docs\SPLAT-Field-Guide.published'
+$source = Join-Path $root 'docs\AmberTheory-Field-Guide.html'
+$record = Join-Path $root 'docs\AmberTheory-Field-Guide.published'
 if (-not $OutputPath) { $OutputPath = Join-Path $root 'dist\field-guide-artifact.html' }
 
 if (-not (Test-Path $source)) { Write-Error "No source at $source"; exit 1 }
@@ -54,7 +54,7 @@ $lines = [System.IO.File]::ReadAllLines($source)
 function Find-SoleLine([string[]]$all, [string]$exact) {
     $hits = @(0..($all.Length - 1) | Where-Object { $all[$_].Trim() -ceq $exact })
     if ($hits.Count -ne 1) {
-        Write-Error "Expected exactly one line '$exact' in SPLAT-Field-Guide.html, found $($hits.Count). The wrapper changed shape; fix this script rather than guessing."
+        Write-Error "Expected exactly one line '$exact' in AmberTheory-Field-Guide.html, found $($hits.Count). The wrapper changed shape; fix this script rather than guessing."
         exit 1
     }
     return $hits[0]

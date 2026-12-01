@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Style="{StaticResource SplatPageStyle}"
+    Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
     <Grid RowSpacing="14">
@@ -16,8 +16,8 @@
 
         <!-- Header -->
         <StackPanel Grid.Row="0" Spacing="4">
-            <TextBlock Text="Enterprise Cloud Tenant, DPAPI &amp; Legal Governance" Style="{StaticResource SplatPageTitleStyle}" />
-            <TextBlock Text="Manage AI provider API keys, Windows DPAPI credential storage, and PLATTEN INDUSTRIES LLC license &amp; liability terms" Style="{StaticResource SplatPageSubtitleStyle}" />
+            <TextBlock Text="Enterprise Cloud Tenant, DPAPI &amp; Legal Governance" Style="{StaticResource AmberTheoryPageTitleStyle}" />
+            <TextBlock Text="Manage AI provider API keys, Windows DPAPI credential storage, and PLATTEN INDUSTRIES LLC license &amp; liability terms" Style="{StaticResource AmberTheoryPageSubtitleStyle}" />
         </StackPanel>
 
         <!-- Settings Dual Column Hub -->
@@ -28,18 +28,18 @@
             </Grid.ColumnDefinitions>
 
             <!-- Column 1: DPAPI Credential Vault & Live Key Management -->
-            <Border Grid.Column="0" Style="{StaticResource SplatCardStyle}" Padding="16">
+            <Border Grid.Column="0" Style="{StaticResource AmberTheoryCardStyle}" Padding="16">
                 <StackPanel Spacing="10">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE72E;" FontSize="16" Foreground="{ThemeResource SplatAccentBrush}" />
+                        <FontIcon Glyph="&#xE72E;" FontSize="16" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                         <TextBlock Text="Windows DPAPI Credential Vault" FontSize="15" FontWeight="Bold" />
                     </StackPanel>
                     <TextBlock Text="Secrets are encrypted at rest using Windows DPAPI (CurrentUser scope) with in-memory zeroing on dispose." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                     <!-- Live Key Entry & Verification -->
-                    <Border Background="{ThemeResource SplatSurfaceMutedBrush}" BorderBrush="{StaticResource ElectricBorderGlowBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
+                    <Border Background="{ThemeResource AmberTheorySurfaceMutedBrush}" BorderBrush="{StaticResource ElectricBorderGlowBrush}" BorderThickness="1" CornerRadius="8" Padding="10">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="CONNECT / UPDATE AI API KEY" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource SplatAccentBrush}" />
+                            <TextBlock Text="CONNECT / UPDATE AI API KEY" FontSize="11" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -61,14 +61,14 @@
                             </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsSavingKey, Mode=OneWay}" Width="12" Height="12" />
-                                <TextBlock Text="{x:Bind ViewModel.KeyValidationStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource SplatAccentBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind ViewModel.KeyValidationStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
 
                     <!-- Stored Secret Statuses -->
                     <StackPanel Spacing="6">
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="8,6">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="8,6">
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -76,7 +76,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Spacing="1">
                                     <TextBlock Text="Anthropic Claude API Key (Default AI Provider)" FontSize="10" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind ViewModel.AnthropicKeyStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource SplatWarningBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ViewModel.AnthropicKeyStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AmberTheoryWarningBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="1"
@@ -90,7 +90,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="8,6">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="8,6">
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -98,7 +98,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Spacing="1">
                                     <TextBlock Text="Google Gemini API Key" FontSize="10" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind ViewModel.GeminiKeyStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource SplatSuccessBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ViewModel.GeminiKeyStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AmberTheorySuccessBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="1"
@@ -118,17 +118,17 @@
             </Border>
 
             <!-- Column 2: Enterprise Network SChannel & Identity Posture -->
-            <Border Grid.Column="1" Style="{StaticResource SplatCardStyle}" Padding="16">
+            <Border Grid.Column="1" Style="{StaticResource AmberTheoryCardStyle}" Padding="16">
                 <StackPanel Spacing="10">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon Glyph="&#xE968;" FontSize="16" Foreground="{ThemeResource SplatSuccessBrush}" />
+                        <FontIcon Glyph="&#xE968;" FontSize="16" Foreground="{ThemeResource AmberTheorySuccessBrush}" />
                         <TextBlock Text="Enterprise SChannel &amp; Zero-Trust Tokens" FontSize="15" FontWeight="Bold" />
                     </StackPanel>
                     <TextBlock Text="Active network configuration uses SocketsHttpHandler with Online CRL checking, Default Network Credentials, and automatic WPAD/PAC proxy discovery (Zscaler/Netskope MITM compatible)." FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
 
                     <!-- Stored Tokens -->
                     <StackPanel Spacing="6" Margin="0,2,0,0">
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="8,6">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="8,6">
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -136,7 +136,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Spacing="1">
                                     <TextBlock Text="OAuth 2.0 PKCE Token" FontSize="10" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind ViewModel.OAuthStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource SplatAccentBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ViewModel.OAuthStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="1"
@@ -150,7 +150,7 @@
                             </Grid>
                         </Border>
 
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="8,6">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="8,6">
                             <Grid ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -158,7 +158,7 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Spacing="1">
                                     <TextBlock Text="Service Account Token" FontSize="10" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind ViewModel.SaStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource SplatVioletBrush}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{x:Bind ViewModel.SaStatus, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource AmberTheoryVioletBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <Button
                                     Grid.Column="1"
@@ -174,7 +174,7 @@
                     </StackPanel>
 
                     <!-- Token Lifecycle Proactive Refresh -->
-                    <Border Background="{ThemeResource SplatSurfaceMutedBrush}" CornerRadius="6" Padding="10">
+                    <Border Background="{ThemeResource AmberTheorySurfaceMutedBrush}" CornerRadius="6" Padding="10">
                         <StackPanel Spacing="6">
                             <TextBlock Text="{x:Bind ViewModel.RenewalMessage, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                             <Button Content="Force Token Refresh" Command="{x:Bind ViewModel.ForceTokenRefreshCommand}" FontSize="11" HorizontalAlignment="Left" />
@@ -185,7 +185,7 @@
         </Grid>
 
         <!-- Row 2: PLATTEN INDUSTRIES LLC — License, Warranty, Operating Guidance & Privacy Notices -->
-        <Border Grid.Row="2" Style="{StaticResource SplatCardStyle}" Padding="16">
+        <Border Grid.Row="2" Style="{StaticResource AmberTheoryCardStyle}" Padding="16">
             <Grid RowSpacing="10">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -200,7 +200,7 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Spacing="2">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <FontIcon Glyph="&#xE8A1;" FontSize="15" Foreground="{ThemeResource SplatAccentBrush}" />
+                            <FontIcon Glyph="&#xE8A1;" FontSize="15" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                             <TextBlock Text="PLATTEN INDUSTRIES LLC — Community License, Warranty Notice, Operating Guidance &amp; Privacy Policy" FontSize="14" FontWeight="Bold" />
                         </StackPanel>
                         <TextBlock Text="{x:Bind ViewModel.LegalShortNotice, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
@@ -215,11 +215,11 @@
                 </Grid>
 
                 <StackPanel Grid.Row="1" Spacing="2">
-                    <TextBlock Text="{x:Bind ViewModel.SelectedLegalTitle, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SplatAccentBrush}" />
+                    <TextBlock Text="{x:Bind ViewModel.SelectedLegalTitle, Mode=OneWay}" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                     <TextBlock Text="{x:Bind ViewModel.SelectedLegalSummary, Mode=OneWay}" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
 
-                <Border Grid.Row="2" Background="{ThemeResource SplatSurfaceMutedBrush}" BorderBrush="{ThemeResource SplatBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                <Border Grid.Row="2" Background="{ThemeResource AmberTheorySurfaceMutedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <TextBlock Text="{x:Bind ViewModel.SelectedLegalText, Mode=OneWay}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                     </ScrollViewer>

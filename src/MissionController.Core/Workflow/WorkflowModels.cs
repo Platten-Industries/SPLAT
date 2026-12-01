@@ -153,7 +153,7 @@ public record WorkflowGraph(
 
         if (visitedCount != Nodes.Count)
         {
-            throw new InvalidOperationException("Workflow graph contains a cycle. SPLAT workflows must be directed acyclic graphs (DAGs).");
+            throw new InvalidOperationException("Workflow graph contains a cycle. AmberTheory workflows must be directed acyclic graphs (DAGs).");
         }
     }
 

@@ -18,7 +18,7 @@ public class CredentialRemovalTests : IDisposable
 
     public CredentialRemovalTests()
     {
-        _vaultDirectory = Path.Combine(Path.GetTempPath(), "splat-vault-tests", Guid.NewGuid().ToString("N"));
+        _vaultDirectory = Path.Combine(Path.GetTempPath(), "ambertheory-vault-tests", Guid.NewGuid().ToString("N"));
         _vault = new DpapiCredentialVault(_vaultDirectory);
     }
 

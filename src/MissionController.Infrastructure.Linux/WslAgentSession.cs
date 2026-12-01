@@ -39,10 +39,10 @@ public sealed class WslAgentSession : IDisposable
     public const int ProofBytes = 32;
 
     // Distinct labels, so no proof can be passed off as another kind.
-    private static readonly byte[] DaemonLabel = Encoding.ASCII.GetBytes("splat-agent/3 daemon");
-    private static readonly byte[] DaemonFramesLabel = Encoding.ASCII.GetBytes("splat-agent/3 daemon+frames");
-    private static readonly byte[] RequestLabel = Encoding.ASCII.GetBytes("splat-agent/3 request");
-    private static readonly byte[] FrameLabel = Encoding.ASCII.GetBytes("splat-agent/3 frame");
+    private static readonly byte[] DaemonLabel = Encoding.ASCII.GetBytes("ambertheory-agent/3 daemon");
+    private static readonly byte[] DaemonFramesLabel = Encoding.ASCII.GetBytes("ambertheory-agent/3 daemon+frames");
+    private static readonly byte[] RequestLabel = Encoding.ASCII.GetBytes("ambertheory-agent/3 request");
+    private static readonly byte[] FrameLabel = Encoding.ASCII.GetBytes("ambertheory-agent/3 frame");
 
     /// <summary>
     /// The most of one frame this side will hold while waiting for its newline: the daemon's own cap on a
@@ -148,7 +148,7 @@ public sealed class WslAgentSession : IDisposable
                 throw new WslAgentHandshakeException(
                     "What answered on the daemon's port did not prove it holds this host's token, so nothing was sent "
                     + "to it. Either the token this host read is not the daemon's, or what is listening is not the "
-                    + "SPLAT daemon.");
+                    + "AmberTheory daemon.");
             }
 
             // The label binds the daemon's answer, but nothing binds the HELLO's request for proven frames:

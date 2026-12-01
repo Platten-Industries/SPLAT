@@ -1,11 +1,11 @@
 name: Proposal
-description: Something SPLAT should do that it does not.
+description: Something AmberTheory should do that it does not.
 labels: [proposal]
 body:
   - type: markdown
     attributes:
       value: |
-        Check [`docs/ROADMAP.md`](https://github.com/Spplatten/SPLAT/blob/main/docs/ROADMAP.md)
+        Check [`docs/ROADMAP.md`](https://github.com/Platten-Industries/AmberTheory/blob/main/docs/ROADMAP.md)
         first — it lists what is planned, what is open and what was decided against, with reasons.
         A proposal that engages with a row already there is far more likely to go somewhere than one
         that starts fresh.

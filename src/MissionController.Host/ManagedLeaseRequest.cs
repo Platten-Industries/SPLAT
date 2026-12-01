@@ -6,8 +6,8 @@ namespace MissionController.Host;
 /// <summary>A desktop mission crosses the service boundary without obtaining the guest's token.</summary>
 public sealed record ManagedLeaseRequest(LeaseSpec Lease, string Command, IReadOnlyList<string> Arguments)
 {
-    public const string ExecuteMethod = "splat/execute_lease";
-    public const string CheckMethod = "splat/check_substrate";
+    public const string ExecuteMethod = "ambertheory/execute_lease";
+    public const string CheckMethod = "ambertheory/check_substrate";
 
     public void Validate(McpEgressPolicy egress)
     {

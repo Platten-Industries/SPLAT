@@ -9,7 +9,7 @@ using System.Text.Json.Nodes;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -17,8 +17,8 @@ public sealed class PublishedA2aFactAttribute : FactAttribute
 {
     public PublishedA2aFactAttribute()
     {
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SPLAT_A2A_PROOF_EXE")))
-            Skip = "Set SPLAT_A2A_PROOF_EXE to an explicitly selected published host; this proof uses the installed enforcing WSL daemon.";
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_PROOF_EXE")))
+            Skip = "Set AMBERTHEORY_A2A_PROOF_EXE to an explicitly selected published host; this proof uses the installed enforcing WSL daemon.";
     }
 }
 
@@ -28,7 +28,7 @@ public sealed partial class A2aPublishedProofTests
     public async Task PublishedAgentsCannotWidenOrBorrowTemplateLeases()
     {
         var root = RepositoryRoot();
-        var exe = Path.GetFullPath(Environment.GetEnvironmentVariable("SPLAT_A2A_PROOF_EXE")!);
+        var exe = Path.GetFullPath(Environment.GetEnvironmentVariable("AMBERTHEORY_A2A_PROOF_EXE")!);
         var directory = Path.Combine(root, "dist", "a2a-proof-results", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         string configPath = Path.Combine(directory, "a2a.json"), certPath = Path.Combine(directory, "server.pfx");
@@ -41,8 +41,8 @@ public sealed partial class A2aPublishedProofTests
         }
         var environment = new Dictionary<string, string>
         {
-            ["SPLAT_DB_PATH"] = Path.Combine(directory, "registry.db"),
-            ["SPLAT_DATA_DIR"] = Path.Combine(directory, "state")
+            ["AMBERTHEORY_DB_PATH"] = Path.Combine(directory, "registry.db"),
+            ["AMBERTHEORY_DATA_DIR"] = Path.Combine(directory, "state")
         };
         Child? server = null;
         bool passed = false;
@@ -51,13 +51,13 @@ public sealed partial class A2aPublishedProofTests
         await using var awake = Child.Start("wsl.exe", null, "-e", "/bin/cat");
         try
         {
-            Check("no_inherited_daemon_token_override", string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SPLAT_AGENT_TOKEN")));
+            Check("no_inherited_daemon_token_override", string.IsNullOrEmpty(Environment.GetEnvironmentVariable("AMBERTHEORY_AGENT_TOKEN")));
             using var build = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(exe)!, "MCP-BUILD-MANIFEST.json")));
             var manifest = build.RootElement;
             string executableHash = FileHash(exe);
             Check("published_host_matches_manifest", executableHash == manifest.GetProperty("sha256").GetString());
             string daemonHash = manifest.GetProperty("daemonSha256").GetString()!;
-            Check("packaged_daemon_matches_manifest", FileHash(Path.Combine(Path.GetDirectoryName(exe)!, "splat-agent")) == daemonHash);
+            Check("packaged_daemon_matches_manifest", FileHash(Path.Combine(Path.GetDirectoryName(exe)!, "ambertheory-agent")) == daemonHash);
             var compiled = manifest.GetProperty("sourceInputs").EnumerateArray().Where(item =>
                 new[] { ".cs", ".csproj", ".py", ".rs", ".c", ".h", ".toml", ".lock", ".props", ".targets" }
                     .Contains(Path.GetExtension(item.GetProperty("path").GetString()))).Select(item => item.Clone()).ToArray();
@@ -75,7 +75,7 @@ public sealed partial class A2aPublishedProofTests
             observations["compiledSourceInputs"] = compiled;
             observations["probeSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aPublishedProofTests.cs"));
             observations["httpsFixtureSha256"] = FileHash(Path.Combine(root, "tests", "MissionController.Tests", "A2aBridgeTests.cs"));
-            string initialPid = (await Guest("systemctl", "show", "splat-agent", "--property=MainPID", "--value")).Trim();
+            string initialPid = (await Guest("systemctl", "show", "ambertheory-agent", "--property=MainPID", "--value")).Trim();
             Check("resident_daemon_running", int.TryParse(initialPid, out int pid) && pid > 0);
             Check("resident_binary_matches_package", (await Guest("sha256sum", $"/proc/{pid}/exe")).StartsWith(daemonHash, StringComparison.Ordinal));
             var health = new WslSubstrateHealthChecker(timeout: TimeSpan.FromSeconds(10));
@@ -163,7 +163,7 @@ public sealed partial class A2aPublishedProofTests
             await Ready(client, server);
             var resumed = await Rpc(client, "SendMessage", message);
             Check("restart_does_not_replay", resumed.GetProperty("result").GetProperty("task").GetProperty("id").GetString() == taskId);
-            var context = new SqliteStorageContext(environment["SPLAT_DB_PATH"]);
+            var context = new SqliteStorageContext(environment["AMBERTHEORY_DB_PATH"]);
             var ledger = new SqliteChainedAuditLedger(context);
             var rows = await ledger.GetAuditLogsAsync(null, 1000);
             Check("exactly_one_lease_authorization", rows.Count(r => r.Action == "AGENT_TOOL_AUTHORIZED") == 1);
@@ -207,7 +207,7 @@ public sealed partial class A2aPublishedProofTests
             observations["healthAfter"] = after;
             Check("resident_enforcing_after", after.Authenticated && after.Enforcing && after.BpfLsmActive && after.FramesProven);
             Check("resident_idle_after", after.ActiveLeaseCount == 0);
-            Check("resident_not_restarted", (await Guest("systemctl", "show", "splat-agent", "--property=MainPID", "--value")).Trim() == initialPid);
+            Check("resident_not_restarted", (await Guest("systemctl", "show", "ambertheory-agent", "--property=MainPID", "--value")).Trim() == initialPid);
             Check("resident_binary_unchanged", (await Guest("sha256sum", $"/proc/{pid}/exe")).StartsWith(daemonHash, StringComparison.Ordinal));
             Check("compiled_sources_match_after", SourcesMatch());
             Check("published_host_unchanged", FileHash(exe) == executableHash);
@@ -228,8 +228,8 @@ public sealed partial class A2aPublishedProofTests
                 checks, observations
             }, new JsonSerializerOptions(A2aConfiguration.Json) { WriteIndented = true });
             await File.WriteAllTextAsync(Path.Combine(directory, "a2a-bridge-probe.json"), evidence + Environment.NewLine);
-            if (passed && Environment.GetEnvironmentVariable("SPLAT_RECORD_A2A_EVIDENCE") == "1")
-                await File.WriteAllTextAsync(Path.Combine(root, "native", "splat-agent", "evidence", "a2a-bridge-probe.json"), evidence + Environment.NewLine);
+            if (passed && Environment.GetEnvironmentVariable("AMBERTHEORY_RECORD_A2A_EVIDENCE") == "1")
+                await File.WriteAllTextAsync(Path.Combine(root, "native", "ambertheory-agent", "evidence", "a2a-bridge-probe.json"), evidence + Environment.NewLine);
         }
     }
 
@@ -306,7 +306,7 @@ public sealed partial class A2aPublishedProofTests
             foreach (string arg in args) start.ArgumentList.Add(arg);
             if (environment is not null)
             {
-                foreach (string key in new[] { "SPLAT_AGENT_TOKEN", "SPLAT_LEDGER_KEY_FILE", "SPLAT_RUN_RECORD_KEY_FILE", "SPLAT_A2A_CERT_PASSWORD" }) start.Environment.Remove(key);
+                foreach (string key in new[] { "AMBERTHEORY_AGENT_TOKEN", "AMBERTHEORY_LEDGER_KEY_FILE", "AMBERTHEORY_RUN_RECORD_KEY_FILE", "AMBERTHEORY_A2A_CERT_PASSWORD" }) start.Environment.Remove(key);
                 foreach (var pair in environment) start.Environment[pair.Key] = pair.Value;
             }
             return new Child(Process.Start(start) ?? throw new InvalidOperationException("Process did not start."));

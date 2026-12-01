@@ -4,9 +4,9 @@ public enum LiveAnthropicScope { Synthetic, HostTelemetry, Corpus }
 
 public sealed class LiveAnthropicFactAttribute : FactAttribute
 {
-    internal const string RequestsConsent = "SPLAT_ALLOW_ANTHROPIC_TEST_REQUESTS";
-    internal const string TelemetryConsent = "SPLAT_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC";
-    internal const string CorpusConsent = "SPLAT_RECORD_CORPUS";
+    internal const string RequestsConsent = "AMBERTHEORY_ALLOW_ANTHROPIC_TEST_REQUESTS";
+    internal const string TelemetryConsent = "AMBERTHEORY_ALLOW_HOST_TELEMETRY_TO_ANTHROPIC";
+    internal const string CorpusConsent = "AMBERTHEORY_RECORD_CORPUS";
 
     public LiveAnthropicScope Scope { get; }
 

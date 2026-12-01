@@ -1,4 +1,4 @@
-SPLAT
+AmberTheory (formerly SPLAT)
 Copyright 2026 Platten Industries LLC
 
 Licensed under either of
@@ -13,7 +13,8 @@ Exceptions
   * The eBPF programs, the files whose names end in .bpf.c, are also
     available under the GNU General Public License, version 2 or any later
     version (LICENSE-GPL-2.0). The kernel loads an LSM program only when it
-    declares a GPL-compatible license, and each of these declares "GPL".
+    declares a GPL-compatible license. The daemon's program declares
+    "Dual MIT/GPL"; the frozen canary and the lab experiment declare "GPL".
   * Each vmlinux.h beside an eBPF program is generated from the Linux
     kernel's BTF type information and is under the kernel's license,
     GPL-2.0-only (LICENSE-GPL-2.0).
@@ -37,7 +38,7 @@ libbpf (LGPL-2.1 OR BSD-2-Clause) and, in its portable build, links libelf
 from elfutils (GPL-2.0-or-later OR LGPL-3.0-or-later), zlib (Zlib) and zstd
 (BSD-3-Clause OR GPL-2.0-only) statically.
 
-"SPLAT" and "Platten Industries", and their logos, are marks of Platten
+"AmberTheory" and "Platten Industries", and their logos, are marks of Platten
 Industries LLC. Neither license grants permission to use them beyond
 describing the origin of the work and reproducing this NOTICE (Apache-2.0,
 section 6).

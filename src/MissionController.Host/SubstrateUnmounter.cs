@@ -11,7 +11,7 @@ namespace MissionController.Host;
 /// Plays a mount manifest backwards, and says what it could not restore.
 ///
 /// A mount is honest only if it can be undone. Until this existed `provision` had no inverse: a
-/// person who ran it to see what SPLAT does was left with a root daemon, a systemd unit, a token, a
+/// person who ran it to see what AmberTheory does was left with a root daemon, a systemd unit, a token, a
 /// lease ceiling and two appended config stanzas, and no way to take them out but by hand, from a
 /// list nobody had written down. The manifest is that list, written by the mount itself, so what
 /// comes out is what went in rather than what this version of the code remembers to look for.
@@ -32,11 +32,11 @@ public static class SubstrateUnmounter
         ArgumentNullException.ThrowIfNull(output);
         wsl ??= SubstrateDoctor.RunWslAsync;
 
-        string manifestPath = unmount.ManifestPath ?? MissionController.Core.SplatDataRoot.Layout.MountManifest;
+        string manifestPath = unmount.ManifestPath ?? MissionController.Core.AmberTheoryDataRoot.Layout.MountManifest;
 
         output.WriteLine(unmount.Apply
-            ? "SPLAT unmount - taking out what the mount put in"
-            : "SPLAT unmount - what would be taken out (nothing is changed; add --apply)");
+            ? "AmberTheory unmount - taking out what the mount put in"
+            : "AmberTheory unmount - what would be taken out (nothing is changed; add --apply)");
         output.WriteLine();
 
         if (!File.Exists(manifestPath))
@@ -45,7 +45,7 @@ public static class SubstrateUnmounter
             output.WriteLine(
                 "Nothing is removed without one. A mount records every change it made, and unmounting " +
                 "without that record would mean deleting whatever a daemon, a unit or a config stanza " +
-                "happens to look like - including one this machine had before SPLAT arrived.");
+                "happens to look like - including one this machine had before AmberTheory arrived.");
             return 1;
         }
 
@@ -127,7 +127,7 @@ public static class SubstrateUnmounter
     {
         if (!apply)
         {
-            return ("todo", "would stop and disable splat-agent, remove the unit and reload systemd", null);
+            return ("todo", "would stop and disable ambertheory-agent, remove the unit and reload systemd", null);
         }
 
         string name = Path.GetFileName(change.Path);
@@ -247,7 +247,7 @@ public static class SubstrateUnmounter
         else
         {
             var (writeExit, writeOut) = await wsl(
-                Root($"printf '%s' \"$SPLAT_FILE\" > {Quote(change.Path)}", ("SPLAT_FILE", updated)), ct);
+                Root($"printf '%s' \"$AMBERTHEORY_FILE\" > {Quote(change.Path)}", ("AMBERTHEORY_FILE", updated)), ct);
             if (writeExit != 0)
             {
                 return ("FAIL", Short(writeOut), $"{change.Path}: could not be rewritten ({Short(writeOut)})");

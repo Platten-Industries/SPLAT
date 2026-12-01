@@ -89,7 +89,7 @@ class DrainDecisionTests(unittest.TestCase):
     def held(self, populated=True):
         held = witness.HeldProcess.__new__(witness.HeldProcess)
         held.expected = {"cgroup": 123}
-        held.path = "/sys/fs/cgroup/splat_leases/mission_test"
+        held.path = "/sys/fs/cgroup/ambertheory_leases/mission_test"
         held.cgroup_fd = 71
         held.exited = lambda: True
         def read_populated():

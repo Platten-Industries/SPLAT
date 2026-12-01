@@ -7,7 +7,7 @@ using MissionController.Core;
 using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -29,7 +29,7 @@ public class WorkspaceConfinementTests : IDisposable
 
     public WorkspaceConfinementTests()
     {
-        _sandbox = Path.Combine(Path.GetTempPath(), $"splat_ws_{Guid.NewGuid():N}");
+        _sandbox = Path.Combine(Path.GetTempPath(), $"ambertheory_ws_{Guid.NewGuid():N}");
         _workspace = Path.Combine(_sandbox, "workspace");
         _outside = Path.Combine(_sandbox, "outside");
         Directory.CreateDirectory(_workspace);
@@ -312,7 +312,7 @@ public class WorkspaceConfinementTests : IDisposable
 
         var read = await CallAsync(handler, "fs_read", new { path = Path.Combine(link, "secret.txt") });
         string readText = read.Result!.Value.ToString()!;
-        Assert.Contains("SPLAT POLICY", readText);
+        Assert.Contains("AMBERTHEORY POLICY", readText);
         Assert.DoesNotContain("OUT-OF-BOUNDS", readText);
 
         await CallAsync(handler, "fs_write", new { path = Path.Combine(link, "planted.txt"), content = "x" });

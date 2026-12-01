@@ -34,7 +34,7 @@ def fetch(path, payload=None):
     # verification still use the publisher's name. Redirects never open another destination.
     connection = PinnedConnection(urllib.parse.urlsplit(BASE).hostname, timeout=45)
     body = None if payload is None else json.dumps(payload).encode('utf-8')
-    headers = dict(Accept='application/json', **{'User-Agent': 'SPLAT-source-probe/1.0'})
+    headers = dict(Accept='application/json', **{'User-Agent': 'AmberTheory-source-probe/1.0'})
     if body is not None:
         headers['Content-Type'] = 'application/json'
     try:
