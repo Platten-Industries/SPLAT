@@ -38,13 +38,26 @@ public sealed class TheOldNameIsGoneTests
 
     // Single lines that are records inside a current file, as "path regex :: line regex". The handoff line says what
     // the live Field Guide says, and it keeps saying it until the guide is republished and the line rewritten.
-    // NOTICE's account of earlier versions names their components as those versions called them.
+    // NOTICE's account of earlier versions names their components as those versions called them. The table of
+    // documents moved to the untracked private/docs names each file as it sits there, where the rename never reaches.
     private static readonly string[] RecordLines =
     [
         // record-lines:begin
         @"^docs/AmberTheory-Field-Guide\.published$ :: ^handoff\s",
         @"^NOTICE$ :: ^its own license \(splat-canary GPL-2\.0-only, splat-langgraph MIT\)",
+        @"^docs/README\.md$ :: ^\| `\.\.\.SPLAT-Enterprise-Executive-Brief\.md` \|",
         // record-lines:end
+    ];
+
+    // The old-name path parts records may carry, and the only ones: a folder named for what ran, and the frozen
+    // canary. Listed, not derived: a record merged in at a path the rename should have moved (a branch cut before
+    // it) would otherwise make that part, say splat-agent, allowed in every current file.
+    private static readonly string[] KeptNames =
+    [
+        // kept-names:begin
+        @"2026-11-05-splat-guest",
+        @"splat-canary",
+        // kept-names:end
     ];
 
     // How a current file may still name the project's past, and the only way.
@@ -68,15 +81,23 @@ public sealed class TheOldNameIsGoneTests
             Assert.True(tracked.Any(record.IsMatch), $"Record pattern {record} matches no tracked file; remove it.");
         }
 
-        // The names the records carry, which current files cite when they link to them.
-        var kept = new HashSet<string>(StringComparer.Ordinal);
+        // The names the records carry, which current files cite when they link to them: exactly KeptNames.
+        var carried = new HashSet<string>(StringComparer.Ordinal);
         foreach (string path in tracked.Where(p => records.Any(r => r.IsMatch(p))))
         {
             foreach (string part in path.Split('/').Where(part => OldName.IsMatch(part)))
             {
-                kept.Add(part);
+                carried.Add(part);
             }
         }
+
+        var kept = new HashSet<string>(KeptNames, StringComparer.Ordinal);
+        string[] unlisted = carried.Except(kept).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(unlisted.Length == 0, $"Records sit under old-name path parts that KeptNames does not list: "
+            + $"{string.Join(", ", unlisted)}. Move them to the new name (git mv), or - only if the folder is named for "
+            + "what ran - add the part to KeptNames.");
+        string[] stale = kept.Except(carried).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(stale.Length == 0, $"KeptNames lists {string.Join(", ", stale)}, which no record carries; remove it.");
 
         var offenders = new List<string>();
         foreach (string path in tracked.Where(p => p != ThisFile && !records.Any(r => r.IsMatch(p))))

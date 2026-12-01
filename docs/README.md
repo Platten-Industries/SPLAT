@@ -96,7 +96,7 @@ one, it now says what the claim was and that the file moved.
 | `END-GOAL.md` | The destination: AmberTheory as a kit you mount and unmount. A design, never a claim. |
 | `DAEMON-PRODUCT-PLAN.md` | The 2026-10-10 daemon priorities and acceptance gates, including a licensed Linux service. |
 | `BRIEF-technical-one-pager.md` | The prospect-facing one-pager. |
-| `...AmberTheory-Enterprise-Executive-Brief.md` | Long-form positioning for a direct enterprise buyer. |
+| `...SPLAT-Enterprise-Executive-Brief.md` | Long-form positioning for a direct enterprise buyer. |
 | `...ARCHITECTURAL-BREAKTHROUGHS.md` | The lineage brief: what AmberTheory builds on and what it adds. |
 | `...EXECUTIVE_STATUS_TEMPLATE.md`, `...RFC_TEMPLATE.md` | The two governance templates. |
 | `HANDOFF-caller-identity.md`, `HANDOFF-community-exposure.md`, `HANDOFF-community-feedback-survey.md`, `...HANDOFF-first-remediation.md` | Handoffs between agents. The caller-identity threat model the 2.4 handoff assumed stays in [THREAT-MODEL.md](THREAT-MODEL.md). |
