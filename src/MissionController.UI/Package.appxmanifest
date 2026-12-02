@@ -7,16 +7,16 @@
   IgnorableNamespaces="uap rescap desktop6">
 
   <Identity
-    Name="PlattenIndustries.SPLAT"
+    Name="PlattenIndustries.AmberTheory"
     Publisher="CN=Enterprise IT Systems, O=Enterprise, C=US"
     Version="1.0.0.0"
     ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>SPLAT — Autonomous AI Agent Fleet &amp; System Appliance</DisplayName>
+    <DisplayName>AmberTheory — Autonomous AI Agent Fleet &amp; System Appliance</DisplayName>
     <PublisherDisplayName>Platten Industries</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
-    <Description>SPLAT: Enterprise-hardened Autonomous AI Agent Fleet &amp; System Protection Appliance.</Description>
+    <Description>AmberTheory: Enterprise-hardened Autonomous AI Agent Fleet &amp; System Protection Appliance.</Description>
     <!-- Disable MSIX File System Virtualization so runtime logs and DBs write directly -->
     <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
   </Properties>
@@ -31,12 +31,12 @@
   </Resources>
 
   <Applications>
-    <Application Id="SPLATApp"
+    <Application Id="AmberTheoryApp"
       Executable="MissionController.UI.exe"
       EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
-        DisplayName="SPLAT"
-        Description="SPLAT — Autonomous AI Agent Fleet"
+        DisplayName="AmberTheory"
+        Description="AmberTheory — Autonomous AI Agent Fleet"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">

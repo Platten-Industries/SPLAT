@@ -1,4 +1,4 @@
-# Contributing to SPLAT
+# Contributing to AmberTheory
 
 Thanks for looking. Read this before you write code — not for etiquette, but because two of the
 rules below will fail your build if you do not know them, and one of them is a legal prerequisite
@@ -21,23 +21,16 @@ to be established before either is touched.
 
 ## Before you can contribute code
 
-SPLAT is published under the [AGPL-3.0](LICENSE) and also offered under a separate commercial
-licence ([COMMERCIAL.md](COMMERCIAL.md)). That dual offer only works if the project holds the
-necessary rights in every line it ships, so:
+AmberTheory is licensed under the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE),
+at your option. Unless you explicitly state otherwise, any contribution intentionally submitted for
+inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above,
+without any additional terms or conditions. There is no separate contributor agreement.
 
-- **Code and documentation contributions require a signed Contributor Licence Agreement**
-  ([CLA.md](CLA.md)). It is short. It does not take your copyright away; it grants Platten
-  Industries the right to license your contribution under other terms alongside the AGPL. Without
-  it, your patch cannot be merged, however good it is.
 - **Every commit needs a `Signed-off-by` line**, certifying the Developer Certificate of Origin —
   that you wrote it, or have the right to submit it. `git commit -s` adds the line.
 
-Email **plattenindustries@gmail.com** to sign the CLA before opening a pull request for code. For
-typo fixes, a `Signed-off-by` line alone is enough.
-
-> The CLA is a draft pending review by counsel. If you would rather not sign one, bug reports,
-> reproductions, measurements and security findings are all welcome without any agreement at all,
-> and are frequently worth more than a patch.
+Bug reports, reproductions, measurements and security findings are all welcome too, and are
+frequently worth more than a patch.
 
 ## Security findings do not go through a pull request
 
@@ -91,7 +84,7 @@ before believing it.
   what it exercised, bound to the hash of the source it exercised, so the proof cannot outlive the
   program it proved.
 - Do not weaken, trim or soften a row in
-  [`native/splat-agent/SUPPORTED_POLICY.md`](native/splat-agent/SUPPORTED_POLICY.md) without a
+  [`native/ambertheory-agent/SUPPORTED_POLICY.md`](native/ambertheory-agent/SUPPORTED_POLICY.md) without a
   measurement that earns the change. It is attached to commercial agreements as an exhibit.
 - Expect the response to be slow and specific. One person reviews these.
 
@@ -99,7 +92,7 @@ before believing it.
 
 - Attacking the export bundle and its two verifiers. It needs no install, no WSL and no
   administrator, and format-and-crypto is where the interesting failures are.
-- Independent verification of anything in `native/splat-agent/evidence/` on hardware that is not
+- Independent verification of anything in `native/ambertheory-agent/evidence/` on hardware that is not
   this project's.
 - Templates whose output overstates what they did.
 - Measurements that contradict a document. Those are the most valuable contribution this project can

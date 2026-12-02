@@ -2,16 +2,16 @@
 
 Implementation: `AgentManifestImporter`, `AgentManifestApproval`, `McpServerHandler.Agent`, and
 `EXECUTE_BOUND` in the daemon. Regression coverage: `AgentManifestBindingTests` and
-`WslLeasedExecutorWireTests`. Live evidence is written by `native/splat-agent/probe-agent-manifest.py`;
+`WslLeasedExecutorWireTests`. Live evidence is written by `native/ambertheory-agent/probe-agent-manifest.py`;
 an implementation or test build alone does not establish a deployed enforcement result.
 
-After reviewing an agent manifest, import it with `splat-mcp import-agent <file>`. This saves its
+After reviewing an agent manifest, import it with `ambertheory-mcp import-agent <file>`. This saves its
 templates, Project Studio stages and approval record in one insert-only transaction. The result
 names the agent and the SHA-256 of its compiled contract, including executable, arguments, limits,
 network authority and any execution policy. The desktop's **Save agent** uses the same importer.
 
-Start the external agent's MCP endpoint with `splat-mcp --agent <id> --agent-version <sha256>`.
-Use the same SPLAT data directory/database used for import. The host checks saved templates against
+Start the external agent's MCP endpoint with `ambertheory-mcp --agent <id> --agent-version <sha256>`.
+Use the same AmberTheory data directory/database used for import. The host checks saved templates against
 the approved version and holds a private snapshot for its lifetime. Catalog or registry changes
 require a newly reviewed import under a new agent ID; they cannot silently widen an active session.
 
@@ -38,17 +38,17 @@ Its own authentication, task ownership and replay journal are separate from MCP 
 ## Editions
 
 The binding and enforcement code is shared by Community and Corporate. This work adds no package
-dependencies or weaker edition-specific enforcement paths. Community distribution remains AGPL-3.0;
+dependencies or weaker edition-specific enforcement paths. Community distribution is MIT OR Apache-2.0;
 Corporate distribution uses the separate commercial agreement described in `COMMERCIAL.md`.
-An AGPL-labelled Community artifact is not a Corporate package. Commercial packaging must carry its
-actual commercial grant and the required third-party notices; this feature does not supply or replace
+A Community artifact is not a Corporate package. Corporate packaging must carry the
+Corporate edition's own terms and the required third-party notices; this feature does not supply or replace
 that agreement. The live probe records the exact artifact tested and does not certify licensing.
 
 ## Live proof
 
 Build the self-contained Community artifact into a separate output directory with
-`packaging/publish-splat-mcp.ps1`. The manifest probe takes that directory's `splat-mcp.exe` and
-`splat-agent`, the example `guest-identity.contract.json`, and a local client-artifact directory.
+`packaging/publish-ambertheory-mcp.ps1`. The manifest probe takes that directory's `ambertheory-mcp.exe` and
+`ambertheory-agent`, the example `guest-identity.contract.json`, and a local client-artifact directory.
 It imports a fresh agent and tests discovery, successful reads, refused generic routes, version
 mismatch, a denied file, a denied syscall, a denied executable grant and an inconsistent network
 contract. Network-contract refusal is admission evidence, not a runtime socket-denial measurement.
@@ -62,8 +62,8 @@ clean-machine installer result or managed cross-account deployment proof.
 
 ## Verification recorded 2026-10-14
 
-The [published-host proof](../native/splat-agent/evidence/agent-manifest-probe.json) recorded 50/50
-checks. The [matching isolation proof](../native/splat-agent/evidence/lease-isolation-agent-bridge.json)
+The [published-host proof](../native/ambertheory-agent/evidence/agent-manifest-probe.json) recorded 50/50
+checks. The [matching isolation proof](../native/ambertheory-agent/evidence/lease-isolation-agent-bridge.json)
 passes 51/51, including sibling signal/workspace/proc denial, distinct UIDs 200000 and 200001,
 identity exhaustion without fallback, and disconnect cleanup. Rechecking the recorded compiled
 inputs and native sources at that checkpoint found no mismatches across 254 recorded entries.
@@ -80,7 +80,7 @@ certified by this proof.
 A separate resident-service check (kept locally, not in git, at
 `dist/agent-bridge-proof-results/resident-audit-2cc43f2d511f4e8d84e6ad45083e2e5c/resident-audit.json`)
 at 15:56:25 UTC passes 15/15 checks without restarting the service or changing pins or policy.
-The running `/opt/splat/splat-agent` matches the tested daemon, its pin directory is
+The running `/opt/ambertheory/ambertheory-agent` matches the tested daemon, its pin directory is
 `6fc637d8e30f375e7b64a51a2438202515cf12cf008fff78b2f8b719a9a8b4f1`, and authenticated health reports
 enforcement before and after the call, with zero active leases afterward. The approved tool ran
 successfully with an installed execution policy, private UID and removed workspace. The earlier

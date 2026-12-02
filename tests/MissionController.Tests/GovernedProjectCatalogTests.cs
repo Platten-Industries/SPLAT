@@ -124,7 +124,7 @@ public class GovernedProjectCatalogTests
 
     /// <summary>
     /// The fetch destination must never become operator-controllable: a bindable host would turn a
-    /// read-only discovery sensor into a governed SSRF primitive reachable from splat-mcp.
+    /// read-only discovery sensor into a governed SSRF primitive reachable from ambertheory-mcp.
     /// </summary>
     [Fact]
     public void IngestionTemplate_HardCodesItsHostRatherThanBindingIt()

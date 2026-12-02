@@ -22,7 +22,7 @@ public enum SubstrateChange
 
 /// <summary>
 /// The substrate's lifecycle as the desktop app drives it: the same doctor, mount and unmount that
-/// splat-mcp runs from its command line, each report captured whole so the console can show it.
+/// ambertheory-mcp runs from its command line, each report captured whole so the console can show it.
 ///
 /// A deterministic plan-then-apply machine. A plan is the consent: <see cref="ApplyAsync"/> makes only the
 /// change the last plan showed, and every run replaces the plan, so a button can never apply a plan
@@ -64,8 +64,8 @@ public sealed class SubstrateLifecycle
         _wsl = bundledGuest is not null ? bundledGuest.RunAsync : wsl ?? SubstrateDoctor.RunWslAsync;
         _health = bundledGuest?.Health ?? health ?? new WslSubstrateHealthChecker();
         _daemonBinary = daemonBinary;
-        // The console's own chain, which is not splat-mcp's: the two hosts keep separate ledgers unless
-        // SPLAT_DB_PATH points both at one, and a doctor that inspected the other file would vouch for
+        // The console's own chain, which is not ambertheory-mcp's: the two hosts keep separate ledgers unless
+        // AMBERTHEORY_DB_PATH points both at one, and a doctor that inspected the other file would vouch for
         // a ledger this host never writes.
         _ledgerPath = ledgerPath ?? SqliteStorageContext.GetDefaultDatabasePath();
         _manifestPath = bundledGuest?.ManifestPath ?? manifestPath;
@@ -80,12 +80,12 @@ public sealed class SubstrateLifecycle
 
     /// <summary>
     /// The daemon an installed console ships beside it. The community installer lays out
-    /// <c>&lt;install&gt;\App</c> and <c>&lt;install&gt;\Linux\splat-agent</c>; a build with neither, such
+    /// <c>&lt;install&gt;\App</c> and <c>&lt;install&gt;\Linux\ambertheory-agent</c>; a build with neither, such
     /// as a developer's, gets null and mounting builds the daemon from the repository with cargo.
     /// </summary>
     public static string? DaemonBesideApp(string appDirectory)
     {
-        string candidate = Path.GetFullPath(Path.Combine(appDirectory, "..", "Linux", "splat-agent"));
+        string candidate = Path.GetFullPath(Path.Combine(appDirectory, "..", "Linux", "ambertheory-agent"));
         return File.Exists(candidate) ? candidate : null;
     }
 

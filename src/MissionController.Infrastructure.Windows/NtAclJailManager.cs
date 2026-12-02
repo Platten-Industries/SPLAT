@@ -16,7 +16,7 @@ public sealed class NtAclJailManager : IJailManager
 
     public NtAclJailManager(string? baseJailsDirectory = null)
     {
-        _baseJailsDirectory = baseJailsDirectory ?? SplatDataRoot.Layout.Jails;
+        _baseJailsDirectory = baseJailsDirectory ?? AmberTheoryDataRoot.Layout.Jails;
     }
 
     public async Task<string> ProvisionJailAsync(Guid missionId, CancellationToken cancellationToken = default)
@@ -57,7 +57,7 @@ public sealed class NtAclJailManager : IJailManager
                 PropagationFlags.None,
                 AccessControlType.Allow));
 
-            // Network-denied sensors run as SPLAT's AppContainer, whose SID is NOT the operator's
+            // Network-denied sensors run as AmberTheory's AppContainer, whose SID is NOT the operator's
             // and therefore matches none of the ACEs above - and inheritance was just stripped, so
             // nothing else grants it either. Without this ACE CreateProcess fails outright: the jail
             // is the child's working directory, so an unreachable jail is an unlaunchable tool.

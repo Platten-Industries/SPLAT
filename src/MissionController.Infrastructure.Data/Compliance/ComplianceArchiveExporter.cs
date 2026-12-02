@@ -35,7 +35,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
     private const string NotRecorded = "not recorded";
 
     /// <summary>The first line of every signed statement, so a signature over one can never pass as another kind.</summary>
-    public const string StatementHeader = "splat-run-record-v1";
+    public const string StatementHeader = "ambertheory-run-record-v1";
 
     private readonly IRunRecordSigner? _signer;
 
@@ -54,7 +54,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
     {
         if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            outputDirectory = SplatDataRoot.Layout.ComplianceExports;
+            outputDirectory = AmberTheoryDataRoot.Layout.ComplianceExports;
         }
 
         Directory.CreateDirectory(outputDirectory);
@@ -138,7 +138,7 @@ public sealed class ComplianceArchiveExporter : IComplianceArchiveExporter
 
         if (string.IsNullOrWhiteSpace(outputDirectory))
         {
-            outputDirectory = SplatDataRoot.Layout.MissionRunRecords;
+            outputDirectory = AmberTheoryDataRoot.Layout.MissionRunRecords;
         }
 
         Directory.CreateDirectory(outputDirectory);

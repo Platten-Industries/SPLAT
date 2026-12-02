@@ -13,7 +13,7 @@ public sealed class BundledWslGuestTests
     private sealed class Fixture : IDisposable
     {
         public const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-        public string Root { get; } = Path.Combine(Path.GetTempPath(), "splat-lite-test-" + Guid.NewGuid().ToString("N"));
+        public string Root { get; } = Path.Combine(Path.GetTempPath(), "ambertheory-lite-test-" + Guid.NewGuid().ToString("N"));
         public string Linux => Path.Combine(Root, "Linux");
         public BundledWslGuest Guest { get; }
         public SubstrateLifecycle Lifecycle { get; }
@@ -57,8 +57,8 @@ public sealed class BundledWslGuestTests
                 if (FailInitialize) return Task.FromResult((18, "initializer failed"));
                 Identity = Regex.Match(args[^1], "'[0-9a-f]{32}'").Value.Trim('\'');
             }
-            if (args[^1] == "/etc/splat/guest.id") return Task.FromResult((0, Identity));
-            if (args[^1] == "/etc/splat/agent.token")
+            if (args[^1] == "/etc/ambertheory/guest.id") return Task.FromResult((0, Identity));
+            if (args[^1] == "/etc/ambertheory/agent.token")
             {
                 TokenReads++;
                 return Task.FromResult((0, Token));
@@ -108,7 +108,7 @@ public sealed class BundledWslGuestTests
             Path.Combine(f.Linux, "rootfs.tar.xz"), "--version", "2" }, f.Commands[2]);
         Assert.Equal(new[] { "--terminate", f.Guest.Distribution }, f.Commands[^1]);
         Assert.DoesNotContain(f.Commands.SelectMany(c => c), arg => arg is "--shutdown" or "--set-default" or "--unregister");
-        Assert.DoesNotContain(f.Commands, c => c.Contains("splat-agent"));
+        Assert.DoesNotContain(f.Commands, c => c.Contains("ambertheory-agent"));
         Assert.Equal(SubstrateChange.None, f.Lifecycle.Planned);
         int count = f.Commands.Count;
         Assert.False((await f.Lifecycle.ApplyAsync()).Succeeded);
@@ -275,7 +275,7 @@ public sealed class BundledWslGuestTests
         var refusal = await Assert.ThrowsAsync<IOException>(() => f.Guest.Executor.ConnectToDaemonAsync(deadline.Token));
         Assert.Contains("ownership marker", refusal.Message);
         Assert.Single(f.Commands);
-        Assert.Equal("/etc/splat/guest.id", f.Commands[0][^1]);
+        Assert.Equal("/etc/ambertheory/guest.id", f.Commands[0][^1]);
         Assert.Equal(1, f.TokenReads);
         Assert.False(listener.Pending());
         Assert.DoesNotContain(f.Commands, c => c.Contains("/bin/systemctl"));
@@ -296,7 +296,7 @@ public sealed class BundledWslGuestTests
         Assert.False(health.DaemonReachable);
         Assert.Contains("ownership marker", health.Message);
         Assert.Single(f.Commands);
-        Assert.Equal("/etc/splat/guest.id", f.Commands[0][^1]);
+        Assert.Equal("/etc/ambertheory/guest.id", f.Commands[0][^1]);
         Assert.False(listener.Pending());
     }
 }

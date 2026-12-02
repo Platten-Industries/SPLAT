@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using MissionController.Host;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -14,20 +14,20 @@ namespace MissionController.Tests;
 public sealed class ManagedSubstrateCheckTests : IDisposable
 {
     private const string Token = "0123456789abcdef";
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "splat-managed-check-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ambertheory-managed-check-" + Guid.NewGuid().ToString("N"));
 
     private ManagedBridgeConfiguration Configuration(int port)
     {
         string state = Directory.CreateDirectory(Path.Combine(_root, "state")).FullName;
         string workspace = Directory.CreateDirectory(Path.Combine(_root, "workspace")).FullName;
-        return new(1, "SplatTest", "S-1-5-21-1-2-3-1002", "SplatTest", "SplatOwnedGuest", port,
+        return new(1, "AmberTheoryTest", "S-1-5-21-1-2-3-1002", "AmberTheoryTest", "AmberTheoryOwnedGuest", port,
             state, workspace, new[] { "S-1-5-21-1-2-3-1001" });
     }
 
     private static Task<(int ExitCode, string Output)> GuestProbe(IReadOnlyList<string> args, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        Assert.Equal(new[] { "-d", "SplatOwnedGuest", "-e", "sh", "-c", "uname -r; echo ---; cat /proc/cmdline" }, args);
+        Assert.Equal(new[] { "-d", "AmberTheoryOwnedGuest", "-e", "sh", "-c", "uname -r; echo ---; cat /proc/cmdline" }, args);
         return Task.FromResult((0, "test-kernel\n---\nlsm=lockdown,capability,bpf"));
     }
 
@@ -48,7 +48,7 @@ public sealed class ManagedSubstrateCheckTests : IDisposable
 
         Assert.Equal(1, daemon.Starts);
         Assert.Equal(0, report.ExitCode);
-        Assert.Contains("Managed guest: SplatOwnedGuest; service: SplatTest", report.Text);
+        Assert.Contains("Managed guest: AmberTheoryOwnedGuest; service: AmberTheoryTest", report.Text);
         Assert.Contains("accepted: a request from this host authenticated", report.Text);
         Assert.Contains("Verdict: a lease on this host reaches the kernel.", report.Text);
         var exchange = await daemon.Exchange!.WaitAsync(deadline.Token);

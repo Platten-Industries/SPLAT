@@ -42,15 +42,15 @@ public partial class SettingsViewModel : ObservableObject
     private string _selectedLegalKey = "eula";
 
     [ObservableProperty]
-    private string _selectedLegalTitle = SplatLegalTerms.EulaTitle;
+    private string _selectedLegalTitle = AmberTheoryLegalTerms.EulaTitle;
 
     [ObservableProperty]
-    private string _selectedLegalSummary = SplatLegalTerms.AllDocuments[0].Summary;
+    private string _selectedLegalSummary = AmberTheoryLegalTerms.AllDocuments[0].Summary;
 
     [ObservableProperty]
-    private string _selectedLegalText = SplatLegalTerms.EulaText;
+    private string _selectedLegalText = AmberTheoryLegalTerms.EulaText;
 
-    public string LegalShortNotice => SplatLegalTerms.ShortNotice;
+    public string LegalShortNotice => AmberTheoryLegalTerms.ShortNotice;
 
     // Vault key names are surfaced as bindable properties so the Remove buttons pass the SAME
     // identifier the readers use. Hardcoding these strings in XAML would let the delete path drift
@@ -95,12 +95,12 @@ public partial class SettingsViewModel : ObservableObject
         {
             SelectedLegalKey = "all";
             SelectedLegalTitle = "PLATTEN INDUSTRIES LLC — Complete Legal Agreement Bundle";
-            SelectedLegalSummary = "Community AGPL license, warranty notice, operating guidance and privacy policy. No additional EULA acceptance is required.";
-            SelectedLegalText = SplatLegalTerms.FormatAll();
+            SelectedLegalSummary = "License (MIT OR Apache-2.0), warranty notice, operating guidance and privacy policy. No EULA acceptance is required.";
+            SelectedLegalText = AmberTheoryLegalTerms.FormatAll();
             return;
         }
 
-        var doc = SplatLegalTerms.TryGetByKeyOrUri(normalized) ?? SplatLegalTerms.AllDocuments[0];
+        var doc = AmberTheoryLegalTerms.TryGetByKeyOrUri(normalized) ?? AmberTheoryLegalTerms.AllDocuments[0];
         SelectedLegalKey = doc.Key;
         SelectedLegalTitle = doc.Title;
         SelectedLegalSummary = doc.Summary;

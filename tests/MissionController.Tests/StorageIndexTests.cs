@@ -18,7 +18,7 @@ namespace MissionController.Tests;
 /// </summary>
 public sealed class StorageIndexTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "splat-index-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "ambertheory-index-" + Guid.NewGuid().ToString("N"));
 
     public StorageIndexTests() => Directory.CreateDirectory(_dir);
 

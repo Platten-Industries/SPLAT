@@ -34,26 +34,26 @@ public sealed class WslAgentSessionTests
         byte[] request = Encoding.UTF8.GetBytes(Request);
 
         Assert.Equal(
-            "52265f2b72fe6c7801c6ffadbd9745a0a69bb165d31d71f31007e81f1c01ea7d",
+            "57da611290bf494cd6affa36923f2b270e23f16edecd7c1d282e6d372e2401aa",
             WslAgentSession.Hex(WslAgentSession.DaemonProof(key, clientNonce, serverNonce)));
         Assert.Equal(
-            "835749efc2b9219f33027ab8571edebb135df57a55b6a0fbc79e1cc68c42c5aa",
+            "15fae54dafdba98ce1c339ee592fbf5e7f33d9fd6918bf7200d261152fb022b0",
             WslAgentSession.Hex(WslAgentSession.RequestProof(key, clientNonce, serverNonce, 0, request)));
         Assert.Equal(
-            "2bb2251468dd196a6a88d2684c95beacdf2954864d0555e0143a124c30ca755d",
+            "643abae3ebf72ca4a6d64b90eabcc7393e36d9d070bb6c0f5056024d689096f7",
             WslAgentSession.Hex(WslAgentSession.RequestProof(key, clientNonce, serverNonce, 1, request)));
 
         // The other direction, since 2026-09-23: the handshake proof under the frames label, and a frame
         // proven for its first and second place. Asserted by auth.rs against the same values.
         byte[] frame = Encoding.UTF8.GetBytes(ExitFrame);
         Assert.Equal(
-            "c1fb43f8ecb070c29c61eb34189d0917d3c0738dd7f120920c9607fc71661d3d",
+            "ee051d496408055f44fbde8e44d68848e95824b7b23a90a639a05f82464a0645",
             WslAgentSession.Hex(WslAgentSession.DaemonProof(key, clientNonce, serverNonce, provesFrames: true)));
         Assert.Equal(
-            "a8105556e4245abee3c9221c484065cef75ada4422251d572ee802ddae1f08f4",
+            "8193583d08f2580a89ccc3b0ed8dbf8d2a162f650d4fc53a7f14f6d9e842a87d",
             WslAgentSession.Hex(WslAgentSession.FrameProof(key, clientNonce, serverNonce, 0, frame)));
         Assert.Equal(
-            "1787bcf29e2992298a87cfa606ff26f6afe6e496f61b95f42f3ff8e4baf6f3bf",
+            "91a2aa399c8285d46ac1a69e6bc686b08823dabfadd0b08ac50ffe9431c9f49c",
             WslAgentSession.Hex(WslAgentSession.FrameProof(key, clientNonce, serverNonce, 1, frame)));
     }
 
@@ -104,7 +104,7 @@ public sealed class WslAgentSessionTests
     public async Task AnOlderDaemonsRefusal_IsReportedInItsOwnWords()
     {
         var (failure, _) = await HandshakeAgainstAsync(_ =>
-            """{"type":"STDERR","data":"SPLAT refused the request: missing or invalid authToken."}""");
+            """{"type":"STDERR","data":"AmberTheory refused the request: missing or invalid authToken."}""");
 
         var refused = Assert.IsType<WslAgentHandshakeException>(failure);
         Assert.Contains("missing or invalid authToken", refused.Message);

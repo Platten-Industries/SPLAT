@@ -14,15 +14,15 @@
 | **MissionController.Infrastructure.Windows** | [`src/MissionController.Infrastructure.Windows`](../src/MissionController.Infrastructure.Windows) | C# · `net10.0-windows` | Yes | Jail, job object, restricted token, AppContainer launch, DPAPI vault, remediation, Copilot adapter |
 | **MissionController.Infrastructure.Network** | [`src/MissionController.Infrastructure.Network`](../src/MissionController.Infrastructure.Network) | C# · `net10.0` | Yes | Egress firewall, model clients, DLP, identity, SIEM and EDR, trigger listeners |
 | **MissionController.Infrastructure.Data** | [`src/MissionController.Infrastructure.Data`](../src/MissionController.Infrastructure.Data) | C# · `net10.0` | Yes | SQLite storage, chained ledger, Merkle proofs and compliance export, retention, memory, catalogs, registries |
-| **MissionController.Infrastructure.Linux** | [`src/MissionController.Infrastructure.Linux`](../src/MissionController.Infrastructure.Linux) | C# · `net10.0` | Yes, inside `splat-mcp` and the console | The Windows-side bridge to `splat-agent` |
-| **MissionController.Host** | [`src/MissionController.Host`](../src/MissionController.Host) | C# · `net10.0` | Yes, inside `splat-mcp` and the console | What both hosts share: the substrate's doctor, mount and unmount, and the daemon they install |
+| **MissionController.Infrastructure.Linux** | [`src/MissionController.Infrastructure.Linux`](../src/MissionController.Infrastructure.Linux) | C# · `net10.0` | Yes, inside `ambertheory-mcp` and the console | The Windows-side bridge to `ambertheory-agent` |
+| **MissionController.Host** | [`src/MissionController.Host`](../src/MissionController.Host) | C# · `net10.0` | Yes, inside `ambertheory-mcp` and the console | What both hosts share: the substrate's doctor, mount and unmount, and the daemon they install |
 | **MissionController.UI** | [`src/MissionController.UI`](../src/MissionController.UI) | C# · WinUI 3 · `net10.0-windows10.0.19041.0` | As `dist\App`, self-contained | The operator console; composition root one |
-| **splat-mcp** | [`src/splat-mcp`](../src/splat-mcp) | C# · `net10.0-windows` · exe | Yes — the licensee-facing surface | The MCP server; composition root two |
-| **splat-bench** | [`src/splat-bench`](../src/splat-bench) | C# · `net10.0-windows` · exe | No | Measures the governed launch path against a bare one |
+| **ambertheory-mcp** | [`src/ambertheory-mcp`](../src/ambertheory-mcp) | C# · `net10.0-windows` · exe | Yes — the licensee-facing surface | The MCP server; composition root two |
+| **ambertheory-bench** | [`src/ambertheory-bench`](../src/ambertheory-bench) | C# · `net10.0-windows` · exe | No | Measures the governed launch path against a bare one |
 | **MissionController.Tests** | [`tests/MissionController.Tests`](../tests/MissionController.Tests) | C# · xUnit · `net10.0-windows` | No | The suite |
-| **splat-agent** | [`native/splat-agent`](../native/splat-agent) | Rust 2021 and BPF C · Linux | Yes — the licensed daemon | The resident lease daemon and its BPF-LSM program |
+| **ambertheory-agent** | [`native/ambertheory-agent`](../native/ambertheory-agent) | Rust 2021 and BPF C · Linux | Yes — the licensed daemon | The resident lease daemon and its BPF-LSM program |
 | **splat-canary** | [`native/splat-canary`](../native/splat-canary) | Rust 2021 and BPF C · Linux | No — a frozen proof | The standalone `-EPERM` harness |
-| **splat-langgraph** | [`src/splat-langgraph-py`](../src/splat-langgraph-py) | Python ≥ 3.10 | As an adapter | LangChain and LangGraph tools over `splat-mcp` |
+| **ambertheory-langgraph** | [`src/ambertheory-langgraph-py`](../src/ambertheory-langgraph-py) | Python ≥ 3.10 | As an adapter | LangChain and LangGraph tools over `ambertheory-mcp` |
 | **packaging** | [`packaging`](../packaging) | PowerShell | Deferred | Signed MSIX build; Intune and SCCM install and uninstall |
 
 "Ships" follows the live plan: what a licensee embeds. The console and the MSIX pipeline build, but
@@ -46,13 +46,13 @@ flowchart BT
     UI --> DATA
     UI --> LNX
     UI --> HOST
-    MCP["splat-mcp"] --> CORE
+    MCP["ambertheory-mcp"] --> CORE
     MCP --> WIN
     MCP --> NET
     MCP --> DATA
     MCP --> LNX
     MCP --> HOST
-    BENCH["splat-bench"] --> CORE
+    BENCH["ambertheory-bench"] --> CORE
     BENCH --> WIN
     TESTS["Tests"] --> MCP
     TESTS --> WIN
@@ -65,8 +65,8 @@ flowchart BT
 Arrows point from a project to what it references; the tests also reference Core directly. The
 graph is a plain DAG: the infrastructure libraries reference only Core, `Host` is the one library
 above them and both hosts share it, and nothing references a host except the tests, which reference
-`splat-mcp`. Both hosts reference `Infrastructure.Linux` and run Linux-lease templates through it. The Rust crates and the Python package sit
-outside the solution; the Python package reaches C# only by launching `splat-mcp`.
+`ambertheory-mcp`. Both hosts reference `Infrastructure.Linux` and run Linux-lease templates through it. The Rust crates and the Python package sit
+outside the solution; the Python package reaches C# only by launching `ambertheory-mcp`.
 
 ---
 
@@ -110,8 +110,8 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 
 - **Target:** `net10.0-windows`, with `AllowUnsafeBlocks`.
 - **References:** Core. **Packages:** `System.Security.Cryptography.ProtectedData` for DPAPI;
-  `Microsoft.Extensions.DependencyInjection.Abstractions` for `AddSplatCopilotSafety`.
-- **Referenced by:** the console, `splat-mcp`, `splat-bench`, the tests.
+  `Microsoft.Extensions.DependencyInjection.Abstractions` for `AddAmberTheoryCopilotSafety`.
+- **Referenced by:** the console, `ambertheory-mcp`, `ambertheory-bench`, the tests.
 - **Namespaces do not follow folders.** The root files declare
   `MissionController.Infrastructure.Windows.Jails` (`NtAclJailManager`), `.JobObjects`
   (`Win32JobSandbox`), `.Process` (`SuspendedProcessLauncher`), `.Security`
@@ -136,7 +136,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 ## MissionController.Infrastructure.Network
 
 - **Target:** `net10.0`. **References:** Core. **Packages:** none.
-- **Referenced by:** the console, `splat-mcp`, the tests.
+- **Referenced by:** the console, `ambertheory-mcp`, the tests.
 - **Namespaces do not follow folders** for the root files: `.Egress` (`EgressFirewallHandler`),
   `.Http` (`HardenedHttpClientFactory`), `.Identity` (`PkceLoopbackAuthService`,
   `ServiceAccountAuthService`) and `.Vertex` (`VertexAiStreamClient`). `Ai/`, `Dlp/`, `Edr/`,
@@ -163,7 +163,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 - **Packages:** `Microsoft.Data.Sqlite`, versioned **per target framework** in the project file:
   the single shared version it replaced pulled a native SQLite carrying `GHSA-2m69-gcr7-jv3q` into
   both legs.
-- **Referenced by:** the console, `splat-mcp`, the tests.
+- **Referenced by:** the console, `ambertheory-mcp`, the tests.
 - **Namespaces do not follow folders** for two root files: `.Audit` (`SqliteChainedAuditLedger`)
   and `.Templates` (`SqliteTemplateRegistry`). `Catalog/`, `Compliance/`, `Retention/` and `Vector/`
   match.
@@ -186,7 +186,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 ## MissionController.Infrastructure.Linux
 
 - **Target:** `net10.0`. **References:** Core. **Packages:** none.
-- **Referenced by:** `splat-mcp`, the console (since 2026-09-24, for the leased missions) and the tests.
+- **Referenced by:** `ambertheory-mcp`, the console (since 2026-09-24, for the leased missions) and the tests.
 - **Owns:** [`WslLeasedExecutor.cs`](../src/MissionController.Infrastructure.Linux/WslLeasedExecutor.cs),
   [`TemplatePolicyCompiler.cs`](../src/MissionController.Infrastructure.Linux/TemplatePolicyCompiler.cs),
   [`LinuxLeaseSubstrate.cs`](../src/MissionController.Infrastructure.Linux/LinuxLeaseSubstrate.cs) — the
@@ -200,8 +200,8 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 ## MissionController.Host
 
 - **Target:** `net10.0`. **References:** Core, Data, Linux. **Packages:** none.
-- **Referenced by:** `splat-mcp`, the console and the tests. Added 2026-10-10, when the substrate code
-  moved out of `splat-mcp` so the desktop app could install, check and remove its own guest.
+- **Referenced by:** `ambertheory-mcp`, the console and the tests. Added 2026-10-10, when the substrate code
+  moved out of `ambertheory-mcp` so the desktop app could install, check and remove its own guest.
 - **Owns:** [`SubstrateDoctor.cs`](../src/MissionController.Host/SubstrateDoctor.cs) — what this host will
   enforce; [`SubstrateProvisioner.cs`](../src/MissionController.Host/SubstrateProvisioner.cs) and
   [`SubstrateUnmounter.cs`](../src/MissionController.Host/SubstrateUnmounter.cs) — mount and unmount, with
@@ -214,7 +214,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
   through a managed bridge's pipe, failing closed when one is configured and unavailable, with
   [`ManagedBridgeConfiguration.cs`](../src/MissionController.Host/ManagedBridgeConfiguration.cs) and
   [`ManagedLeaseRequest.cs`](../src/MissionController.Host/ManagedLeaseRequest.cs). The daemon `provision`
-  installs is embedded here when `SplatAgentBinary` is passed, so it reaches `splat-mcp.exe` through the
+  installs is embedded here when `AmberTheoryAgentBinary` is passed, so it reaches `ambertheory-mcp.exe` through the
   reference.
 - **Tests:** `SubstrateDoctorTests`, `SubstrateProvisionerTests`, `SubstrateUnmountTests`,
   `SubstrateLifecycleTests`, `ManagedBridgeTests`.
@@ -235,7 +235,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
   `Views/` and a view model at the project root.
 - **Rendering:** `Effects/` — composition shaders, and Win2D HLSL whose bytecode is built only when
   the SDK's `fxc` is found; `Graphics/` — a Direct3D swap-chain host. The palette is
-  [`Styles/SplatDesignTokens.xaml`](../src/MissionController.UI/Styles/SplatDesignTokens.xaml).
+  [`Styles/AmberTheoryDesignTokens.xaml`](../src/MissionController.UI/Styles/AmberTheoryDesignTokens.xaml).
 - **Suppressed warning:** `MVVMTK0045`, with the reasoning in the project file;
   `UiWarningSuppressionTests` fails if AOT or trimming is ever switched on, the one case where the
   warning would matter.
@@ -251,43 +251,43 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
   `XamlResourceKeyTests`; the pages themselves are checked by the self-test above, and
   `CompositionRootTests` holds its page list to every view under `Views/` and every menu item.
 
-## splat-mcp
+## ambertheory-mcp
 
-- **Target:** `net10.0-windows`, exe, root namespace `SplatMcp`.
+- **Target:** `net10.0-windows`, exe, root namespace `AmberTheoryMcp`.
 - **References:** Core, Linux, Host, Data, Network, Windows. **Packages:** `System.ServiceProcess.ServiceController`.
 - **Referenced by:** the tests.
-- **Owns:** [`Program.cs`](../src/splat-mcp/Program.cs) — composition and the stdio loop;
-  [`McpServerCommand.cs`](../src/splat-mcp/McpServerCommand.cs) — the command line, decided before
+- **Owns:** [`Program.cs`](../src/ambertheory-mcp/Program.cs) — composition and the stdio loop;
+  [`McpServerCommand.cs`](../src/ambertheory-mcp/McpServerCommand.cs) — the command line, decided before
   anything is built;
-  [`McpServerHandler.cs`](../src/splat-mcp/McpServerHandler.cs) — dispatch and the thirteen tools, with
-  [`McpServerHandler.ManagedLease.cs`](../src/splat-mcp/McpServerHandler.ManagedLease.cs) serving the
+  [`McpServerHandler.cs`](../src/ambertheory-mcp/McpServerHandler.cs) — dispatch and the fourteen tools, with
+  [`McpServerHandler.ManagedLease.cs`](../src/ambertheory-mcp/McpServerHandler.ManagedLease.cs) serving the
   console's managed leases;
-  [`ManagedBridgeHost.cs`](../src/splat-mcp/ManagedBridgeHost.cs) and
-  [`ManagedBridgeCommand.cs`](../src/splat-mcp/ManagedBridgeCommand.cs) — the managed bridge service and
+  [`ManagedBridgeHost.cs`](../src/ambertheory-mcp/ManagedBridgeHost.cs) and
+  [`ManagedBridgeCommand.cs`](../src/ambertheory-mcp/ManagedBridgeCommand.cs) — the managed bridge service and
   its deployment;
-  [`McpProtocol.cs`](../src/splat-mcp/McpProtocol.cs) — the JSON-RPC and MCP records;
-  [`McpOperatorIdentityProvider.cs`](../src/splat-mcp/McpOperatorIdentityProvider.cs);
-  [`WorkspaceGuard.cs`](../src/splat-mcp/WorkspaceGuard.cs).
+  [`McpProtocol.cs`](../src/ambertheory-mcp/McpProtocol.cs) — the JSON-RPC and MCP records;
+  [`McpOperatorIdentityProvider.cs`](../src/ambertheory-mcp/McpOperatorIdentityProvider.cs);
+  [`WorkspaceGuard.cs`](../src/ambertheory-mcp/WorkspaceGuard.cs).
 - **Tests:** `AuditPayloadAndPreExecutionAuthTests`, `McpServerTests`, `McpTraceAnchorTests`,
-  `OperatorAttributionTests`, `SplatMcpCommandLineTests`, `WorkspaceConfinementTests`, and
+  `OperatorAttributionTests`, `AmberTheoryMcpCommandLineTests`, `WorkspaceConfinementTests`, and
   `DocumentationDriftTests`, which holds `tools/list` to the README.
-- **Detail:** [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#splat-mcp).
+- **Detail:** [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#ambertheory-mcp).
 
-## splat-bench
+## ambertheory-bench
 
 - **Target:** `net10.0-windows`, exe, with workstation, non-concurrent GC so collection pauses do not
   land in the measured window.
 - **References:** Core, Windows.
 - **Does:** runs `cmd.exe /c exit 0` through the governed launch path and bare, alternating, and
-  writes `bench-*.json` to [`evidence/`](../src/splat-bench/evidence). It is not part of
+  writes `bench-*.json` to [`evidence/`](../src/ambertheory-bench/evidence). It is not part of
   `dotnet test` — timing assertions in a suite get flaky and then muted — and is run with
-  `dotnet run --project src/splat-bench -c Release`.
+  `dotnet run --project src/ambertheory-bench -c Release`.
 
 ## MissionController.Tests
 
 - **Target:** `net10.0-windows`. **Packages:** `xunit`, `xunit.runner.visualstudio`,
   `Microsoft.NET.Test.Sdk`, `coverlet.collector`.
-- **References:** Core, Windows, Network, Data, Linux, Host, `splat-mcp`.
+- **References:** Core, Windows, Network, Data, Linux, Host, `ambertheory-mcp`.
 - **Beside it:** [`MissionController.SubstrateProbe`](../tests/MissionController.SubstrateProbe), an exe
   outside the solution that plans (`--plan`) or runs (`--execute`) the eight leased web probes against
   a real daemon. It is the live acceptance run for roadmap 5.0, never part of `dotnet test`.
@@ -302,35 +302,36 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 - **Cross-cutting:** `DocumentationDriftTests`, `EndToEndVerificationTests` with
   `DiagnosticVerificationRunner`.
 
-## splat-agent
+## ambertheory-agent
 
-- **Crate:** `splat-agent` 0.2.0, edition 2021. **Dependencies:** `libbpf-rs` 0.24 — its API still
+- **Crate:** `ambertheory-agent` 0.2.0, edition 2021. **Dependencies:** `libbpf-rs` 0.24 — its API still
   moves, so the version is pinned — plus `tokio`, `clap`, `serde`, `serde_json`, `libc`, `anyhow`,
   `ctrlc`, `tracing`, and `hmac` 0.12 with `sha2` 0.10 for protocol 3's handshake; `libbpf-cargo` 0.24
   at build time.
-- **Owns:** [`src/main.rs`](../native/splat-agent/src/main.rs) — the daemon and its protocol;
-  [`lease.rs`](../native/splat-agent/src/lease.rs), [`cgroup.rs`](../native/splat-agent/src/cgroup.rs),
-  [`auth.rs`](../native/splat-agent/src/auth.rs), [`violation.rs`](../native/splat-agent/src/violation.rs),
-  [`secrets.rs`](../native/splat-agent/src/secrets.rs), [`secret_memory.rs`](../native/splat-agent/src/secret_memory.rs),
-  [`secret_recovery.rs`](../native/splat-agent/src/secret_recovery.rs), [`identities.rs`](../native/splat-agent/src/identities.rs),
-  and [`execution.rs`](../native/splat-agent/src/execution.rs) — the opt-in secret broker and child controls,
-  with their separate [5.2 contract and proof boundary](../native/splat-agent/SECRETS.md);
-  [`cow.rs`](../native/splat-agent/src/cow.rs), which is parked;
-  [`src/bpf/lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c); a generated
+- **Owns:** [`src/main.rs`](../native/ambertheory-agent/src/main.rs) — the daemon and its protocol;
+  [`lease.rs`](../native/ambertheory-agent/src/lease.rs), [`cgroup.rs`](../native/ambertheory-agent/src/cgroup.rs),
+  [`auth.rs`](../native/ambertheory-agent/src/auth.rs), [`violation.rs`](../native/ambertheory-agent/src/violation.rs),
+  [`secrets.rs`](../native/ambertheory-agent/src/secrets.rs), [`secret_memory.rs`](../native/ambertheory-agent/src/secret_memory.rs),
+  [`secret_recovery.rs`](../native/ambertheory-agent/src/secret_recovery.rs), [`identities.rs`](../native/ambertheory-agent/src/identities.rs),
+  and [`execution.rs`](../native/ambertheory-agent/src/execution.rs) — the opt-in secret broker and child controls,
+  with their separate [5.2 contract and proof boundary](../native/ambertheory-agent/SECRETS.md);
+  [`cow.rs`](../native/ambertheory-agent/src/cow.rs), which is parked;
+  [`src/bpf/lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c); a generated
   `vmlinux.h` — never hand-edit it.
-- **Scripts:** [`run-daemon.sh`](../native/splat-agent/run-daemon.sh) builds into
-  `~/.cache/splat-agent-target` — not `/tmp`, where any guest user could plant what it runs — and
+- **Scripts:** [`run-daemon.sh`](../native/ambertheory-agent/run-daemon.sh) builds into
+  `~/.cache/ambertheory-agent-target` — not `/tmp`, where any guest user could plant what it runs — and
   starts the daemon as root on loopback;
-  [`probe-daemon.sh`](../native/splat-agent/probe-daemon.sh) exercises a running daemon.
-- **Evidence:** [`evidence/`](../native/splat-agent/evidence). **Policy:**
-  [`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md).
+  [`probe-daemon.sh`](../native/ambertheory-agent/probe-daemon.sh) exercises a running daemon.
+- **Evidence:** [`evidence/`](../native/ambertheory-agent/evidence). **Policy:**
+  [`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md).
 - **Tests:** `cargo test` for what userspace can check; the root probe for everything else.
 - **Detail:** [ARCHITECTURE-linux-substrate.md](ARCHITECTURE-linux-substrate.md).
 
 ## splat-canary
 
-- **Crate:** `splat-canary` 0.1.0, license `GPL-2.0-only` — a BPF-LSM program must be
-  GPL-compatible — with `libbpf-rs` 0.24 pinned like the daemon's.
+- **Crate:** `splat-canary` 0.1.0, license `MIT OR Apache-2.0`; its BPF program declares "GPL", as a
+  BPF-LSM program must, and NOTICE also offers it under GPL-2.0-or-later. `libbpf-rs` 0.24 is pinned
+  like the daemon's.
 - **Scripts:** [`preflight.sh`](../native/splat-canary/preflight.sh) gives a GREEN, YELLOW or RED
   verdict on the kernel; [`setup-guest.sh`](../native/splat-canary/setup-guest.sh) installs the
   toolchain and generates `vmlinux.h`; [`run-canary.sh`](../native/splat-canary/run-canary.sh)
@@ -339,15 +340,15 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 - **Frozen:** its BPF program is a fork kept at the shape its evidence was produced against. See
   its [README](../native/splat-canary/README.md).
 
-## splat-langgraph
+## ambertheory-langgraph
 
-- **Package:** `splat-langgraph` 0.1.0, Python ≥ 3.10. **Dependencies:** `mcp`, `langchain-core`,
-  `pydantic`; `langgraph` as an extra. **Declared license:** MIT, in `pyproject.toml` — the
-  repository as a whole is proprietary.
-- **Owns:** [`splat_langgraph/substrate.py`](../src/splat-langgraph-py/splat_langgraph/substrate.py),
-  [`splat_langgraph/tools.py`](../src/splat-langgraph-py/splat_langgraph/tools.py).
+- **Package:** `ambertheory-langgraph` 0.1.0, Python ≥ 3.10. **Dependencies:** `mcp`, `langchain-core`,
+  `pydantic`; `langgraph` as an extra. **Declared license:** MIT, in `pyproject.toml`; the
+  repository as a whole is MIT OR Apache-2.0 (NOTICE).
+- **Owns:** [`ambertheory_langgraph/substrate.py`](../src/ambertheory-langgraph-py/ambertheory_langgraph/substrate.py),
+  [`ambertheory_langgraph/tools.py`](../src/ambertheory-langgraph-py/ambertheory_langgraph/tools.py).
 - **Tests:** none in this repository.
-- **Detail:** [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#splat-langgraph).
+- **Detail:** [ARCHITECTURE-agent-surface.md](ARCHITECTURE-agent-surface.md#ambertheory-langgraph).
 
 ## packaging
 
@@ -362,7 +363,7 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
   both probes with their evidence written into the tree, the installed unit put back, and exit 0
   only when both verdicts are PASS against the kernel program in the tree. For the operator's own
   terminal; an agent is refused every route to a root daemon.
-- Deferred: the runbook leaves MSIX out on purpose, and the live plan ships `splat-mcp` without an
+- Deferred: the runbook leaves MSIX out on purpose, and the live plan ships `ambertheory-mcp` without an
   installer.
 
 ---
@@ -372,9 +373,9 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 | File | Written by | Held by the suite to |
 | --- | --- | --- |
 | [`native/splat-canary/evidence/canary-6.18.33.2-microsoft-standard-WSL2.json`](../native/splat-canary/evidence/canary-6.18.33.2-microsoft-standard-WSL2.json) | `run-canary.sh` | The canary's BPF source hash, and the README's substrate wording |
-| [`native/splat-agent/evidence/daemon-probe.json`](../native/splat-agent/evidence/daemon-probe.json) | `probe-daemon.sh` against a root daemon | The daemon's BPF source hash, and the README's "Enforcing, proven under root" |
-| [`native/splat-agent/evidence/fail-closed-probe.json`](../native/splat-agent/evidence/fail-closed-probe.json), [`peer-auth-probe.json`](../native/splat-agent/evidence/peer-auth-probe.json), [`wire-contract-probe.json`](../native/splat-agent/evidence/wire-contract-probe.json) | One-off probes | Nothing — cited by SUPPORTED_POLICY |
-| [`src/splat-bench/evidence/bench-windows-10.0.26200.0.json`](../src/splat-bench/evidence/bench-windows-10.0.26200.0.json) | `splat-bench` | Every document's latency claims |
+| [`native/ambertheory-agent/evidence/daemon-probe.json`](../native/ambertheory-agent/evidence/daemon-probe.json) | `probe-daemon.sh` against a root daemon | The daemon's BPF source hash, and the README's "Enforcing, proven under root" |
+| [`native/ambertheory-agent/evidence/fail-closed-probe.json`](../native/ambertheory-agent/evidence/fail-closed-probe.json), [`peer-auth-probe.json`](../native/ambertheory-agent/evidence/peer-auth-probe.json), [`wire-contract-probe.json`](../native/ambertheory-agent/evidence/wire-contract-probe.json) | One-off probes | Nothing — cited by SUPPORTED_POLICY |
+| [`src/ambertheory-bench/evidence/bench-windows-10.0.26200.0.json`](../src/ambertheory-bench/evidence/bench-windows-10.0.26200.0.json) | `ambertheory-bench` | Every document's latency claims |
 
 ## Re-verifying this page
 

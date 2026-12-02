@@ -8,13 +8,13 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
 public sealed class A2aDelegationTests : IAsyncLifetime
 {
-    private readonly string _root = Path.Combine(Path.GetTempPath(), "splat-delegation-" + Guid.NewGuid().ToString("N"));
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "ambertheory-delegation-" + Guid.NewGuid().ToString("N"));
     private readonly Capture _capture = new();
     private readonly string _token = new('t', 64);
     private A2aBridge _parent = null!, _worker = null!;
@@ -75,7 +75,7 @@ public sealed class A2aDelegationTests : IAsyncLifetime
     {
         string parent = (await Call(_parent, "SendMessage", Message(Guid.NewGuid().ToString("N"))))
             .GetProperty("task").GetProperty("id").GetString()!;
-        var grant = await Call(_parent, "splat/DelegateTask", new { parentTaskId = parent, audience = _workerApproval.AgentId,
+        var grant = await Call(_parent, "ambertheory/DelegateTask", new { parentTaskId = parent, audience = _workerApproval.AgentId,
             audienceVersion = _workerApproval.Sha256, callerId = "caller", skill = "read" });
         return (grant.GetProperty("delegationToken").GetString()!, parent);
     }

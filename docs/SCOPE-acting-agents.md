@@ -1,4 +1,4 @@
-# Scope — SPLAT that acts
+# Scope — AmberTheory that acts
 
 **Written 2026-10-09.** This is a scope, not a claim. Where something below **exists**, it names the
 file or the evidence that shows it; everything else is planned, and the state of each piece lives in
@@ -6,9 +6,9 @@ file or the evidence that shows it; everything else is planned, and the state of
 
 ---
 
-## 1. What SPLAT is for
+## 1. What AmberTheory is for
 
-SPLAT was designed for AI orchestration: an agent that sets up an app on Meta, TikTok or X and wires
+AmberTheory was designed for AI orchestration: an agent that sets up an app on Meta, TikTok or X and wires
 its webhooks, or changes a codebase and proves its tests still pass, with one approval for the whole
 job. Containment is the reason that is safe to allow. It is not the product on its own.
 
@@ -38,10 +38,10 @@ real and proven, so the cage is finished and nothing inside it does anything.
 
 | Piece | State | Evidence |
 | --- | --- | --- |
-| Writable sandbox the host never sees | **Exists, proven under root** | `cow_overlay_in_child`, `cow_host_unchanged`, `cow_no_host_mount`, `cow_concurrent_isolation`, `cow_scratch_removed` in [`daemon-probe.json`](../native/splat-agent/evidence/daemon-probe.json) |
+| Writable sandbox the host never sees | **Exists, proven under root** | `cow_overlay_in_child`, `cow_host_unchanged`, `cow_no_host_mount`, `cow_concurrent_isolation`, `cow_scratch_removed` in [`daemon-probe.json`](../native/ambertheory-agent/evidence/daemon-probe.json) |
 | Running what the agent wrote, and nothing else | **Exists, proven under root** | `scratch_exec_inside`, `scratch_exec_outside_denied`, `scratch_exec_other_lease_denied`, same file |
-| One destination per lease, held by the kernel | **Exists, proven under root** | `egress_permitted_destination_allowed`, `egress_unleased_destination_blocked`, `egress_denied_when_network_off`, `undeclared_egress_refused`, same file. The allow-list is IPv4 addresses and ports; IPv6 is refused outright, and a DNS lookup is a destination like any other ([`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md)) |
-| One host per request from SPLAT's own process | **Exists** | [`EgressFirewallHandler`](../src/MissionController.Infrastructure.Network/EgressFirewallHandler.cs), a `DelegatingHandler` scoped per call with `BeginScope(fqdn)`. It guards the console's calls to the model provider. It is a check inside the process that also holds the vault, not a kernel boundary |
+| One destination per lease, held by the kernel | **Exists, proven under root** | `egress_permitted_destination_allowed`, `egress_unleased_destination_blocked`, `egress_denied_when_network_off`, `undeclared_egress_refused`, same file. The allow-list is IPv4 addresses and ports; IPv6 is refused outright, and a DNS lookup is a destination like any other ([`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md)) |
+| One host per request from AmberTheory's own process | **Exists** | [`EgressFirewallHandler`](../src/MissionController.Infrastructure.Network/EgressFirewallHandler.cs), a `DelegatingHandler` scoped per call with `BeginScope(fqdn)`. It guards the console's calls to the model provider. It is a check inside the process that also holds the vault, not a kernel boundary |
 | A credential store | **Exists** | [`DpapiCredentialVault`](../src/MissionController.Infrastructure.Windows/DpapiCredentialVault.cs) behind `ICredentialVault` |
 | An action contract with proof | **Exists, one declared** | `RemediationAction` in [`Models.cs`](../src/MissionController.Core/Models.cs): fix, rollback, a validation command with expected output for each, risk level; [`SandboxedRemediationEngine`](../src/MissionController.Infrastructure.Windows/Remediation/SandboxedRemediationEngine.cs) refuses any step that declares no postcondition. One template declares one: `sysops-time-sync` starts W32Time, pinned by `ExactlyOneTemplateInTheCatalog_DeclaresARemediation`. An unelevated console cannot run it, because W32Time grants start only to SYSTEM, administrators and its own service identity (§5 of the first-remediation handoff, moved out of the repository on 2026-10-14) |
 | A model that chooses the next step | **Exists** | [`GovernedInvestigationLoop`](../src/MissionController.Core/GovernedInvestigationLoop.cs): five-step ceiling, no repeats, catalogue-only selection, proposed values screened and every drop written to the ledger |
@@ -51,18 +51,18 @@ real and proven, so the cage is finished and nothing inside it does anything.
 
 Read from the code on 2026-10-09, not from a design.
 
-**The desktop app is the host.** The console (`MissionController.UI`) and `splat-mcp` are two doors
+**The desktop app is the host.** The console (`MissionController.UI`) and `ambertheory-mcp` are two doors
 onto one engine. Both build `MissionExecutionEngine` over the same catalogue, ledger and lease
 selector ([`App.xaml.cs`](../src/MissionController.UI/App.xaml.cs),
-[`Program.cs`](../src/splat-mcp/Program.cs)). The console is where a person picks the work, approves
-it and reads the record. `splat-mcp` is how an outside agent, such as Claude Code, asks the same
+[`Program.cs`](../src/ambertheory-mcp/Program.cs)). The console is where a person picks the work, approves
+it and reads the record. `ambertheory-mcp` is how an outside agent, such as Claude Code, asks the same
 engine for the same things.
 
 **The model is never inside a lease, because it is not on this machine.** A mission runs its tool in a
 sandbox, scrubs the output, and only then sends it to the model provider over HTTPS
 ([`MissionExecutionEngine.cs`](../src/MissionController.Core/MissionExecutionEngine.cs): the launch,
 then the credential and DLP scrub, then the model). A lease holds processes on this computer, and
-Claude and Gemini run in their providers' data centres. Through `splat-mcp` the model is the outside
+Claude and Gemini run in their providers' data centres. Through `ambertheory-mcp` the model is the outside
 agent calling in, which is outside for the same reason. The only way to put a model inside a lease is
 to run a local one there.
 
@@ -109,17 +109,17 @@ that cannot forget, and away from instructions planted in the platform responses
   the guest can read and which the run facts record after a pattern scrub, a backstop rather than a
   guarantee. The leased child also inherits the daemon's own
   environment, because the daemon sets neither an environment nor stdin for it
-  ([`main.rs`](../native/splat-agent/src/main.rs)). Roadmap 5.2.
+  ([`main.rs`](../native/ambertheory-agent/src/main.rs)). Roadmap 5.2.
 - **The console owns its substrate in code, not yet in use.** Until 2026-10-10, provisioning and
-  `doctor` lived only in `splat-mcp`, and the console used whichever daemon answered on
+  `doctor` lived only in `ambertheory-mcp`, and the console used whichever daemon answered on
   `127.0.0.1:50051`. They now live in [`MissionController.Host`](../src/MissionController.Host), the
   console's Kernel Lease page checks, mounts and unmounts through them, and where a managed
   configuration exists the console leases through the bridge's pipe instead, refusing rather than
   falling back when the bridge is down
   ([`ManagedBridgeClient.cs`](../src/MissionController.Host/ManagedBridgeClient.cs)). What remains is
   live: nobody has mounted from the console, and no managed bridge has run. The community installer
-  already ships the console, the daemon and a SPLAT-owned Linux image together
-  ([`splat-community.iss`](../packaging/splat-community.iss)). Roadmap 5.0.
+  already ships the console, the daemon and a AmberTheory-owned Linux image together
+  ([`ambertheory-community.iss`](../packaging/ambertheory-community.iss)). Roadmap 5.0.
 
 ## 5. Two kinds of action
 
@@ -208,7 +208,7 @@ Yours, and only yours:
 - It does not create developer apps on platforms that do not allow it. The table predicts that is most
   of them.
 - It does not make a guest root honest. A signed outcome proves the guest said it, not that it is
-  true. That is the boundary [`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md)
+  true. That is the boundary [`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md)
   already states.
 - It does not remove the human from the loop. One approval per plan is the design, and a version
   that acts on external accounts without one is out of scope.

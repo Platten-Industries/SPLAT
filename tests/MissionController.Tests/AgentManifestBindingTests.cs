@@ -8,13 +8,13 @@ using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
 using MissionController.Host;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
 public sealed class AgentManifestBindingTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("splat-bound-agent-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("ambertheory-bound-agent-").FullName;
     private readonly SqliteStorageContext _context;
     private readonly Capture _executor = new();
 
@@ -78,7 +78,7 @@ public sealed class AgentManifestBindingTests : IDisposable
         var result = await handler.ProcessMessageAsync(Call(tool, new { command = "/bin/sh", code = "print(1)" }));
         Assert.True(result.Result!.Value.GetProperty("isError").GetBoolean());
         Assert.Empty(_executor.Leases);
-        var direct = await handler.ExecuteManagedLeaseAsync(new() { Method = "splat/execute_lease" }, "same-actor", default);
+        var direct = await handler.ExecuteManagedLeaseAsync(new() { Method = "ambertheory/execute_lease" }, "same-actor", default);
         Assert.NotNull(direct.Error);
         Assert.Empty(_executor.Leases);
     }

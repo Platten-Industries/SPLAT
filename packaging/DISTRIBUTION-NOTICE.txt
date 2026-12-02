@@ -1,4 +1,4 @@
-SPDX-License-Identifier: AGPL-3.0-only
+SPDX-License-Identifier: MIT OR Apache-2.0
 Copyright (C) 2026 Platten Industries LLC.
 
 Licensor and publisher:
@@ -7,25 +7,20 @@ Licensor and publisher:
   706-239-7969
   plattenindustries@gmail.com
 
-SPLAT is available under the GNU Affero General Public License v3.0 (AGPL-3.0).
-Separate commercial licensing is available from Platten Industries LLC under a
-separate agreement. Contact: plattenindustries@gmail.com. See COMMERCIAL.md.
+AmberTheory is available under the MIT License or the Apache License 2.0, at your
+option. Both texts follow on the installer license page and are supplied as
+LICENSE-MIT and LICENSE-APACHE. NOTICE lists the exceptions: the eBPF programs
+are also available under the GNU General Public License, version 2 or later,
+because the kernel loads only GPL-compatible LSM programs, and each generated
+vmlinux.h is GPL-2.0-only (both in LICENSE-GPL-2.0).
 
-The full AGPL-3.0 text follows in the installer license page and is supplied as
-LICENSE. Distributing covered binaries requires the corresponding source under
-the license's terms. Modified versions used for remote network interaction must
-offer their corresponding source to those users as specified in section 13.
-Enterprise use alone does not require purchasing a commercial license.
-Receiving or running the Community edition does not require accepting an
-additional SPLAT EULA. Community notices do not add restrictions to the AGPL
-grant. A separate commercial agreement applies only if separately executed and
-only to the rights its licensor is authorized to grant; third-party obligations
-remain. This notice does not amend any existing signed agreement.
+Using, copying, changing and distributing AmberTheory, commercially or not, needs no
+further agreement and no payment. Keep the copyright and license notices.
+Support and the Corporate edition are available from Platten Industries LLC
+under a separate agreement; see COMMERCIAL.md.
 
 Independent programs and third-party dependencies retain their own licenses;
-packaging them here does not relicense them. The AGPL does not require patches
-to be submitted to Platten Industries, nor does it automatically cover every
-program communicating with SPLAT. A contributor agreement is separate.
+packaging them here does not relicense them.
 
-This package grants no separate commercial license and makes no warranty of
-security. Installation does not establish the Row 2.4 caller-identity boundary.
+This package makes no warranty of security. Installation does not establish
+the Row 2.4 caller-identity boundary.

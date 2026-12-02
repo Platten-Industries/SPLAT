@@ -8,13 +8,13 @@ def get_certificate_html_and_js():
   <div class="modal-window" style="max-width:920px;">
     <div class="modal-header">
       <h2><span>🎓</span> MASTER SYSTEMS ENGINEERING CREDENTIAL</h2>
-      <button class="modal-close-btn" onclick="SPLAT_APP.closeModal('certificate-modal')">&times;</button>
+      <button class="modal-close-btn" onclick="AMBERTHEORY_APP.closeModal('certificate-modal')">&times;</button>
     </div>
     <div class="modal-body">
       <div style="display:flex; justify-content:space-between; align-items:center; background:#161b22; padding:12px 18px; border-radius:6px; border:1px solid #30363d;">
         <div style="display:flex; align-items:center; gap:10px;">
           <label style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">CANDIDATE NAME:</label>
-          <input type="text" id="cert-student-name" value="Distinguished Systems Architect" style="background:#0d1117; border:1px solid var(--accent-cyan); color:#fff; padding:6px 12px; border-radius:4px; font-family:var(--font-mono); font-size:13px; width:280px;" oninput="SPLAT_APP.renderCertificateSVG()">
+          <input type="text" id="cert-student-name" value="Distinguished Systems Architect" style="background:#0d1117; border:1px solid var(--accent-cyan); color:#fff; padding:6px 12px; border-radius:4px; font-family:var(--font-mono); font-size:13px; width:280px;" oninput="AMBERTHEORY_APP.renderCertificateSVG()">
         </div>
         <button class="btn-header primary" onclick="window.print()">🖨 Print / Export PDF</button>
       </div>
@@ -29,7 +29,7 @@ def get_certificate_html_and_js():
 
     js = """
 // Certificate rendering engine
-SPLAT_APP.renderCertificateSVG = function() {
+AMBERTHEORY_APP.renderCertificateSVG = function() {
   const container = document.getElementById('cert-svg-container');
   if (!container) return;
 
@@ -80,7 +80,7 @@ SPLAT_APP.renderCertificateSVG = function() {
     <text x="425" y="93" font-size="24" fill="#00f0ff" text-anchor="middle">🛡</text>
 
     <!-- Institution Banner -->
-    <text x="425" y="140" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700" fill="url(#cyanGrad)" letter-spacing="4" text-anchor="middle">SPLAT ARCHITECTURAL ACADEMY & SYSTEMS INSTITUTE</text>
+    <text x="425" y="140" font-family="'JetBrains Mono', Consolas, monospace" font-size="12" font-weight="700" fill="url(#cyanGrad)" letter-spacing="4" text-anchor="middle">AMBERTHEORY ARCHITECTURAL ACADEMY & SYSTEMS INSTITUTE</text>
     <text x="425" y="175" font-family="'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="800" fill="#ffffff" letter-spacing="1.5" text-anchor="middle">MASTER SYSTEMS ENGINEERING CREDENTIAL</text>
     <text x="425" y="200" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" fill="#ffb700" letter-spacing="2" text-anchor="middle">KERNEL GOVERNANCE & MULTI-LANGUAGE RUNTIME SPECIALIZATION</text>
 
@@ -89,7 +89,7 @@ SPLAT_APP.renderCertificateSVG = function() {
     <text x="425" y="290" font-family="'Segoe UI', Roboto, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">${name}</text>
     <line x1="225" y1="305" x2="625" y2="305" stroke="#304260" stroke-width="1" />
 
-    <text x="425" y="335" font-size="12" fill="#c9d1d9" text-anchor="middle">has successfully mastered the complete 10-Volume SPLAT curriculum spanning</text>
+    <text x="425" y="335" font-size="12" fill="#c9d1d9" text-anchor="middle">has successfully mastered the complete 10-Volume AmberTheory curriculum spanning</text>
     <text x="425" y="355" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="600" fill="#00ff88" text-anchor="middle">.NET 10 | Rust Zero-Copy FFI | Linux eBPF LSM | Win32 AppContainers</text>
     <text x="425" y="380" font-size="12" fill="#8b9cb5" text-anchor="middle">demonstrating distinguished technical excellence in 30 hands-on kernel laboratories.</text>
 
@@ -124,7 +124,7 @@ SPLAT_APP.renderCertificateSVG = function() {
   container.innerHTML = svg;
 };
 
-SPLAT_APP.playVictory = function() {
+AMBERTHEORY_APP.playVictory = function() {
   if (this.state.soundMuted) return;
   const ctx = this.getAudioContext();
   if (!ctx) return;

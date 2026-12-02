@@ -1,9 +1,9 @@
 @echo off
 setlocal EnableExtensions
-title SPLAT launcher
+title AmberTheory launcher
 
 rem ============================================================================
-rem  SPLAT turnkey launcher. Checks the workstation, prepares the data folder,
+rem  AmberTheory turnkey launcher. Checks the workstation, prepares the data folder,
 rem  loads the optional config file, then starts the console from its own folder.
 rem  Every failure names itself and stays on screen. Nothing here needs admin.
 rem  Console tools are called by full System32 path: a PATH that puts another
@@ -14,15 +14,15 @@ set "ROOT=%~dp0"
 set "APP=%ROOT%App"
 set "EXE=%APP%\MissionController.UI.exe"
 set "DATA=%LOCALAPPDATA%\MissionController"
-set "SPLATDIR=%LOCALAPPDATA%\SPLAT"
-set "CONFIG=%SPLATDIR%\splat.env"
-set "TEMPLATE=%ROOT%config\splat.env.example"
-set "CRASHLOG=%SPLATDIR%\crash.log"
-set "LAUNCHLOG=%SPLATDIR%\launcher.log"
+set "AMBERTHEORYDIR=%LOCALAPPDATA%\AmberTheory"
+set "CONFIG=%AMBERTHEORYDIR%\ambertheory.env"
+set "TEMPLATE=%ROOT%config\ambertheory.env.example"
+set "CRASHLOG=%AMBERTHEORYDIR%\crash.log"
+set "LAUNCHLOG=%AMBERTHEORYDIR%\launcher.log"
 set "SYS32=%SystemRoot%\System32"
 set "PS=%SYS32%\WindowsPowerShell\v1.0\powershell.exe"
 
-if not exist "%SPLATDIR%" mkdir "%SPLATDIR%" 2>nul
+if not exist "%AMBERTHEORYDIR%" mkdir "%AMBERTHEORYDIR%" 2>nul
 call :log "---- launcher start ----"
 
 rem ---- 1. 64-bit Windows ------------------------------------------------------
@@ -43,7 +43,7 @@ if "%BUILD%"=="" (
     call :log "warning: could not parse Windows build from '%VERSTR%'"
 ) else (
     if %BUILD% LSS 19041 (
-        set "MSG=SPLAT needs Windows 10 version 2004 (build 19041) or newer. This PC is build %BUILD%." & goto :fail
+        set "MSG=AmberTheory needs Windows 10 version 2004 (build 19041) or newer. This PC is build %BUILD%." & goto :fail
     )
 )
 call :log "windows ok: %VERSTR%"
@@ -73,7 +73,7 @@ del /q "%DATA%\.write-probe" 2>nul
 call :log "data folder ok: %DATA%"
 
 rem ---- 5. Config file: create from the template on first run, then load it ----
-rem  splat.env is plain KEY=VALUE lines. It is optional: an absent or empty file
+rem  ambertheory.env is plain KEY=VALUE lines. It is optional: an absent or empty file
 rem  means every default. API keys do NOT go here; they go in the Settings pane.
 if not exist "%CONFIG%" (
     if exist "%TEMPLATE%" (
@@ -92,17 +92,17 @@ if exist "%CONFIG%" (
 
 rem  A configured key file that does not exist stops the console at start with a
 rem  dialog. Say it here, where the path is one line away from being fixed.
-if defined SPLAT_LEDGER_KEY_FILE if not exist "%SPLAT_LEDGER_KEY_FILE%" (
-    set "MSG=splat.env names SPLAT_LEDGER_KEY_FILE=%SPLAT_LEDGER_KEY_FILE% but that file does not exist. Fix or remove the line in %CONFIG%." & goto :fail
+if defined AMBERTHEORY_LEDGER_KEY_FILE if not exist "%AMBERTHEORY_LEDGER_KEY_FILE%" (
+    set "MSG=ambertheory.env names AMBERTHEORY_LEDGER_KEY_FILE=%AMBERTHEORY_LEDGER_KEY_FILE% but that file does not exist. Fix or remove the line in %CONFIG%." & goto :fail
 )
-if defined SPLAT_RUN_RECORD_KEY_FILE if not exist "%SPLAT_RUN_RECORD_KEY_FILE%" (
-    set "MSG=splat.env names SPLAT_RUN_RECORD_KEY_FILE=%SPLAT_RUN_RECORD_KEY_FILE% but that file does not exist. Fix or remove the line in %CONFIG%." & goto :fail
+if defined AMBERTHEORY_RUN_RECORD_KEY_FILE if not exist "%AMBERTHEORY_RUN_RECORD_KEY_FILE%" (
+    set "MSG=ambertheory.env names AMBERTHEORY_RUN_RECORD_KEY_FILE=%AMBERTHEORY_RUN_RECORD_KEY_FILE% but that file does not exist. Fix or remove the line in %CONFIG%." & goto :fail
 )
 
 rem ---- 6. Already running? -----------------------------------------------------
 "%SYS32%\tasklist.exe" /FI "IMAGENAME eq MissionController.UI.exe" 2>nul | "%SYS32%\find.exe" /I "MissionController.UI.exe" >nul
 if not errorlevel 1 (
-    echo SPLAT is already running. Bring its window to the front, or close it and run again.
+    echo AmberTheory is already running. Bring its window to the front, or close it and run again.
     call :log "already running; not starting a second copy"
     goto :end
 )
@@ -113,7 +113,7 @@ rem  else the Windows App SDK cannot find its resources and fails with 0x8000808
 rem  which looks like a missing runtime and is not. DOTNET_ROOT is cleared so a
 rem  runtime installed elsewhere on the PC cannot be substituted for the bundled one.
 set "DOTNET_ROOT="
-echo Starting SPLAT...
+echo Starting AmberTheory...
 call :log "starting %EXE%"
 start "" /D "%APP%" "%EXE%"
 
@@ -125,7 +125,7 @@ rem  scheduled task or a deployment script calls this launcher.
 "%SYS32%\tasklist.exe" /FI "IMAGENAME eq MissionController.UI.exe" 2>nul | "%SYS32%\find.exe" /I "MissionController.UI.exe" >nul
 if errorlevel 1 (
     echo.
-    echo SPLAT exited within a few seconds of starting.
+    echo AmberTheory exited within a few seconds of starting.
     if exist "%CRASHLOG%" (
         echo Last lines of %CRASHLOG%:
         echo ----------------------------------------------------------------------
@@ -150,7 +150,7 @@ exit /b 0
 
 :fail
 echo.
-echo SPLAT cannot start:
+echo AmberTheory cannot start:
 echo   %MSG%
 echo.
 echo Details are in %LAUNCHLOG%. See README_CLIENT.md, section Troubleshooting.

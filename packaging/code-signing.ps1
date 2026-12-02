@@ -1,33 +1,33 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing: COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 
 # Authenticode signing for the Windows artifacts, dot-sourced by the packaging scripts.
 #
 # The identity is chosen by environment, so no packaging script grows a credential parameter and no
 # secret is ever on a command line:
-#   SPLAT_SIGNING_METADATA    an Azure Artifact Signing metadata.json (Endpoint, CodeSigningAccountName,
+#   AMBERTHEORY_SIGNING_METADATA    an Azure Artifact Signing metadata.json (Endpoint, CodeSigningAccountName,
 #                             CertificateProfileName). The private key never leaves Microsoft's HSM:
 #                             signtool reaches it through the Artifact Signing dlib, which signs in with
 #                             DefaultAzureCredential (az login on a workstation, a service principal in CI).
-#   SPLAT_SIGNING_THUMBPRINT  a code-signing certificate in CurrentUser\My or LocalMachine\My, such as an
+#   AMBERTHEORY_SIGNING_THUMBPRINT  a code-signing certificate in CurrentUser\My or LocalMachine\My, such as an
 #                             OV certificate whose USB token or cloud HSM exposes it to the Windows store.
 # With neither set the build is unsigned, and every record it writes says UNSIGNED. Both set is refused,
 # because which identity a release carries must not hang on a precedence rule.
-# SPLAT_SIGNING_DLIB overrides where the dlib is looked for. SPLAT_SIGNING_TIMESTAMP overrides the
+# AMBERTHEORY_SIGNING_DLIB overrides where the dlib is looked for. AMBERTHEORY_SIGNING_TIMESTAMP overrides the
 # RFC 3161 timestamp authority.
 
-function Get-SplatSigningProfile {
+function Get-AmberTheorySigningProfile {
     [CmdletBinding()]
     param()
-    $metadata = $env:SPLAT_SIGNING_METADATA
-    $thumbprint = $env:SPLAT_SIGNING_THUMBPRINT
+    $metadata = $env:AMBERTHEORY_SIGNING_METADATA
+    $thumbprint = $env:AMBERTHEORY_SIGNING_THUMBPRINT
     if (-not $metadata -and -not $thumbprint) { return $null }
-    if ($metadata -and $thumbprint) { throw 'Set SPLAT_SIGNING_METADATA or SPLAT_SIGNING_THUMBPRINT, not both.' }
+    if ($metadata -and $thumbprint) { throw 'Set AMBERTHEORY_SIGNING_METADATA or AMBERTHEORY_SIGNING_THUMBPRINT, not both.' }
 
     # Configuration is judged before the machine, so a wrong file is named as such on any host.
     if ($metadata) {
-        if (-not (Test-Path -LiteralPath $metadata -PathType Leaf)) { throw "SPLAT_SIGNING_METADATA names no file: $metadata" }
+        if (-not (Test-Path -LiteralPath $metadata -PathType Leaf)) { throw "AMBERTHEORY_SIGNING_METADATA names no file: $metadata" }
         $config = Get-Content -LiteralPath $metadata -Raw | ConvertFrom-Json
         foreach ($key in @('Endpoint', 'CodeSigningAccountName', 'CertificateProfileName')) {
             if (-not $config.$key) { throw "Artifact Signing metadata $metadata has no $key." }
@@ -39,7 +39,7 @@ function Get-SplatSigningProfile {
         }
     } else {
         $thumbprint = $thumbprint.ToUpperInvariant()
-        if ($thumbprint -notmatch '^[0-9A-F]{40}$') { throw "SPLAT_SIGNING_THUMBPRINT must be a certificate's 40-hex-digit SHA-1 thumbprint." }
+        if ($thumbprint -notmatch '^[0-9A-F]{40}$') { throw "AMBERTHEORY_SIGNING_THUMBPRINT must be a certificate's 40-hex-digit SHA-1 thumbprint." }
     }
 
     # The newest x64 signtool. The dlib is x64 and loads only into an x64 signtool from SDK
@@ -57,13 +57,13 @@ function Get-SplatSigningProfile {
     $signTool = $tools[0]
     # Every certificate Artifact Signing issues lives three days, so an untimestamped signature stops
     # verifying that fast. The timestamp is part of the signature here, never an option.
-    $timestamp = if ($env:SPLAT_SIGNING_TIMESTAMP) { $env:SPLAT_SIGNING_TIMESTAMP } else { 'http://timestamp.acs.microsoft.com' }
+    $timestamp = if ($env:AMBERTHEORY_SIGNING_TIMESTAMP) { $env:AMBERTHEORY_SIGNING_TIMESTAMP } else { 'http://timestamp.acs.microsoft.com' }
 
     if ($metadata) {
         if ($signTool.Version -lt [version]'10.0.22621.755') {
             throw "signtool $($signTool.Version) predates 10.0.22621.755, the oldest the Artifact Signing dlib loads into."
         }
-        $dlib = $env:SPLAT_SIGNING_DLIB
+        $dlib = $env:AMBERTHEORY_SIGNING_DLIB
         if (-not $dlib) {
             # Where the client-tools installer or an extracted Microsoft.ArtifactSigning.Client package
             # puts it. Only directories named for signing are searched, never a whole profile.
@@ -76,7 +76,7 @@ function Get-SplatSigningProfile {
         }
         if (-not $dlib -or -not (Test-Path -LiteralPath $dlib -PathType Leaf)) {
             throw ('The Artifact Signing dlib (Azure.CodeSigning.Dlib.dll) was not found. Install it with ' +
-                '"winget install -e --id Microsoft.Azure.ArtifactSigningClientTools", or set SPLAT_SIGNING_DLIB to its path.')
+                '"winget install -e --id Microsoft.Azure.ArtifactSigningClientTools", or set AMBERTHEORY_SIGNING_DLIB to its path.')
         }
         return [pscustomobject]@{
             Kind = 'ArtifactSigning'; SignTool = $signTool.Path; Timestamp = $timestamp
@@ -98,7 +98,7 @@ function Get-SplatSigningProfile {
     }
 }
 
-function Assert-SplatSigned {
+function Assert-AmberTheorySigned {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string[]]$Path)
     # What a release is distributed on is the signature each file carries, not signtool's exit code.
@@ -118,7 +118,7 @@ function Assert-SplatSigned {
     [pscustomobject]@{ Subject = $signer.Subject; Thumbprint = $signer.Thumbprint; Files = $Path.Count }
 }
 
-function Invoke-SplatCodeSigning {
+function Invoke-AmberTheoryCodeSigning {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Signing, [Parameter(Mandatory)][string[]]$Path)
     $files = @($Path | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
@@ -126,10 +126,10 @@ function Invoke-SplatCodeSigning {
     & $Signing.SignTool sign /fd SHA256 /tr $Signing.Timestamp /td SHA256 @($Signing.Arguments) @files | Out-Host
     # $ErrorActionPreference = 'Stop' does not cover a native exit code.
     if ($LASTEXITCODE -ne 0) { throw "signtool sign exited $LASTEXITCODE; none of the files it was given may ship." }
-    Assert-SplatSigned -Path $files
+    Assert-AmberTheorySigned -Path $files
 }
 
-function Get-SplatUnsignedOwnBinaries {
+function Get-AmberTheoryUnsignedOwnBinaries {
     [CmdletBinding()]
     param([Parameter(Mandatory)][string]$Directory, [Parameter(Mandatory)][string]$Root)
     # Only what this repository compiles carries its publisher's name. The runtime, the Windows App SDK
@@ -145,7 +145,7 @@ function Get-SplatUnsignedOwnBinaries {
     } | ForEach-Object { $_.FullName })
 }
 
-function Get-SplatInnoSignCommand {
+function Get-AmberTheoryInnoSignCommand {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$Signing)
     # Inno Setup runs this for Setup.exe and for the uninstaller inside it, and fails the compile when it

@@ -88,7 +88,7 @@ Rules:
             throw new InvalidOperationException("The response schema no longer ends where template fields are spliced in.");
         string rule = "\n- This template also requires "
             + string.Join(", ", fields.Select(f => $"\"{f.Name}\" ({f.Meaning})"))
-            + " in that same block. They are part of SPLAT's format, not a second object; an answer without them is rejected.\n";
+            + " in that same block. They are part of AmberTheory's format, not a second object; an answer without them is rejected.\n";
         return suffix.Replace(tail, schema, StringComparison.Ordinal).TrimEnd('\n') + rule;
     }
 }

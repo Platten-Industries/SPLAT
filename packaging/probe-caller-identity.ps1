@@ -3,7 +3,7 @@
 .SYNOPSIS
 Records WSL registration and optional loopback observations under the current Windows identity.
 .EXAMPLE
-.\packaging\probe-caller-identity.ps1 -Mode Owner -Distro SplatProbe -OutputPath C:\evidence\owner-before.json
+.\packaging\probe-caller-identity.ps1 -Mode Owner -Distro AmberTheoryProbe -OutputPath C:\evidence\owner-before.json
 .EXAMPLE
 .\packaging\probe-caller-identity.ps1 -Mode Operator -Distro Ubuntu -OwnerEvidence C:\evidence\owner-before.json -OutputPath C:\evidence\operator.json
 .NOTES
@@ -11,7 +11,7 @@ Provision a disposable distro under a separate non-admin account before Owner mo
 and repeat Owner mode afterwards; an unavailable owner distro is not an isolation result.
 LoopbackPort and LoopbackMarker require caller-identity-listener.c running inside that distro on
 both 50051 and the otherwise-unused control port. Compile with cc -O2 -Wall -Wextra -Werror;
-run the binary as: serve PORT SPLAT_IDENTITY_PROBE_<32-lowercase-hex-digits>.
+run the binary as: serve PORT AMBERTHEORY_IDENTITY_PROBE_<32-lowercase-hex-digits>.
 Verify it inside the guest with: check PORT MARKER. The fixture expires after eight minutes.
 A TCP connection alone does not identify the listener; require the same marker in owner controls.
 No mode proves daemon authorization or closes roadmap 2.4. Output files must be new.
@@ -22,7 +22,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')][string]$Distro = 'Ubuntu',
     [string]$OwnerEvidence,
     [ValidateRange(0, 65535)][int]$LoopbackPort = 0,
-    [ValidatePattern('^SPLAT_IDENTITY_PROBE_[a-f0-9]{32}$')][string]$LoopbackMarker,
+    [ValidatePattern('^AMBERTHEORY_IDENTITY_PROBE_[a-f0-9]{32}$')][string]$LoopbackMarker,
     [Parameter(Mandatory)][string]$OutputPath
 )
 
@@ -147,7 +147,7 @@ if ($Mode -eq 'Operator') {
         throw 'Owner evidence must be a successful, distinct-principal control from this machine within 30 minutes.'
     }
     if ($owner.loopbackTest) {
-        if ($owner.loopbackTest.marker -notmatch '^SPLAT_IDENTITY_PROBE_[a-f0-9]{32}$' -or
+        if ($owner.loopbackTest.marker -notmatch '^AMBERTHEORY_IDENTITY_PROBE_[a-f0-9]{32}$' -or
             $owner.loopbackTest.controlPort -lt 1 -or $owner.loopbackTest.controlPort -gt 65535) {
             throw 'Owner loopback fixture metadata is invalid.'
         }

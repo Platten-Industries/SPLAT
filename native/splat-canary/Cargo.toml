@@ -3,7 +3,7 @@ name = "splat-canary"
 version = "0.1.0"
 edition = "2021"
 description = "SPLAT kernel canary: proves BPF-LSM per-cgroup lease enforcement returns -EPERM."
-license = "GPL-2.0-only"
+license = "MIT OR Apache-2.0"
 
 # Pinned to the libbpf-rs 0.24 API. If you bump these, expect the skeleton/map/ringbuf
 # call shapes in build.rs and src/main.rs to need small edits — the API is still moving.

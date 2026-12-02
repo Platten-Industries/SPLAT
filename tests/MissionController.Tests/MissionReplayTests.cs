@@ -23,16 +23,16 @@ namespace MissionController.Tests;
 ///
 /// This is the test the interplay defects were never reachable by: the sensor's real output, the scrub,
 /// the prompt, the model's real answer, the island, the extractor and the grounder, in one run, with
-/// no API spend. A fixture is a real run - recorded by the console or splat-mcp with
-/// <c>SPLAT_RECORD_MISSIONS_DIR</c> set, by the live canary, or exported from the console's own
+/// no API spend. A fixture is a real run - recorded by the console or ambertheory-mcp with
+/// <c>AMBERTHEORY_RECORD_MISSIONS_DIR</c> set, by the live canary, or exported from the console's own
 /// database - so a change that alters what the pipeline makes of a real answer fails here first.
 ///
 ///     # export today's console runs as fixtures, then replay everything
-///     $env:SPLAT_EXPORT_MISSION_FIXTURES = "1"
+///     $env:AMBERTHEORY_EXPORT_MISSION_FIXTURES = "1"
 ///     dotnet test --filter FullyQualifiedName~MissionReplayTests
 ///
 ///     # accept the current pipeline's reading of every fixture, after reviewing why it changed
-///     $env:SPLAT_BLESS_MISSION_FIXTURES = "1"
+///     $env:AMBERTHEORY_BLESS_MISSION_FIXTURES = "1"
 ///     dotnet test --filter FullyQualifiedName~MissionReplayTests
 ///
 /// One test, not one per fixture, on purpose: the suite's advertised count is bound to the assembly,
@@ -41,7 +41,7 @@ namespace MissionController.Tests;
 public sealed class MissionReplayTests
 {
     /// <summary>Set to <c>1</c> to rewrite each fixture's expectations from this replay instead of asserting them.</summary>
-    public const string BlessVariable = "SPLAT_BLESS_MISSION_FIXTURES";
+    public const string BlessVariable = "AMBERTHEORY_BLESS_MISSION_FIXTURES";
 
     private readonly ITestOutputHelper _out;
 
@@ -155,7 +155,7 @@ public sealed class MissionReplayTests
     [Fact]
     public async Task TheExporter_TurnsARunTheConsoleIndexed_IntoAFixtureThatReplaysClean()
     {
-        string dir = Path.Combine(Path.GetTempPath(), "splat-export-" + Guid.NewGuid().ToString("N"));
+        string dir = Path.Combine(Path.GetTempPath(), "ambertheory-export-" + Guid.NewGuid().ToString("N"));
         string fixtures = Path.Combine(dir, "fixtures");
         string dbPath = Path.Combine(dir, "missioncontroller.db");
         Directory.CreateDirectory(dir);

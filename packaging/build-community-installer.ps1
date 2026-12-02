@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing is available; see COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 #requires -Version 5.1
 [CmdletBinding()]
 param(
@@ -20,14 +20,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 . "$PSScriptRoot\community-integrity.ps1"
-. "$PSScriptRoot\splat-guest-package.ps1"
+. "$PSScriptRoot\ambertheory-guest-package.ps1"
 . "$PSScriptRoot\code-signing.ps1"
 # Resolved before anything is staged, so a broken identity fails in seconds rather than after the copy.
-$signing = Get-SplatSigningProfile
+$signing = Get-AmberTheorySigningProfile
 $guestBuild = $null
 if ($GuestBuildDirectory) {
     if ($RootfsPath -or $RootfsSha256) { throw 'Use GuestBuildDirectory or raw RootfsPath/RootfsSha256, not both.' }
-    $guestBuild = Get-SplatGuestBuild -Directory $GuestBuildDirectory
+    $guestBuild = Get-AmberTheoryGuestBuild -Directory $GuestBuildDirectory
     $RootfsPath = $guestBuild.rootfsPath
     $RootfsSha256 = $guestBuild.sha256
 }
@@ -46,11 +46,11 @@ foreach ($marker in @('MissionController.UI.exe', 'MissionController.UI.dll', 'M
 if ($signing) {
     # A signed installer around unsigned binaries is half a release: Windows judges each executable it
     # starts (Smart App Control, App Control policies), not the installer that put it there.
-    $unsigned = @(Get-SplatUnsignedOwnBinaries -Directory $payload -Root $root)
+    $unsigned = @(Get-AmberTheoryUnsignedOwnBinaries -Directory $payload -Root $root)
     if ((Get-AuthenticodeSignature -LiteralPath $McpBinary).Status -eq 'NotSigned') { $unsigned += $McpBinary }
     if ($unsigned) {
         throw ("A signing identity is configured but these binaries are unsigned; rebuild them with " +
-            "build-client-dist.ps1 and publish-splat-mcp.ps1 under the same identity: $($unsigned -join ', ')")
+            "build-client-dist.ps1 and publish-ambertheory-mcp.ps1 under the same identity: $($unsigned -join ', ')")
     }
 }
 if ($RootfsPath -and -not $RootfsSha256) { throw 'A rootfs requires its expected publisher SHA-256.' }
@@ -68,7 +68,7 @@ if ($McpBuildManifest) {
         (Get-FileHash -LiteralPath $DaemonBinary -Algorithm SHA256).Hash -ne $mcpBuild.daemonSha256) {
         throw 'MCP build metadata does not match the supplied Windows and Linux binaries.'
     }
-    Assert-SplatSourceInventory -Expected $mcpBuild.sourceInputs -Actual @(Get-SplatSourceInventory -Root $root -BuildInputsOnly)
+    Assert-AmberTheorySourceInventory -Expected $mcpBuild.sourceInputs -Actual @(Get-AmberTheorySourceInventory -Root $root -BuildInputsOnly)
 }
 $entries = @(Get-ChildItem -LiteralPath $payload -Recurse -Force)
 if ($entries | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }) {
@@ -94,10 +94,10 @@ $inventory = @(foreach ($file in $files) {
     if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash -ne $before) { throw "Payload changed during staging: $relative" }
     [ordered]@{ path = 'App/' + $relative.Replace('\', '/'); bytes = $file.Length; sha256 = $before }
 })
-Copy-Item -LiteralPath $McpBinary -Destination (Join-Path $stage 'Tools\splat-mcp.exe')
-Copy-Item -LiteralPath $DaemonBinary -Destination (Join-Path $stage 'Linux\splat-agent')
+Copy-Item -LiteralPath $McpBinary -Destination (Join-Path $stage 'Tools\ambertheory-mcp.exe')
+Copy-Item -LiteralPath $DaemonBinary -Destination (Join-Path $stage 'Linux\ambertheory-agent')
 if ($mcpBuild) { Copy-Item -LiteralPath $McpBuildManifest -Destination (Join-Path $stage 'MCP-BUILD-MANIFEST.json') }
-foreach ($name in @('bootstrap-community-wsl.ps1', 'provision-community-guest.sh', 'probe-caller-identity.ps1', 'verify-community-package.ps1', 'splat-guest-package.ps1')) {
+foreach ($name in @('bootstrap-community-wsl.ps1', 'provision-community-guest.sh', 'probe-caller-identity.ps1', 'verify-community-package.ps1', 'ambertheory-guest-package.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $stage 'packaging')
 }
 if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'caller-identity-listener.c')) {
@@ -110,20 +110,20 @@ foreach ($name in @('THREAT-MODEL.md', 'LITE-GUEST.md')) {
     Copy-Item -LiteralPath (Join-Path $root "docs\$name") -Destination (Join-Path $stage 'docs')
 }
 foreach ($name in @('daemon-probe.json', 'last-hop-probe.json')) {
-    Copy-Item -LiteralPath (Join-Path $root "native\splat-agent\evidence\$name") -Destination (Join-Path $stage 'evidence')
+    Copy-Item -LiteralPath (Join-Path $root "native\ambertheory-agent\evidence\$name") -Destination (Join-Path $stage 'evidence')
 }
 & "$PSScriptRoot\write-distribution-license.ps1" -Destination $stage
 & "$PSScriptRoot\collect-community-dependencies.ps1" -WindowsPayload $payload -Destination $stage
 $dependencies = Get-Content -LiteralPath (Join-Path $stage 'DEPENDENCIES.json') -Raw | ConvertFrom-Json
-if ($guestBuild) { Copy-SplatGuestBuild -Build $guestBuild -Destination (Join-Path $stage 'Linux') }
+if ($guestBuild) { Copy-AmberTheoryGuestBuild -Build $guestBuild -Destination (Join-Path $stage 'Linux') }
 elseif ($RootfsPath) { Copy-Item -LiteralPath $RootfsPath -Destination (Join-Path $stage 'Linux\rootfs.tar.xz') }
 if ($SourceArchive) {
-    Copy-Item -LiteralPath $SourceArchive -Destination (Join-Path $stage ('SPLAT-Source' + [IO.Path]::GetExtension($SourceArchive)))
+    Copy-Item -LiteralPath $SourceArchive -Destination (Join-Path $stage ('AmberTheory-Source' + [IO.Path]::GetExtension($SourceArchive)))
 } else {
-    $sourceInventory = @(Get-SplatSourceInventory -Root $root)
-    Write-SplatSourceArchive -Root $root -Path (Join-Path $stage 'SPLAT-Source.zip') -Inventory $sourceInventory
+    $sourceInventory = @(Get-AmberTheorySourceInventory -Root $root)
+    Write-AmberTheorySourceArchive -Root $root -Path (Join-Path $stage 'AmberTheory-Source.zip') -Inventory $sourceInventory
     [IO.File]::WriteAllText((Join-Path $stage 'SOURCE-INVENTORY.json'), (ConvertTo-Json -InputObject $sourceInventory -Depth 4) + "`n", [Text.UTF8Encoding]::new($false))
-    if ($mcpBuild) { Assert-SplatSourceInventory -Expected $mcpBuild.sourceInputs -Actual @(Get-SplatSourceInventory -Root $root -BuildInputsOnly) }
+    if ($mcpBuild) { Assert-AmberTheorySourceInventory -Expected $mcpBuild.sourceInputs -Actual @(Get-AmberTheorySourceInventory -Root $root -BuildInputsOnly) }
 }
 $testSummary = $null
 if ($TestResultsPath) {
@@ -136,15 +136,15 @@ $runtime = Get-Content -LiteralPath (Join-Path $payload 'MissionController.UI.ru
 $commit = (& git -C $root rev-parse HEAD | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw 'Could not record the source-reference revision.' }
 $manifest = [ordered]@{
-    schema = 1; product = 'SPLAT Community Test Candidate'; version = $Version
+    schema = 1; product = 'AmberTheory Community Test Candidate'; version = $Version
     builtUtc = [DateTimeOffset]::UtcNow.ToString('o'); publisher = 'Platten Industries LLC'
-    license = 'AGPL-3.0-only'; commercialLicense = 'Separate agreement with Platten Industries; see COMMERCIAL.md.'
+    license = 'MIT OR Apache-2.0'; commercialLicense = 'Support and the Corporate edition by separate agreement with Platten Industries; see COMMERCIAL.md.'
     thirdPartyLicenseScope = 'Third-party components retain their own licenses.'
     sourceReferenceCommit = $commit; compiledPayloadRebuilt = $false
     customDllSourceCompleteness = if ($dependencies.unresolvedDlls -eq 0) { 'PROJECT_SOURCES_LOCATED; PRESERVED_BINARIES_NOT_REBUILT' } else { 'UNRESOLVED_DLLS; SEE DEPENDENCIES.json' }
     sourceArchiveIncluded = $true; runtime = $runtime.runtimeOptions.includedFrameworks
-    bpfSourceReferenceSha256 = (Get-FileHash -LiteralPath (Join-Path $root 'native\splat-agent\src\bpf\lease_lsm.bpf.c') -Algorithm SHA256).Hash.ToLowerInvariant()
-    daemonSha256 = (Get-FileHash -LiteralPath (Join-Path $stage 'Linux\splat-agent') -Algorithm SHA256).Hash.ToLowerInvariant()
+    bpfSourceReferenceSha256 = (Get-FileHash -LiteralPath (Join-Path $root 'native\ambertheory-agent\src\bpf\lease_lsm.bpf.c') -Algorithm SHA256).Hash.ToLowerInvariant()
+    daemonSha256 = (Get-FileHash -LiteralPath (Join-Path $stage 'Linux\ambertheory-agent') -Algorithm SHA256).Hash.ToLowerInvariant()
     rootfsSha256 = if ($RootfsPath) { $RootfsSha256.ToLowerInvariant() } else { $null }
     rootfsIncluded = [bool]$RootfsPath; tests = $testSummary
     guestBuild = if ($guestBuild) { [ordered]@{ name = $guestBuild.name; base = $guestBuild.base
@@ -153,7 +153,7 @@ $manifest = [ordered]@{
     # Names the identity the compile signs with; the compile fails rather than ship the installer unsigned.
     installerSignature = if ($signing) { "$($signing.Kind): $($signing.Identity)" } else { 'UNSIGNED' }
     secondaryPrincipalBridge = if ($mcpBuild) { $mcpBuild.managedBridge } else { 'NOT_ATTESTED' }; roadmap24Closed = $false
-    mcpSha256 = (Get-FileHash -LiteralPath (Join-Path $stage 'Tools\splat-mcp.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+    mcpSha256 = (Get-FileHash -LiteralPath (Join-Path $stage 'Tools\ambertheory-mcp.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
     mcpBuildManifestIncluded = [bool]$mcpBuild
     windowsFiles = $inventory
 }
@@ -165,14 +165,14 @@ $sums = @(Get-ChildItem -LiteralPath $stage -Recurse -File | ForEach-Object {
 })
 [IO.File]::WriteAllText((Join-Path $stage 'SHA256SUMS.txt'), (($sums | Sort-Object) -join "`n") + "`n", $utf8)
 & "$PSScriptRoot\verify-community-package.ps1" -PackagePath $stage | Out-Null
-$innoSigning = if ($signing) { @("/Ssplatsign=$(Get-SplatInnoSignCommand -Signing $signing)", '/DSignToolName=splatsign') } else { @() }
-& $CompilerPath /Qp @innoSigning "/DStageDir=$stage" "/DOutputDir=$output" "/DAppVersion=$Version" "$PSScriptRoot\splat-community.iss"
+$innoSigning = if ($signing) { @("/Sambertheorysign=$(Get-AmberTheoryInnoSignCommand -Signing $signing)", '/DSignToolName=ambertheorysign') } else { @() }
+& $CompilerPath /Qp @innoSigning "/DStageDir=$stage" "/DOutputDir=$output" "/DAppVersion=$Version" "$PSScriptRoot\ambertheory-community.iss"
 if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed (exit $LASTEXITCODE)." }
-$installer = Join-Path $output "SPLAT-Community-$Version-Setup.exe"
+$installer = Join-Path $output "AmberTheory-Community-$Version-Setup.exe"
 if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw 'Compiler reported success without producing the installer.' }
-$installerSigner = if ($signing) { Assert-SplatSigned -Path $installer } else { $null }
+$installerSigner = if ($signing) { Assert-AmberTheorySigned -Path $installer } else { $null }
 $description = [Diagnostics.FileVersionInfo]::GetVersionInfo($installer).FileDescription
-if ($description -notmatch 'AGPL-3.0' -or $description -notmatch 'Platten Industries') { throw 'The installer lost its license metadata.' }
+if ($description -notmatch 'MIT OR Apache-2.0' -or $description -notmatch 'Platten Industries') { throw 'The installer lost its license metadata.' }
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $([IO.Path]::GetFileName($installer))`n", $utf8)
 [pscustomobject]@{ installer = $installer; sha256 = $hash; windowsFiles = $inventory.Count; distributionReady = $false

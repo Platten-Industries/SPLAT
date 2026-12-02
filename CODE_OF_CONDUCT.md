@@ -22,7 +22,7 @@ This project is small and technical. The standard is short on purpose.
   appearance.
 - Sexual language or imagery, and unwelcome sexual attention of any kind.
 - Publishing someone's private information without their consent.
-- Using this project's channels to coordinate attacks on systems, people or organisations. SPLAT is
+- Using this project's channels to coordinate attacks on systems, people or organisations. AmberTheory is
   a tool for running agents against live platforms; help with doing that to systems you are not
   authorised to touch is not in scope here and will not be given.
 

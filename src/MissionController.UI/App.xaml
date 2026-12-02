@@ -10,7 +10,7 @@
                 <!-- ms-appx:/// resolves within THIS assembly. A leading "/AssemblyName/..." path is
                      the cross-assembly form, so WinUI looked for a literal "MissionController.UI"
                      subfolder, failed, and threw XamlParseException before any window existed. -->
-                <ResourceDictionary Source="ms-appx:///Styles/SplatDesignTokens.xaml" />
+                <ResourceDictionary Source="ms-appx:///Styles/AmberTheoryDesignTokens.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Default">
@@ -53,10 +53,10 @@
             <!-- Electric Energy Button Style with Blue Lightning Glow -->
             <Style x:Key="ElectricEnergyButtonStyle" TargetType="Button">
                 <Setter Property="Background" Value="{StaticResource ElectricBlueEnergyBrush}" />
-                <Setter Property="Foreground" Value="{ThemeResource SplatOnAccentBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource AmberTheoryOnAccentBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource ElectricBorderGlowBrush}" />
                 <Setter Property="BorderThickness" Value="2" />
-                <Setter Property="CornerRadius" Value="{StaticResource SplatCornerRadiusMedium}" />
+                <Setter Property="CornerRadius" Value="{StaticResource AmberTheoryCornerRadiusMedium}" />
                 <Setter Property="Padding" Value="20,12" />
                 <Setter Property="FontWeight" Value="Bold" />
                 <Setter Property="FontSize" Value="14" />
@@ -65,7 +65,7 @@
             <Style x:Key="CompactActivityRingStyle" TargetType="ProgressRing">
                 <Setter Property="Width" Value="18" />
                 <Setter Property="Height" Value="18" />
-                <Setter Property="Foreground" Value="{ThemeResource SplatAccentBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource AmberTheoryAccentBrush}" />
                 <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
 

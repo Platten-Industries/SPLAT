@@ -49,7 +49,7 @@
 
 .PARAMETER AllowDirtyTree
     Prove the working tree as it stands even when it holds uncommitted changes under
-    native/splat-agent or src. Without it an expired proof is refused rather than built from, and
+    native/ambertheory-agent or src. Without it an expired proof is refused rather than built from, and
     recorded over, somebody's unfinished work.
 
 .PARAMETER Force
@@ -60,7 +60,7 @@
 [CmdletBinding()]
 param(
     [string]$Repo,
-    [string]$LogPath = "$env:LOCALAPPDATA\SPLAT\reprove.log",
+    [string]$LogPath = "$env:LOCALAPPDATA\AmberTheory\reprove.log",
     [switch]$Force,
     [switch]$AllowDirtyTree,
     [switch]$CheckOnly
@@ -97,8 +97,8 @@ if (-not (Test-Path (Join-Path $Repo '.git'))) {
     Fail "$Repo is not a git repository."
 }
 
-$evidenceRelative = 'native/splat-agent/evidence/daemon-probe.json'
-$sourceRelative = 'native/splat-agent/src/bpf/lease_lsm.bpf.c'
+$evidenceRelative = 'native/ambertheory-agent/evidence/daemon-probe.json'
+$sourceRelative = 'native/ambertheory-agent/src/bpf/lease_lsm.bpf.c'
 
 # ------------------------------------------------------------------------------------------------
 # Never while a proof is already in flight. A re-proof stops the installed service and brings up a
@@ -129,7 +129,7 @@ $revision = (& git -C $Repo rev-parse --short origin/main).Trim()
 # Hashed from the blob itself, written out by git rather than reconstructed here: cmd's redirection
 # copies the bytes through untouched, where Set-Content would re-encode them and PowerShell 5.1 has no
 # utf8NoBOM to stop it. A changed byte is a changed hash, and this hash decides whether a claim stands.
-$tempSource = Join-Path ([System.IO.Path]::GetTempPath()) ("splat-bpf-" + [guid]::NewGuid().ToString('N') + '.c')
+$tempSource = Join-Path ([System.IO.Path]::GetTempPath()) ("ambertheory-bpf-" + [guid]::NewGuid().ToString('N') + '.c')
 try {
     & cmd /c "git -C ""$Repo"" cat-file blob origin/main:$sourceRelative > ""$tempSource"""
     if (-not (Test-Path $tempSource)) { Fail "could not read $sourceRelative out of origin/main." }
@@ -156,7 +156,7 @@ if ($LASTEXITCODE -eq 0 -and $evidenceJson) {
 # The commit that last recorded the evidence, and every daemon source file changed after it on
 # origin/main. The commit that recorded it may carry source changes of its own; those are the ones
 # it proved, so the comparison starts from it rather than from its parent.
-$daemonPaths = @('native/splat-agent/src', 'native/splat-agent/Cargo.toml', 'native/splat-agent/Cargo.lock', 'native/splat-agent/build.rs')
+$daemonPaths = @('native/ambertheory-agent/src', 'native/ambertheory-agent/Cargo.toml', 'native/ambertheory-agent/Cargo.lock', 'native/ambertheory-agent/build.rs')
 $evidenceCommit = (& git -C $Repo log -1 --format=%H origin/main -- $evidenceRelative)
 $daemonMoved = @()
 if ($evidenceCommit) {
@@ -194,17 +194,17 @@ if ($CheckOnly) {
 # the evidence directory - including a peer's uncommitted evidence. A scheduled run cannot tell an
 # abandoned edit from an agent mid-task, so it refuses; -AllowDirtyTree is the operator saying which.
 # ------------------------------------------------------------------------------------------------
-$dirty = @(& git -C $Repo status --porcelain -- 'native/splat-agent' 'src')
+$dirty = @(& git -C $Repo status --porcelain -- 'native/ambertheory-agent' 'src')
 if ($dirty.Count -gt 0 -and -not $AllowDirtyTree) {
     Write-Line "refused  $verdict"
-    Write-Line "         the working tree holds $($dirty.Count) uncommitted or untracked path(s) under native/splat-agent"
+    Write-Line "         the working tree holds $($dirty.Count) uncommitted or untracked path(s) under native/ambertheory-agent"
     Write-Line "         or src. A re-proof would build those and record over any evidence there. Commit them, or"
     Write-Line "         rerun with -AllowDirtyTree to prove the tree as it stands."
     exit 3
 }
 if ($dirty.Count -gt 0) {
     Write-Line "WARNING  proving the tree as it stands (-AllowDirtyTree): $($dirty.Count) uncommitted path(s) under"
-    Write-Line "         native/splat-agent or src, so the evidence will not describe origin/main."
+    Write-Line "         native/ambertheory-agent or src, so the evidence will not describe origin/main."
 }
 
 Write-Line "$verdict - re-proving in $Repo."

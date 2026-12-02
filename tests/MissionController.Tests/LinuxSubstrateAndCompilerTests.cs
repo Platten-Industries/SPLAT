@@ -57,7 +57,7 @@ public class LinuxSubstrateAndCompilerTests
         var template = CreateMockTemplate();
         var missionId = Guid.NewGuid();
 
-        var lease = _compiler.CompileTemplatePolicy(template, missionId, "/tmp/splat_test");
+        var lease = _compiler.CompileTemplatePolicy(template, missionId, "/tmp/ambertheory_test");
 
         Assert.NotNull(lease);
         Assert.Equal(missionId, lease.MissionId);
@@ -80,7 +80,7 @@ public class LinuxSubstrateAndCompilerTests
         var template = CreateMockTemplate("/bin/df");
         template = template with { Tool = template.Tool with { Substrate = ToolSubstrate.LinuxLease } };
 
-        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/var/lib/splat/missions/x");
+        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/var/lib/ambertheory/missions/x");
 
         Assert.Equal(new[] { "/etc/shadow", "/etc/sudoers" }, lease.ProtectedInodes.Select(i => i.SourcePath).ToArray());
         Assert.True(lease.EphemeralWorkspace);
@@ -93,7 +93,7 @@ public class LinuxSubstrateAndCompilerTests
         var template = CreateMockTemplate("curl.exe");
         var missionId = Guid.NewGuid();
 
-        var lease = _compiler.CompileTemplatePolicy(template, missionId, "/tmp/splat_test");
+        var lease = _compiler.CompileTemplatePolicy(template, missionId, "/tmp/ambertheory_test");
 
         Assert.NotEmpty(lease.AllowedExecInodes);
         var execPaths = lease.AllowedExecInodes.Select(i => i.SourcePath).ToList();
@@ -105,7 +105,7 @@ public class LinuxSubstrateAndCompilerTests
     public void PolicyCompiler_EnforcesAirgapWhenNoEgressConfigured()
     {
         var template = CreateMockTemplate(fqdn: "none");
-        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test");
+        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test");
 
         Assert.False(lease.AllowNetwork);
         Assert.Empty(lease.AllowedEgressIps);
@@ -118,7 +118,7 @@ public class LinuxSubstrateAndCompilerTests
         // no longer opens the tool's network: the default rule names the model gateway, which the
         // host reaches, and reading that as tool egress is what opened the whole catalogue.
         var template = CreateMockTemplate(fqdn: "127.0.0.1", port: 8080, scope: EgressScope.ToolProcess);
-        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test");
+        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test");
 
         Assert.True(lease.AllowNetwork);
         Assert.Contains("127.0.0.1", lease.AllowedEgressIps);
@@ -129,7 +129,7 @@ public class LinuxSubstrateAndCompilerTests
     public void PolicyCompiler_ClampsResourceLimitsAndDuration()
     {
         var template = CreateMockTemplate(maxRam: 512 * 1024 * 1024, maxCpu: 60);
-        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test", leaseDurationSeconds: 10);
+        var lease = _compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test", leaseDurationSeconds: 10);
 
         Assert.Equal(10u, lease.LeaseDurationSeconds);
         Assert.Equal(512UL * 1024 * 1024, lease.Limits.MaxMemoryBytes);
@@ -139,7 +139,7 @@ public class LinuxSubstrateAndCompilerTests
         // compiling a template must never turn it on. This assertion used to demand the promise.
         Assert.NotNull(lease.OverlayFs);
         Assert.False(lease.OverlayFs.EnableCow);
-        Assert.Equal("/var/splat/baseline", lease.OverlayFs.LowerDir);
+        Assert.Equal("/var/ambertheory/baseline", lease.OverlayFs.LowerDir);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class LinuxSubstrateAndCompilerTests
             scope: EgressScope.ToolProcess);
 
         var ex = Assert.Throws<PolicyCompilationException>(() =>
-            compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test"));
+            compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test"));
 
         Assert.Contains("unresolvable.mission.internal", ex.Message);
     }
@@ -215,7 +215,7 @@ public class LinuxSubstrateAndCompilerTests
             scope: EgressScope.ToolProcess);
 
         var ex = Assert.Throws<PolicyCompilationException>(() =>
-            compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test"));
+            compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test"));
 
         Assert.Contains("no usable IPv4 addresses", ex.Message);
     }
@@ -234,7 +234,7 @@ public class LinuxSubstrateAndCompilerTests
             port: 8443,
             scope: EgressScope.ToolProcess);
 
-        var lease = compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test");
+        var lease = compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test");
 
         Assert.True(lease.AllowNetwork);
         Assert.Equal(2, lease.AllowedEgressIps.Count);
@@ -256,7 +256,7 @@ public class LinuxSubstrateAndCompilerTests
             port: 8080,
             scope: EgressScope.ToolProcess);
 
-        var lease = compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/splat_test");
+        var lease = compiler.CompileTemplatePolicy(template, Guid.NewGuid(), "/tmp/ambertheory_test");
 
         Assert.True(lease.AllowNetwork);
         Assert.Contains("127.0.0.1", lease.AllowedEgressIps);
@@ -268,11 +268,11 @@ public class LinuxSubstrateAndCompilerTests
     {
         var templateNegative = CreateMockTemplate(fqdn: "127.0.0.1", port: -5, scope: EgressScope.ToolProcess);
         Assert.Throws<PolicyCompilationException>(() =>
-            _compiler.CompileTemplatePolicy(templateNegative, Guid.NewGuid(), "/tmp/splat_test"));
+            _compiler.CompileTemplatePolicy(templateNegative, Guid.NewGuid(), "/tmp/ambertheory_test"));
 
         var templateOverflow = CreateMockTemplate(fqdn: "127.0.0.1", port: 70000, scope: EgressScope.ToolProcess);
         Assert.Throws<PolicyCompilationException>(() =>
-            _compiler.CompileTemplatePolicy(templateOverflow, Guid.NewGuid(), "/tmp/splat_test"));
+            _compiler.CompileTemplatePolicy(templateOverflow, Guid.NewGuid(), "/tmp/ambertheory_test"));
     }
 
     private sealed class ThrowingHostAddressResolver : IHostAddressResolver

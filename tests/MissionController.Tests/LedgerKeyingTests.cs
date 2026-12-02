@@ -9,7 +9,7 @@ using MissionController.Host;
 using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Audit;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -25,7 +25,7 @@ public sealed class LedgerKeyingTests : IDisposable
     private static readonly byte[] KeyA = RandomNumberGenerator.GetBytes(32);
     private static readonly byte[] KeyB = RandomNumberGenerator.GetBytes(32);
 
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "splat-ledger-key-" + Guid.NewGuid().ToString("N"));
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "ambertheory-ledger-key-" + Guid.NewGuid().ToString("N"));
     private readonly string _db;
     private readonly SqliteStorageContext _context;
 
@@ -145,6 +145,34 @@ public sealed class LedgerKeyingTests : IDisposable
         }
 
         Assert.False(await Ledger(KeyA).VerifyLedgerIntegrityAsync());
+    }
+
+    /// <summary>
+    /// The whole chain rewritten by a writer who never held the key: new text in the first entry, no
+    /// commitment on any row, every row chained with the plaintext hash that needs no key, and every
+    /// row labelled keyed. The verifier used to check a row without a commitment under that plaintext
+    /// hash whatever version it claimed, and still count the chain as keyed, so this passed under the
+    /// operator's key. The control is the last assertion: the same rows labelled as the legacy chain
+    /// they really are do verify, so the forgery is refused for its label and not for a wrong hash.
+    /// </summary>
+    [Fact]
+    public async Task AChainRewrittenWithoutCommitments_DoesNotVerifyAsTheVersionItClaims()
+    {
+        await Append(KeyA, "FIRST");
+        await Append(KeyA, "SECOND");
+        Assert.True(await Ledger(KeyA).VerifyLedgerIntegrityAsync());
+
+        RewriteWithoutCommitments(SqliteChainedAuditLedger.KeyedVersion);
+        Assert.Equal(new long[] { 3, 3 }, Versions());
+        Assert.Contains(await Ledger(KeyA).GetAuditLogsAsync(), e => e.Details == "a rewritten entry");
+        Assert.False(await Ledger(KeyA).VerifyLedgerIntegrityAsync());
+
+        // The same holds one version down: a version 2 row always carries its commitment too.
+        RewriteWithoutCommitments(SqliteChainedAuditLedger.UnkeyedVersion);
+        Assert.False(await Ledger(null).VerifyLedgerIntegrityAsync());
+
+        RewriteWithoutCommitments(SqliteChainedAuditLedger.PlaintextVersion);
+        Assert.True(await Ledger(null).VerifyLedgerIntegrityAsync());
     }
 
     [Fact]
@@ -273,6 +301,42 @@ public sealed class LedgerKeyingTests : IDisposable
             update.Parameters.AddWithValue("$c", commitment);
             update.Parameters.AddWithValue("$h", previous);
             update.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// Rewrites every entry with no key at all: no commitment and no salt, the plaintext hash of
+    /// version 1 over the text, and <paramref name="version"/> as the label on each row.
+    /// </summary>
+    private void RewriteWithoutCommitments(long version)
+    {
+        using var conn = _context.CreateConnection();
+        var rows = new List<(long Id, string Ts, string Mid, string Tid, string Act, string Det, string Op)>();
+        using (var read = conn.CreateCommand())
+        {
+            read.CommandText = "SELECT Id, TimestampUtc, MissionId, TemplateId, Action, Details, OperatorIdentity FROM AuditLedger ORDER BY Id;";
+            using var reader = read.ExecuteReader();
+            while (reader.Read())
+            {
+                rows.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
+                    reader.GetString(5), reader.GetString(6)));
+            }
+        }
+
+        string previous = new('0', 64);
+        foreach (var row in rows)
+        {
+            string details = row.Id == 1 ? "a rewritten entry" : row.Det;
+            string hash = SqliteChainedAuditLedger.ComputeEntryHash(previous, row.Ts, row.Mid, row.Tid, row.Act, details, row.Op);
+            using var update = conn.CreateCommand();
+            update.CommandText = "UPDATE AuditLedger SET Details = $d, DetailsCommitment = NULL, DetailsSalt = NULL, PreviousHash = $p, EntryHash = $h, HashVersion = $v WHERE Id = $id;";
+            update.Parameters.AddWithValue("$d", details);
+            update.Parameters.AddWithValue("$p", previous);
+            update.Parameters.AddWithValue("$h", hash);
+            update.Parameters.AddWithValue("$v", version);
+            update.Parameters.AddWithValue("$id", row.Id);
+            update.ExecuteNonQuery();
+            previous = hash;
         }
     }
 

@@ -14,7 +14,7 @@ using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -159,7 +159,7 @@ public class DocumentationDriftTests
         // Widened past the README deliberately. Every phrase above was retired from the README, and
         // the guard was written there - but the claim a reader actually acts on lives in the Field
         // Guide, which nothing was watching. A retired claim is retired everywhere or nowhere.
-        foreach (string doc in new[] { "README.md", Path.Combine("docs", "TUTORIAL.md"), Path.Combine("docs", "SPLAT-Field-Guide.html") })
+        foreach (string doc in new[] { "README.md", Path.Combine("docs", "TUTORIAL.md"), Path.Combine("docs", "AmberTheory-Field-Guide.html") })
         {
             string text = File.ReadAllText(Path.Combine(RepositoryRoot(), doc));
             Assert.DoesNotContain(phrase, text, StringComparison.OrdinalIgnoreCase);
@@ -227,7 +227,7 @@ public class DocumentationDriftTests
     public void NoDocumentPromisesSubMillisecondCalls_UnlessTheBenchmarkRecordsIt()
     {
         double? measuredP50 = null;
-        string benchDir = Path.Combine(RepositoryRoot(), "src", "splat-bench", "evidence");
+        string benchDir = Path.Combine(RepositoryRoot(), "src", "ambertheory-bench", "evidence");
 
         if (Directory.Exists(benchDir))
         {
@@ -281,7 +281,7 @@ public class DocumentationDriftTests
             offenders.Count == 0,
             measuredP50 is null
                 ? "A document promises sub-millisecond execution, but no passing benchmark evidence exists under "
-                  + $"src/splat-bench/evidence. Run `dotnet run --project src/splat-bench -c Release` or drop the claim. Offenders: {string.Join("; ", offenders)}"
+                  + $"src/ambertheory-bench/evidence. Run `dotnet run --project src/ambertheory-bench -c Release` or drop the claim. Offenders: {string.Join("; ", offenders)}"
                 : $"A document promises sub-millisecond execution, but the recorded benchmark measured a p50 overhead of "
                   + $"{measuredP50:F2} ms. Offenders: {string.Join("; ", offenders)}");
     }
@@ -420,7 +420,7 @@ public class DocumentationDriftTests
             Assert.Contains("JobObjectBasicUIRestrictions", row.Value, StringComparison.Ordinal);
             Assert.Contains("Win32JobSandbox.cs", row.Value, StringComparison.Ordinal);
         }
-        string linux = File.ReadAllText(Path.Combine(root, "native", "splat-agent", "SUPPORTED_POLICY.md"));
+        string linux = File.ReadAllText(Path.Combine(root, "native", "ambertheory-agent", "SUPPORTED_POLICY.md"));
         Assert.Contains("ARCHITECTURE-windows-substrate.md#what-this-substrate-does-not-do", linux, StringComparison.Ordinal);
     }
 
@@ -479,7 +479,7 @@ public class DocumentationDriftTests
     public void TheDaemonEnforcementClaim_MatchesItsProbeEvidence()
     {
         string readme = ReadmeText();
-        string file = Path.Combine(RepositoryRoot(), "native", "splat-agent", "evidence", "daemon-probe.json");
+        string file = Path.Combine(RepositoryRoot(), "native", "ambertheory-agent", "evidence", "daemon-probe.json");
 
         bool claimsEnforcing = readme.Contains("Enforcing, proven under root", StringComparison.OrdinalIgnoreCase);
         bool proven = false;
@@ -526,7 +526,7 @@ public class DocumentationDriftTests
             proven
                 ? $"{file} records a passing daemon probe, but the README does not describe the daemon as enforcing."
                 : $"The README describes the daemon as enforcing, but {file} does not record a passing probe. "
-                  + "Run native/splat-agent/probe-daemon.sh against a root daemon, or withdraw the claim.");
+                  + "Run native/ambertheory-agent/probe-daemon.sh against a root daemon, or withdraw the claim.");
     }
 
     /// <summary>
@@ -539,7 +539,7 @@ public class DocumentationDriftTests
     public void TheLastHopClaim_MatchesItsProbeEvidence()
     {
         string readme = ReadmeText();
-        string file = Path.Combine(RepositoryRoot(), "native", "splat-agent", "evidence", "last-hop-probe.json");
+        string file = Path.Combine(RepositoryRoot(), "native", "ambertheory-agent", "evidence", "last-hop-probe.json");
 
         bool claimsDemonstrated = readme.Contains("Demonstrated end to end", StringComparison.OrdinalIgnoreCase);
         bool proven = false;
@@ -588,7 +588,7 @@ public class DocumentationDriftTests
             proven
                 ? $"{file} records a passing last-hop run, but the README does not say the hop is demonstrated end to end."
                 : $"The README says the last hop is demonstrated end to end, but {file} does not record a passing run "
-                  + "against the BPF source that ships. Run native/splat-agent/probe-last-hop.ps1 against a root "
+                  + "against the BPF source that ships. Run native/ambertheory-agent/probe-last-hop.ps1 against a root "
                   + "daemon, or withdraw the claim.");
     }
 
@@ -601,8 +601,8 @@ public class DocumentationDriftTests
     [Fact]
     public void KernelViolationHook_NamesEveryHookTheKernelProgramReports()
     {
-        string source = File.ReadAllText(Path.Combine(RepositoryRoot(), "native", "splat-agent", "src", "bpf", "lease_lsm.bpf.c"));
-        string body = Regex.Match(source, @"enum splat_hook \{(?<body>[^}]*)\}").Groups["body"].Value;
+        string source = File.ReadAllText(Path.Combine(RepositoryRoot(), "native", "ambertheory-agent", "src", "bpf", "lease_lsm.bpf.c"));
+        string body = Regex.Match(source, @"enum ambertheory_hook \{(?<body>[^}]*)\}").Groups["body"].Value;
         var kernel = Regex.Matches(body, @"HOOK_(?<name>[A-Z_]+)\s*=\s*(?<value>\d+)")
             .ToDictionary(m => m.Groups["name"].Value, m => int.Parse(m.Groups["value"].Value));
         var named = new Dictionary<string, KernelViolationHook>
@@ -617,6 +617,14 @@ public class DocumentationDriftTests
             ["SETNICE"] = KernelViolationHook.SetNice,
             ["SETIOPRIO"] = KernelViolationHook.SetIoPriority,
             ["SETRLIMIT"] = KernelViolationHook.SetRlimit,
+            ["UNIX_CONNECT"] = KernelViolationHook.UnixConnect,
+            ["UNIX_SEND"] = KernelViolationHook.UnixSend,
+            ["NETLINK"] = KernelViolationHook.Netlink,
+            ["SOCKET"] = KernelViolationHook.Socket,
+            ["USERNS"] = KernelViolationHook.UserNamespace,
+            ["BIND"] = KernelViolationHook.Bind,
+            ["LISTEN"] = KernelViolationHook.Listen,
+            ["ACCEPT"] = KernelViolationHook.Accept,
         };
 
         Assert.Equal(named.Keys.Order(), kernel.Keys.Order());
@@ -643,7 +651,7 @@ public class DocumentationDriftTests
     /// <summary>The daemon's own kernel program, which is a deliberate fork of the canary's.</summary>
     private static string AgentBpfSourceSha256()
     {
-        string path = Path.Combine(RepositoryRoot(), "native", "splat-agent", "src", "bpf", "lease_lsm.bpf.c");
+        string path = Path.Combine(RepositoryRoot(), "native", "ambertheory-agent", "src", "bpf", "lease_lsm.bpf.c");
         using var sha = System.Security.Cryptography.SHA256.Create();
         return Convert.ToHexString(sha.ComputeHash(File.ReadAllBytes(path))).ToLowerInvariant();
     }
@@ -700,14 +708,14 @@ public class DocumentationDriftTests
     /// <see cref="NoDataSourceEscapesTheTestCounter"/> fails the moment one is introduced.
     /// </summary>
     /// <summary>
-    /// Set <c>SPLAT_SYNC_TEST_COUNT=1</c> to make this test rewrite the documented counts instead of
+    /// Set <c>AMBERTHEORY_SYNC_TEST_COUNT=1</c> to make this test rewrite the documented counts instead of
     /// asserting them. The count cannot be computed before the suite is built - it comes from
     /// reflecting over the compiled assembly - so there is no earlier point at which a build step
     /// could derive it. This is the next best thing: the number is still derived rather than typed,
     /// and by the same four regexes that detect the drift, so a spelling the detector can see is
     /// necessarily one the writer can fix.
     /// </summary>
-    private const string SyncEnvironmentVariable = "SPLAT_SYNC_TEST_COUNT";
+    private const string SyncEnvironmentVariable = "AMBERTHEORY_SYNC_TEST_COUNT";
 
     /// <summary>
     /// The sync path only earns its keep if it can write every spelling the detector can read. This
@@ -798,24 +806,24 @@ public class DocumentationDriftTests
     public void ThePublishedFieldGuide_IsTheSourceAsItStandsToday()
     {
         string root = RepositoryRoot();
-        string record = File.ReadAllText(Path.Combine(root, "docs", "SPLAT-Field-Guide.published"));
+        string record = File.ReadAllText(Path.Combine(root, "docs", "AmberTheory-Field-Guide.published"));
 
         var stated = Regex.Match(record, @"^sha256\s+(?<hex>[0-9a-f]{64})\s*$", RegexOptions.Multiline);
-        Assert.True(stated.Success, "docs/SPLAT-Field-Guide.published no longer records a sha256 line this test can read");
+        Assert.True(stated.Success, "docs/AmberTheory-Field-Guide.published no longer records a sha256 line this test can read");
 
         // Hashed as normalised text rather than raw bytes: this repository is checked out with
         // core.autocrlf on, so the same commit is CRLF in the shared tree and LF in a worktree, and
         // a byte hash would fail on which machine ran the test rather than on what the page says.
-        string source = File.ReadAllText(Path.Combine(root, "docs", "SPLAT-Field-Guide.html"))
+        string source = File.ReadAllText(Path.Combine(root, "docs", "AmberTheory-Field-Guide.html"))
             .Replace("\r\n", "\n");
         string actual = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source))).ToLowerInvariant();
 
         Assert.True(
             actual == stated.Groups["hex"].Value,
-            "docs/SPLAT-Field-Guide.html has moved ahead of the published artifact at " +
+            "docs/AmberTheory-Field-Guide.html has moved ahead of the published artifact at " +
             "https://claude.ai/code/artifact/18992308-da75-4782-87b8-20b6ba7b4311, so the page a reader " +
             $"opens is stale. Republish it from the current source, then record sha256 {actual} in " +
-            "docs/SPLAT-Field-Guide.published. Both halves - updating the hash alone just moves the lie.");
+            "docs/AmberTheory-Field-Guide.published. Both halves - updating the hash alone just moves the lie.");
     }
 
     /// <summary>
@@ -831,11 +839,11 @@ public class DocumentationDriftTests
     [Fact]
     public void ThePublishedRecord_SaysWhichVersionIsLiveAndWhatItChanged()
     {
-        string record = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "SPLAT-Field-Guide.published"));
+        string record = File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "AmberTheory-Field-Guide.published"));
 
         Assert.True(
             Regex.IsMatch(record, @"(?m)^version\s+\d+\s*$"),
-            "docs/SPLAT-Field-Guide.published no longer records which artifact version is live. " +
+            "docs/AmberTheory-Field-Guide.published no longer records which artifact version is live. " +
             "Record it with -RecordPublished -Version <n>.");
 
         // `\s*$`, for the same reason the version check above carries it: git checks this file out
@@ -846,7 +854,7 @@ public class DocumentationDriftTests
         var handoff = Regex.Match(record, @"(?m)^handoff\s+(?<line>\S[^\r\n]*?)\s*$");
         Assert.True(
             handoff.Success && handoff.Groups["line"].Value.Trim().Length >= 20,
-            "docs/SPLAT-Field-Guide.published no longer carries a handoff line saying what the live " +
+            "docs/AmberTheory-Field-Guide.published no longer carries a handoff line saying what the live " +
             "version changed. Record it with -RecordPublished -Handoff \"<one line>\".");
     }
 

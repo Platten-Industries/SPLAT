@@ -1,6 +1,6 @@
-# Reporting a security problem in SPLAT
+# Reporting a security problem in AmberTheory
 
-**Written 2026-10-09.** SPLAT is a containment substrate, so a defect in it is worth more to you
+**Written 2026-10-09.** AmberTheory is a containment substrate, so a defect in it is worth more to you
 reported than published. This page says where to send one, what you get back, and — the part worth
 reading first — which weaknesses are already known and documented, so you do not spend a weekend
 rediscovering something that is on the roadmap.
@@ -61,7 +61,7 @@ confirmation, and will be answered as such, but it is not news:
   recorded, and open as roadmap row 2.4. See
   [`docs/THREAT-MODEL.md`, *Who may drive the lease daemon*](docs/THREAT-MODEL.md#who-may-drive-the-lease-daemon).
 - **Everything the lease does not police**, enumerated per row with the evidence behind each:
-  [`native/splat-agent/SUPPORTED_POLICY.md`, *Not policed, and not claimed to be*](native/splat-agent/SUPPORTED_POLICY.md#not-policed-and-not-claimed-to-be).
+  [`native/ambertheory-agent/SUPPORTED_POLICY.md`, *Not policed, and not claimed to be*](native/ambertheory-agent/SUPPORTED_POLICY.md#not-policed-and-not-claimed-to-be).
 - **What the Windows substrate does not do**, including that job-object UI limits are still open, so
   a tool runs on the operator's desktop without UI restrictions:
   [`docs/ARCHITECTURE-windows-substrate.md`](docs/ARCHITECTURE-windows-substrate.md#what-this-substrate-does-not-do).
@@ -73,7 +73,7 @@ confirmation, and will be answered as such, but it is not news:
 
 ## Out of scope
 
-- Anything requiring local administrator, or physical access, on the machine SPLAT runs on.
+- Anything requiring local administrator, or physical access, on the machine AmberTheory runs on.
   Administrators are outside the boundary and the documents say so.
 - Third-party dependencies, which keep their own licences and their own advisories — report those
   upstream, though telling us which version is affected is appreciated.

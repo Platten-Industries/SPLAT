@@ -14,9 +14,9 @@ namespace MissionController.Infrastructure.Windows.Copilot;
 public static class SemanticKernelExtensions
 {
     /// <summary>
-    /// Adds SPLAT Native Windows Copilot Safety Substrate and policy engine to the service container.
+    /// Adds AmberTheory Native Windows Copilot Safety Substrate and policy engine to the service container.
     /// </summary>
-    public static IServiceCollection AddSplatCopilotSafety(
+    public static IServiceCollection AddAmberTheoryCopilotSafety(
         this IServiceCollection services,
         CopilotSafetyPolicy? policy = null,
         SiemConfiguration? sentinelConfig = null)
@@ -35,8 +35,8 @@ public static class SemanticKernelExtensions
         services.AddSingleton<IProcessLauncher, SuspendedProcessLauncher>();
         services.AddSingleton<ICopilotSafetyPolicyEngine, CopilotSafetyPolicyEngine>();
         services.AddSingleton<ICopilotSafetySubstrate, CopilotSafetySubstrate>();
-        services.AddSingleton<SplatCopilotInvocationFilter>();
-        services.AddSingleton<SplatCopilotPlugin>();
+        services.AddSingleton<AmberTheoryCopilotInvocationFilter>();
+        services.AddSingleton<AmberTheoryCopilotPlugin>();
 
         return services;
     }

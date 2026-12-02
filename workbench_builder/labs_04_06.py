@@ -56,7 +56,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab4_s1_verify()">▶ Verify Pointer Math</button>
-              <button class="btn-action-next" id="lab4_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab4_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -67,7 +67,7 @@ const LABS_04_06 = [
 
       {
         title: "Stage 2: Hex Dump Forensics & The UTF-8 BOM Hazard",
-        theory: "A naive .NET StreamWriter(stream, Encoding.UTF8) prepends the 3-byte UTF-8 Byte Order Mark (0xEF, 0xBB, 0xBF). When passed into Rust's serde_json::from_slice, deserialization immediately fails with 'expected value at line 1 column 1'. SPLAT handles this zero-copy by slicing past the BOM (&buf[3..]) without heap allocation.",
+        theory: "A naive .NET StreamWriter(stream, Encoding.UTF8) prepends the 3-byte UTF-8 Byte Order Mark (0xEF, 0xBB, 0xBF). When passed into Rust's serde_json::from_slice, deserialization immediately fails with 'expected value at line 1 column 1'. AmberTheory handles this zero-copy by slicing past the BOM (&buf[3..]) without heap allocation.",
         task: "Implement the zero-copy BOM stripper in Rust: if the first 3 bytes match 0xEF, 0xBB, 0xBF, return the slice starting at offset 3.",
         leftTitle: "RUST ZERO-COPY BOM SLICER",
         leftSub: "stream_parser.rs",
@@ -97,7 +97,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab4_s2_verify()">▶ Run Cargo Test</button>
-              <button class="btn-action-next" id="lab4_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab4_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -112,11 +112,11 @@ const LABS_04_06 = [
 }`;
           const ta = document.getElementById('lab4_s2_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab4_s2'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab4_s2'] || starter;
             LAB_RUNNERS.updateGutter('lab4_s2_code', 'lab4_s2_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab4_s2_code', 'lab4_s2_gutter');
-              SPLAT_APP.state.userCode['lab4_s2'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab4_s2'] = ta.value;
             };
           }
         }
@@ -124,7 +124,7 @@ const LABS_04_06 = [
 
       {
         title: "Stage 3: Lock-Free Backpressure & Overflow Simulator",
-        theory: "If the consumer drains the BPF ring buffer slower than the kernel produces audit events, the ring buffer fills up and bpf_ringbuf_reserve returns NULL, dropping critical audit logs. SPLAT uses adaptive polling with epoll backpressure to prevent packet loss.",
+        theory: "If the consumer drains the BPF ring buffer slower than the kernel produces audit events, the ring buffer fills up and bpf_ringbuf_reserve returns NULL, dropping critical audit logs. AmberTheory uses adaptive polling with epoll backpressure to prevent packet loss.",
         task: "Adjust producer throughput and consumer polling frequency to maintain 0 dropped events under heavy load.",
         leftTitle: "TRAFFIC LOAD CONTROLS",
         leftSub: "EPoll Consumer",
@@ -169,7 +169,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab4_s3_verify()">▶ Run 5-Second Load Test</button>
-              <button class="btn-action-next" id="lab4_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab4_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -193,7 +193,7 @@ const LABS_04_06 = [
     stages: [
       {
         title: "Stage 1: State Transition Matrix Validator",
-        theory: "The SPLAT execution state machine follows an irreversible unidirectional progression: Created (0) -> LeaseAcquired (1) -> SuspendedSpawn (2) -> Executing (3) -> TelemetryGrounded (4) -> Terminated (5). Any attempt to skip states (e.g. Created -> Executing) or rewind backwards results in immediate process quarantine.",
+        theory: "The AmberTheory execution state machine follows an irreversible unidirectional progression: Created (0) -> LeaseAcquired (1) -> SuspendedSpawn (2) -> Executing (3) -> TelemetryGrounded (4) -> Terminated (5). Any attempt to skip states (e.g. Created -> Executing) or rewind backwards results in immediate process quarantine.",
         task: "Test the state machine transition engine: execute legal transitions and observe how illegal jumps are intercepted and quarantined.",
         leftTitle: "STATE MACHINE CONTROLLER",
         leftSub: "CURRENT STATE: Created",
@@ -227,7 +227,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab5_s1_verify()">▶ Audit Lifecycle Integrity</button>
-              <button class="btn-action-next" id="lab5_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab5_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -268,7 +268,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab5_s2_verify()">▶ Execute Race Simulation</button>
-              <button class="btn-action-next" id="lab5_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab5_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -281,11 +281,11 @@ const LABS_04_06 = [
 }`;
           const ta = document.getElementById('lab5_s2_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab5_s2'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab5_s2'] || starter;
             LAB_RUNNERS.updateGutter('lab5_s2_code', 'lab5_s2_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab5_s2_code', 'lab5_s2_gutter');
-              SPLAT_APP.state.userCode['lab5_s2'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab5_s2'] = ta.value;
             };
           }
         }
@@ -293,7 +293,7 @@ const LABS_04_06 = [
 
       {
         title: "Stage 3: Telemetry Grounder Fact-Checker",
-        theory: "AI agents frequently hallucinate actions they never performed (e.g. claiming to have patched a file or made an HTTP request). The SPLAT Telemetry Grounder cross-references agent textual assertions against immutable kernel eBPF event traces, catching hallucinations before reports are committed.",
+        theory: "AI agents frequently hallucinate actions they never performed (e.g. claiming to have patched a file or made an HTTP request). The AmberTheory Telemetry Grounder cross-references agent textual assertions against immutable kernel eBPF event traces, catching hallucinations before reports are committed.",
         task: "Verify agent claims against real eBPF kernel audit records to flag ungrounded actions.",
         leftTitle: "COGNITIVE AGENT CLAIM VS KERNEL AUDIT",
         leftSub: "Telemetry Cross-Checker",
@@ -329,7 +329,7 @@ const LABS_04_06 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">GROUNDER: splat::telemetry_grounder</span>
+              <span class="terminal-title">GROUNDER: ambertheory::telemetry_grounder</span>
               <span style="color:#8b949e;">Evidence Validation</span>
             </div>
             <div class="terminal-body" id="lab5_s3_term">
@@ -337,7 +337,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab5_s3_verify()">▶ Evaluate Grounding</button>
-              <button class="btn-action-next" id="lab5_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab5_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `
@@ -358,7 +358,7 @@ const LABS_04_06 = [
     stages: [
       {
         title: "Stage 1: eBPF 512-Byte Stack Frame Optimization",
-        theory: "The Linux kernel restricts eBPF program stack frames to strictly 512 bytes. Allocating large arrays or path buffers (e.g. char path[512]) immediately trips the verifier error: 'looks like your program exceeds 512 bytes stack limit'. SPLAT allocates per-CPU scratchpad maps to handle large buffers.",
+        theory: "The Linux kernel restricts eBPF program stack frames to strictly 512 bytes. Allocating large arrays or path buffers (e.g. char path[512]) immediately trips the verifier error: 'looks like your program exceeds 512 bytes stack limit'. AmberTheory allocates per-CPU scratchpad maps to handle large buffers.",
         task: "Refactor the C eBPF function to query the per-CPU array scratchpad map instead of allocating 512 bytes on the stack.",
         leftTitle: "C eBPF KERNEL SOURCE",
         leftSub: "path_filter.bpf.c",
@@ -388,7 +388,7 @@ const LABS_04_06 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab6_s1_verify()">▶ Verify Stack Limit</button>
-              <button class="btn-action-next" id="lab6_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab6_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -398,7 +398,7 @@ int BPF_PROG(restrict_open, struct file *file)
 {
     __u32 zero = 0;
     /* Use per-CPU scratchpad map to stay well under the 512-byte stack limit */
-    char *scratch = bpf_map_lookup_elem(&splat_scratchpad, &zero);
+    char *scratch = bpf_map_lookup_elem(&ambertheory_scratchpad, &zero);
     if (!scratch)
         return 0;
 
@@ -407,11 +407,11 @@ int BPF_PROG(restrict_open, struct file *file)
 }`;
           const ta = document.getElementById('lab6_s1_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab6_s1'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab6_s1'] || starter;
             LAB_RUNNERS.updateGutter('lab6_s1_code', 'lab6_s1_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab6_s1_code', 'lab6_s1_gutter');
-              SPLAT_APP.state.userCode['lab6_s1'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab6_s1'] = ta.value;
             };
           }
         }
@@ -449,17 +449,17 @@ int BPF_PROG(restrict_open, struct file *file)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab6_s2_verify()">▶ Run Memory Safety Audit</button>
-              <button class="btn-action-next" id="lab6_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab6_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
         onMount: () => {
-          const starter = `pub extern "C" fn splat_register_context(ctx: Box<AgentContext>) -> *mut AgentContext {
+          const starter = `pub extern "C" fn ambertheory_register_context(ctx: Box<AgentContext>) -> *mut AgentContext {
     // Surrender ownership to C host without invoking drop
     Box::into_raw(ctx)
 }
 
-pub extern "C" fn splat_destroy_context(ptr: *mut AgentContext) {
+pub extern "C" fn ambertheory_destroy_context(ptr: *mut AgentContext) {
     if !ptr.is_null() {
         // Reclaim ownership and allow Rust to deallocate
         unsafe { drop(Box::from_raw(ptr)); }
@@ -467,11 +467,11 @@ pub extern "C" fn splat_destroy_context(ptr: *mut AgentContext) {
 }`;
           const ta = document.getElementById('lab6_s2_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab6_s2'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab6_s2'] || starter;
             LAB_RUNNERS.updateGutter('lab6_s2_code', 'lab6_s2_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab6_s2_code', 'lab6_s2_gutter');
-              SPLAT_APP.state.userCode['lab6_s2'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab6_s2'] = ta.value;
             };
           }
         }
@@ -519,7 +519,7 @@ pub extern "C" fn splat_destroy_context(ptr: *mut AgentContext) {
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab6_s3_verify()">▶ Trigger GC Compaction</button>
-              <button class="btn-action-next" id="lab6_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab6_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,

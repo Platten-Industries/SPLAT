@@ -25,8 +25,8 @@ namespace MissionController.Host;
 /// </summary>
 public static class SubstrateProvisioner
 {
-    private const string AgentPath = "/opt/splat/splat-agent";
-    private const string UnitPath = "/etc/systemd/system/splat-agent.service";
+    private const string AgentPath = "/opt/ambertheory/ambertheory-agent";
+    private const string UnitPath = "/etc/systemd/system/ambertheory-agent.service";
 
     /// <summary>
     /// Root, because loading a BPF-LSM program and writing the cgroup tree need it — the WORKLOAD is
@@ -36,7 +36,7 @@ public static class SubstrateProvisioner
     /// </summary>
     private const string UnitFile =
         "[Unit]\n" +
-        "Description=SPLAT resident BPF-LSM lease daemon\n" +
+        "Description=AmberTheory resident BPF-LSM lease daemon\n" +
         "After=network.target\n" +
         "\n" +
         "[Service]\n" +
@@ -49,13 +49,13 @@ public static class SubstrateProvisioner
         // it "comes back on its own after a restart" was false on any guest that had rebooted.
         //
         // Here rather than in a mount unit or fstab: the requirement belongs to this daemon, so it
-        // travels with the unit that runs it and a stranger installing SPLAT gets it without reading
+        // travels with the unit that runs it and a stranger installing AmberTheory gets it without reading
         // anything. `mountpoint -q` first because mounting bpffs twice succeeds and stacks; the
         // absent-then-mount pair is not atomic, which is why the mount is allowed to fail.
         "ExecStartPre=/bin/sh -c 'mountpoint -q /sys/fs/bpf || mount -t bpf bpffs /sys/fs/bpf'\n" +
         "ExecStart=" + AgentPath + " --listen 127.0.0.1:50051\n" +
         // The cpu controller, which the daemon cannot enable for itself. It creates its leases under
-        // /sys/fs/cgroup/splat_leases and refuses one it cannot clamp. That cgroup receives a
+        // /sys/fs/cgroup/ambertheory_leases and refuses one it cannot clamp. That cgroup receives a
         // controller only if the root's subtree_control enables it, and systemd enables cpu there only
         // for a unit that needs it. What needed it was root's user session: user@.service delegates
         // cpu, so user.slice turned it on at the root. That was incidental. Under the managed
@@ -88,7 +88,7 @@ public static class SubstrateProvisioner
         bool apply = provision.Apply;
 
         // Every change this run makes to the host, in the order it makes them, so that
-        // `splat-mcp unmount` can play them backwards. A mount is honest only if it can be undone,
+        // `ambertheory-mcp unmount` can play them backwards. A mount is honest only if it can be undone,
         // and "undone" cannot mean a second list of steps maintained by hand beside this one.
         var changes = new List<MountChange>();
         string distro = string.Empty;
@@ -97,8 +97,8 @@ public static class SubstrateProvisioner
         {
 
         output.WriteLine(apply
-            ? "SPLAT provision - making this host enforce"
-            : "SPLAT provision - what this host still needs (nothing is changed; add --apply)");
+            ? "AmberTheory provision - making this host enforce"
+            : "AmberTheory provision - what this host still needs (nothing is changed; add --apply)");
         output.WriteLine();
 
         // 1. The one step that is not ours: WSL2 itself.
@@ -192,7 +192,7 @@ public static class SubstrateProvisioner
         // 4. The daemon binary, at a path that survives a restart. /tmp does not: it is tmpfs, and the
         //    distro stops seconds after its last process exits, taking the build with it.
         //
-        //    A published splat-mcp.exe carries the daemon inside it, so a stranger needs neither this
+        //    A published ambertheory-mcp.exe carries the daemon inside it, so a stranger needs neither this
         //    repository nor a Rust toolchain. A developer checkout carries none, and builds it with cargo.
         (string Path, string Sha256)? extracted = agentBinaryPath is null ? ExtractShippedAgent() : null;
         (string Path, string Sha256)? shipped = agentBinaryPath is null ? extracted : (agentBinaryPath, Sha256Of(agentBinaryPath));
@@ -221,7 +221,7 @@ public static class SubstrateProvisioner
             changes.Add(new MountChange(
                 MountChange.File, MountChange.Guest, AgentPath, PreviousSha256: replacedAgentSha,
                 Note: replacedAgentSha is null ? null : "this mount replaced an existing daemon binary"));
-            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/opt/splat"));
+            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/opt/ambertheory"));
         }
 
         // 4b. The lease ceiling: what any lease may name on this host, written where a stolen token
@@ -232,7 +232,7 @@ public static class SubstrateProvisioner
             changes.Add(new MountChange(
                 MountChange.File, MountChange.Guest, CeilingPath, PreviousSha256: replacedCeilingSha,
                 Note: replacedCeilingSha is null ? null : "this mount replaced an existing lease ceiling"));
-            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/etc/splat"));
+            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/etc/ambertheory"));
         }
 
         // 5. The unit, rewritten on every --apply: a stale ExecStart pointing at a path that no longer
@@ -252,9 +252,9 @@ public static class SubstrateProvisioner
             bool tokenExisted = tokenExit == 0;
 
             var (writeExit, writeOut) = await wsl(Root(
-                $"install -d /opt/splat && printf '%s' \"$SPLAT_UNIT\" > {UnitPath} && "
+                $"install -d /opt/ambertheory && printf '%s' \"$AMBERTHEORY_UNIT\" > {UnitPath} && "
                 + "systemctl daemon-reload && " + StartCommand(reinstalled || ceilingChanged),
-                ("SPLAT_UNIT", UnitFile.Replace("127.0.0.1:50051", $"127.0.0.1:{daemonPort}", StringComparison.Ordinal))), ct);
+                ("AMBERTHEORY_UNIT", UnitFile.Replace("127.0.0.1:50051", $"127.0.0.1:{daemonPort}", StringComparison.Ordinal))), ct);
             if (writeExit != 0)
             {
                 Line(output, "FAIL", "service", $"could not install the unit: {Short(writeOut)}");
@@ -262,7 +262,7 @@ public static class SubstrateProvisioner
             }
 
             changes.Add(new MountChange(MountChange.Unit, MountChange.Guest, UnitPath));
-            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/opt/splat"));
+            changes.Add(new MountChange(MountChange.Directory, MountChange.Guest, "/opt/ambertheory"));
 
             if (!tokenExisted)
             {
@@ -273,13 +273,13 @@ public static class SubstrateProvisioner
         }
 
         var (activeExit, activeOut) = await wsl(
-            Root("systemctl is-active splat-agent; systemctl is-enabled splat-agent"), ct);
+            Root("systemctl is-active ambertheory-agent; systemctl is-enabled ambertheory-agent"), ct);
         bool running = activeOut.Split('\n', StringSplitOptions.RemoveEmptyEntries)
             .Any(line => line.Trim() == "active");
         Line(output, running, "service",
             running
-                ? $"splat-agent is {activeOut.ReplaceLineEndings(" and ").Trim()} - it comes back on its own after a restart"
-                : $"splat-agent is not running: {Short(activeOut)} (exit {activeExit})");
+                ? $"ambertheory-agent is {activeOut.ReplaceLineEndings(" and ").Trim()} - it comes back on its own after a restart"
+                : $"ambertheory-agent is not running: {Short(activeOut)} (exit {activeExit})");
 
         // 6. The verdict is the doctor's question, answered through the same authenticated health
         //    check: reachable is not enforcing, and a daemon that will not talk to this host is not
@@ -304,7 +304,7 @@ public static class SubstrateProvisioner
             // and an unmount that could not see the binary would leave a root-owned daemon behind.
             if (apply && changes.Count > 0)
             {
-                string path = manifestPath ?? MissionController.Core.SplatDataRoot.Layout.MountManifest;
+                string path = manifestPath ?? MissionController.Core.AmberTheoryDataRoot.Layout.MountManifest;
                 try
                 {
                     var existing = File.Exists(path) ? MountManifest.Read(path).Changes : Array.Empty<MountChange>();
@@ -313,7 +313,7 @@ public static class SubstrateProvisioner
                         .ToList();
                     MountManifest.Create(distro, merged).Write(path);
                     output.WriteLine();
-                    output.WriteLine($"Mount manifest: {path} ({merged.Count} change(s)). `splat-mcp unmount` plays it backwards.");
+                    output.WriteLine($"Mount manifest: {path} ({merged.Count} change(s)). `ambertheory-mcp unmount` plays it backwards.");
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
                 {
@@ -326,7 +326,7 @@ public static class SubstrateProvisioner
         }
     }
 
-    private const string ShippedAgentResource = "splat-agent";
+    private const string ShippedAgentResource = "ambertheory-agent";
 
     /// <summary>Where step 4 left the daemon: already right, freshly installed, or blocked.</summary>
     private enum AgentStep
@@ -351,7 +351,7 @@ public static class SubstrateProvisioner
                 return (AgentStep.InPlace, null);
             }
 
-            // Kept only when it is byte-for-byte the daemon this executable carries. A newer splat-mcp.exe
+            // Kept only when it is byte-for-byte the daemon this executable carries. A newer ambertheory-mcp.exe
             // over an older daemon is two halves of a wire protocol from different builds. A checksum
             // that cannot be read counts as different, and the replacement is verified before it lands.
             var (_, sums) = await wsl(Root($"sha256sum {AgentPath}"), ct);
@@ -410,13 +410,13 @@ public static class SubstrateProvisioner
         // check failed and `cat` gave the planter's text as the reason.
         string staged = AgentPath + ".new";
         var (installExit, installOut) = await wsl(Root(
-            "install -D -m 0755 \"$SPLAT_AGENT\" " + staged
-            + " && { [ \"$(sha256sum " + staged + " | cut -d ' ' -f 1)\" = \"$SPLAT_AGENT_SHA256\" ]"
+            "install -D -m 0755 \"$AMBERTHEORY_AGENT\" " + staged
+            + " && { [ \"$(sha256sum " + staged + " | cut -d ' ' -f 1)\" = \"$AMBERTHEORY_AGENT_SHA256\" ]"
             + " || { rm -f " + staged + "; exit 4; }; }"
             + " && { err=$(" + staged + " --help 2>&1 >/dev/null)"
             + @" || { printf '%s\n' ""$err""; rm -f " + staged + "; exit 3; }; }"
             + " && mv -f " + staged + " " + AgentPath,
-            ("SPLAT_AGENT", guestPath.Trim()), ("SPLAT_AGENT_SHA256", shipped.Sha256)), ct);
+            ("AMBERTHEORY_AGENT", guestPath.Trim()), ("AMBERTHEORY_AGENT_SHA256", shipped.Sha256)), ct);
 
         if (installExit == 4)
         {
@@ -447,7 +447,7 @@ public static class SubstrateProvisioner
     }
 
     /// <summary>
-    /// The daemon publish-splat-mcp.ps1 builds into this executable, written out to a temp file, with the hash
+    /// The daemon publish-ambertheory-mcp.ps1 builds into this executable, written out to a temp file, with the hash
     /// of the bytes written; or null for a build that carries none - a developer checkout, where this
     /// repository and cargo are the way in.
     /// </summary>
@@ -461,7 +461,7 @@ public static class SubstrateProvisioner
 
         // Hashed as it is written, never read back: the guest reaches the file through /mnt/c, so by the
         // time it was read again anything in the guest could have changed it.
-        string path = Path.Combine(Path.GetTempPath(), $"splat-agent-{Environment.ProcessId}");
+        string path = Path.Combine(Path.GetTempPath(), $"ambertheory-agent-{Environment.ProcessId}");
         using var sha256 = SHA256.Create();
         using (var file = File.Create(path))
         using (var hashing = new CryptoStream(file, sha256, CryptoStreamMode.Write))
@@ -484,14 +484,14 @@ public static class SubstrateProvisioner
     /// When nothing changed it is only enabled, because a restart drops every lease the daemon holds.
     /// </summary>
     private static string StartCommand(bool reinstalled) => reinstalled
-        ? "systemctl enable splat-agent && systemctl restart splat-agent"
-        : "systemctl enable --now splat-agent";
+        ? "systemctl enable ambertheory-agent && systemctl restart ambertheory-agent"
+        : "systemctl enable --now ambertheory-agent";
 
     private static async Task<bool> InstallAgentAsync(TextWriter output, SubstrateDoctor.WslRunner wsl, CancellationToken ct)
     {
         // The crate as this host sees it. wslpath rather than string surgery on C:\ — a repo on
         // another drive, or under a junction, is not a /mnt/c path.
-        string crate = Path.Combine(RepositoryRoot(), "native", "splat-agent");
+        string crate = Path.Combine(RepositoryRoot(), "native", "ambertheory-agent");
         var (pathExit, guestCrate) = await wsl(new[] { "-e", "wslpath", "-a", crate }, ct);
         if (pathExit != 0 || string.IsNullOrWhiteSpace(guestCrate))
         {
@@ -513,7 +513,7 @@ public static class SubstrateProvisioner
         }
 
         // The building user's own cache, never /tmp. Root installs what this build leaves, and the guest's
-        // /tmp is world-writable: whoever created /tmp/splat_agent_target before the first build owned every
+        // /tmp is world-writable: whoever created /tmp/ambertheory_agent_target before the first build owned every
         // file in it from then on. $HOME is read here because root's, below, is a different one.
         var (homeExit, home) = await wsl(new[] { "-e", "sh", "-c", "printf %s \"$HOME\"" }, ct);
         if (homeExit != 0 || !home.StartsWith('/'))
@@ -522,7 +522,7 @@ public static class SubstrateProvisioner
             return false;
         }
 
-        string target = home + "/.cache/splat-agent-target";
+        string target = home + "/.cache/ambertheory-agent-target";
         Line(output, "...", "daemon binary", $"building from {guestCrate.Trim()} - about a minute the first time");
         var (buildExit, buildOut) = await wsl(new[]
         {
@@ -540,7 +540,7 @@ public static class SubstrateProvisioner
         }
 
         var (installExit, installOut) = await wsl(
-            Root("install -D -m 0755 \"$SPLAT_AGENT\" " + AgentPath, ("SPLAT_AGENT", target + "/release/splat-agent")), ct);
+            Root("install -D -m 0755 \"$AMBERTHEORY_AGENT\" " + AgentPath, ("AMBERTHEORY_AGENT", target + "/release/ambertheory-agent")), ct);
         if (installExit != 0)
         {
             Line(output, "FAIL", "daemon binary", $"built, but could not install to {AgentPath}: {Short(installOut)}");
@@ -551,7 +551,7 @@ public static class SubstrateProvisioner
         return true;
     }
 
-    private const string CeilingPath = "/etc/splat/policy.json";
+    private const string CeilingPath = "/etc/ambertheory/policy.json";
 
     /// <summary>
     /// The ceiling this host writes: the standard binary directories, the shadow files always
@@ -573,6 +573,13 @@ public static class SubstrateProvisioner
             document["allowedEgress"] = egress.ToString().Split(", ");
         }
 
+        // Left out when the operator named none, which the daemon reads as "no lease may name a
+        // hostname" - the opposite default to allowedEgress, and the safe one for a new way out.
+        if (egress.HasHosts)
+        {
+            document["allowedEgressHosts"] = egress.HostRules;
+        }
+
         return JsonSerializer.Serialize(document, new JsonSerializerOptions { WriteIndented = true });
     }
 
@@ -584,6 +591,10 @@ public static class SubstrateProvisioner
         string egressNote = egress.IsEmpty
             ? "egress not bounded by it - pass --egress to provision to bound the network from inside the guest too"
             : $"egress bounded to {egress}";
+        if (egress.HasHosts)
+        {
+            egressNote += $"; hostnames through the lease proxy: {string.Join(", ", egress.HostRules)}";
+        }
 
         var (readExit, current) = await wsl(new[] { "-e", "sh", "-c", $"cat {CeilingPath} 2>/dev/null" }, ct);
         if (readExit == 0 && current.ReplaceLineEndings("\n").Trim() == wanted.ReplaceLineEndings("\n").Trim())
@@ -614,11 +625,11 @@ public static class SubstrateProvisioner
         // Staged and renamed, so the daemon never reads a half-written file; 0644 root, which is what
         // the daemon accepts - anything group- or world-writable it refuses to start under.
         var (writeExit, writeOut) = await wsl(Root(
-            "install -d -m 0755 /etc/splat"
-            + " && printf '%s\\n' \"$SPLAT_CEILING\" > " + CeilingPath + ".new"
+            "install -d -m 0755 /etc/ambertheory"
+            + " && printf '%s\\n' \"$AMBERTHEORY_CEILING\" > " + CeilingPath + ".new"
             + " && chmod 0644 " + CeilingPath + ".new"
             + " && mv -f " + CeilingPath + ".new " + CeilingPath,
-            ("SPLAT_CEILING", wanted)), ct);
+            ("AMBERTHEORY_CEILING", wanted)), ct);
         if (writeExit != 0)
         {
             Line(output, "FAIL", "lease ceiling", $"could not write {CeilingPath}: {Short(writeOut)}");
@@ -773,7 +784,7 @@ public static class SubstrateProvisioner
     {
         output.WriteLine();
         output.WriteLine(enforcing
-            ? "Verdict: provisioned. A lease on this host reaches the kernel, and `splat-mcp doctor` will say the same."
+            ? "Verdict: provisioned. A lease on this host reaches the kernel, and `ambertheory-mcp doctor` will say the same."
             : apply
                 ? "Verdict: NOT provisioned yet. The first line above that is not `ok` is the step to take."
                 : "Verdict: NOT provisioned. Nothing was changed - re-run with --apply to do the steps marked `todo`.");

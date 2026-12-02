@@ -8,10 +8,10 @@ and progress by an unrelated control workload after cancellation.
 
 | Deliverable | Implementation | Evidence boundary |
 | --- | --- | --- |
-| Independent receipt verification | [CancellationReceiptProof.cs](../src/splat-alert-sidecar/CancellationReceiptProof.cs) | Real RSA signature tests against synthetic receipt fixtures; not a native execution result. |
-| Live cancellation/pilot runner | [FalconPilot.cs](../src/splat-alert-sidecar/FalconPilot.cs) | Ran live on 2026-11-08 against a synthetic control event in the [B run](#b-run-2026-11-08), over real A2A and sidecar HTTPS. Not yet run against a vendor-originated event. |
-| Native observer | [witness.py](../native/experiments/alert-cancellation/witness.py) | Python syntax and portable contract/parser tests passed. On the real kernel (2026-11-06), the [native witness check](#native-witness-check) saw it accept both drains and refuse every constructible bypass. On 2026-11-08 it observed two SPLAT leases in the [B run](#b-run-2026-11-08): the target exited and its cgroup drained, and the control kept running. |
-| One-command B run | [run-cancellation-pilot.ps1](../packaging/run-cancellation-pilot.ps1); [PilotOrchestrator.cs](../src/splat-alert-sidecar/PilotOrchestrator.cs) | **`PASS_CANCELLATION_CHAIN` on 2026-11-08** in Ubuntu 26.04.1, with a synthetic control event ([B run](#b-run-2026-11-08)). The [dry run](#one-command-run) passed earlier, and 18 self-test checks cover the orchestrator's derivations. |
+| Independent receipt verification | [CancellationReceiptProof.cs](../src/ambertheory-alert-sidecar/CancellationReceiptProof.cs) | Real RSA signature tests against synthetic receipt fixtures; not a native execution result. |
+| Live cancellation/pilot runner | [FalconPilot.cs](../src/ambertheory-alert-sidecar/FalconPilot.cs) | Ran live on 2026-11-08 against a synthetic control event in the [B run](#b-run-2026-11-08), over real A2A and sidecar HTTPS. Not yet run against a vendor-originated event. |
+| Native observer | [witness.py](../native/experiments/alert-cancellation/witness.py) | Python syntax and portable contract/parser tests passed. On the real kernel (2026-11-06), the [native witness check](#native-witness-check) saw it accept both drains and refuse every constructible bypass. On 2026-11-08 it observed two AmberTheory leases in the [B run](#b-run-2026-11-08): the target exited and its cgroup drained, and the control kept running. |
+| One-command B run | [run-cancellation-pilot.ps1](../packaging/run-cancellation-pilot.ps1); [PilotOrchestrator.cs](../src/ambertheory-alert-sidecar/PilotOrchestrator.cs) | **`PASS_CANCELLATION_CHAIN` on 2026-11-08** in Ubuntu 26.04.1, with a synthetic control event ([B run](#b-run-2026-11-08)). The [dry run](#one-command-run) passed earlier, and 18 self-test checks cover the orchestrator's derivations. |
 | Harmless workload fixture | [workload_fixture.py](../native/experiments/alert-cancellation/workload_fixture.py); [pilot workload templates](#pilot-workload-templates) | Bounded target/descendant/control roles supplied. Two pilot-only templates lease them, and both ran under enforcing leases in the [B run](#b-run-2026-11-08). |
 | Regression evidence | [Current closure manifest](audits/evidence/2026-11-06-falcon-closure/verification.json); [initial harness manifest](audits/evidence/falcon-cancellation-pilot/verification.json) | Names exact source/log hashes and actual gate counts. Initial evidence is historical, not proof of later bytes. |
 
@@ -87,7 +87,7 @@ Redeploy the updated observer and repin its actual bytes before a pilot run.
   is the committed blob, and maps every path in the guest. Nothing runs as root.
 - Without it, the script runs
   [native_witness_run.py](../native/experiments/alert-cancellation/native_witness_run.py) as root
-  in a WSL guest. The default guest is `Ubuntu`: every WSL2 distribution shares the SPLAT Guest's
+  in a WSL guest. The default guest is `Ubuntu`: every WSL2 distribution shares the AmberTheory Guest's
   kernel, and `-Distro` selects another.
 - The fixture runs as uid 65534, born inside disposable mission cgroups. The harness drives the
   witness through its real stdin protocol.
@@ -105,7 +105,7 @@ Redeploy the updated observer and repin its actual bytes before a pilot run.
   evidence worth keeping under `docs/audits/evidence/`. The harness touches no cgroup it did not
   create.
 - Root is needed only to create, kill and remove those cgroups.
-- This check covers the observer alone. A SPLAT lease, A2A cancellation, a signed receipt and a
+- This check covers the observer alone. A AmberTheory lease, A2A cancellation, a signed receipt and a
   sensor event remain the B pilot's.
 
 **First two runs, 2026-11-06**, on separate boots ([first](audits/evidence/2026-11-06-native-witness/first-run.json),
@@ -126,7 +126,7 @@ The harness now records that refusal and still requires the visible survivor to 
   `(deleted)`.
 
 The witness bytes were the committed blob, pinned by SHA-256 `d33c1c6f…`. This proves the
-observer on the real kernel. It is not the B chain: no SPLAT lease, A2A cancellation, signed
+observer on the real kernel. It is not the B chain: no AmberTheory lease, A2A cancellation, signed
 receipt or sensor event was involved.
 
 This exercises loss of the **intake response body**, duplicate intake and durable admission.
@@ -139,16 +139,16 @@ The target and control run as A2A tasks of one approved agent,
 [cancellation-pilot.contract.json](../native/experiments/alert-cancellation/cancellation-pilot.contract.json)
 (skills `pilot_target` and `pilot_control`). Each skill leases one template from
 [GovernedTemplateCatalog.CancellationPilot.cs](../src/MissionController.Infrastructure.Data/Catalog/GovernedTemplateCatalog.CancellationPilot.cs):
-`/usr/bin/python3 -I /usr/local/lib/splat/pilot/workload_fixture.py <role> --seconds 240` in a
+`/usr/bin/python3 -I /usr/local/lib/ambertheory/pilot/workload_fixture.py <role> --seconds 240` in a
 300-second lease with no network. A control that survives the proof exits 0 on its own, before
 its lease deadline.
 
 These templates are not in the catalog. The census does not count them, and the registry refuses
 them as missions. Only these two paths resolve them:
-- `splat-mcp import-agent --cancellation-pilot <contract>`
+- `ambertheory-mcp import-agent --cancellation-pilot <contract>`
 - an A2A host whose configuration sets `"cancellationPilot": true`
 
-A stdio `--agent` host cannot load them. Give the pilot host its own `SPLAT_DB_PATH`, so the
+A stdio `--agent` host cannot load them. Give the pilot host its own `AMBERTHEORY_DB_PATH`, so the
 operator's database never holds the pilot agent.
 
 In the guest:
@@ -172,7 +172,7 @@ Run B at a milestone, from your own shell:
 ```
 
 Before the real run:
-- `-Distro` must be the default WSL distribution. SPLAT's host reads the daemon token from it, and
+- `-Distro` must be the default WSL distribution. AmberTheory's host reads the daemon token from it, and
   its leases run there; the script refuses any other.
 - That guest's daemon must be built from this tree, so its LEASE frame states the installed policy,
   and re-proved (`packaging/reprove-if-stale.ps1`). An older daemon is refused at admission, before
@@ -181,13 +181,13 @@ Before the real run:
 The real run, in order:
 1. Installs the committed `witness.py` and `workload_fixture.py` in the guest as root, mode 0644,
    and checks the deployed bytes.
-2. Derives the daemon outcome-key pin as root from `/etc/splat/outcome.key`, unless
+2. Derives the daemon outcome-key pin as root from `/etc/ambertheory/outcome.key`, unless
    `-DaemonKeySha256` supplies one. The pin never comes from the receipt under test.
-3. Builds the sidecar and `splat-mcp`, then makes two one-day end-entity certificates for
+3. Builds the sidecar and `ambertheory-mcp`, then makes two one-day end-entity certificates for
    127.0.0.1. Windows asks you to trust each one. At the end the run removes them, and Windows asks
    again.
 4. Imports the pilot agent into a fresh database and starts an A2A host on it.
-5. Runs `splat-alert-sidecar --orchestrate-cancellation-pilot`, which:
+5. Runs `ambertheory-alert-sidecar --orchestrate-cancellation-pilot`, which:
    - admits the control and the target;
    - pins what `GetTask` states while both run;
    - reads both workload roots from the guest's cgroup and procfs, checking each cgroup's inode
@@ -236,7 +236,7 @@ the guest, sidecar, certificates, profile, two admitted workloads and identity r
 capturing the event. The existing freshness contract is 30 seconds old / 2 seconds future;
 do not rewrite vendor timestamps to make an old exported event pass.
 
-The test target should run the fixture's `target` role through SPLAT. It spawns a descendant,
+The test target should run the fixture's `target` role through AmberTheory. It spawns a descendant,
 so exiting only the root cannot satisfy the cgroup-drain check. The independently admitted
 control should run the `control` role, which performs bounded CPU work so post-cancellation
 progress can be observed. The lease must permit the reviewed interpreter, script and runtime
@@ -253,7 +253,7 @@ line-ending conversion changes this pin. The observer refuses a mismatched sourc
 
 The Falcon profile explicitly maps tenant/customer ID, agent ID, the appropriate opaque process
 identifier, rule, event identifier and observation time. A ProcessRollup2 `TargetProcessId` and
-another event's `ContextProcessId` can be vendor-correlated, but neither is an OS PID or a SPLAT
+another event's `ContextProcessId` can be vendor-correlated, but neither is an OS PID or a AmberTheory
 task identity. Use the reviewed mapping for the actual event type. No generic fallback was added.
 
 For `operator-captured-falcon`, retain the original tenant event and a tenant-side evidence
@@ -291,9 +291,9 @@ These are deployment inputs, not example credentials or fabricated measured iden
 
 `binding.json` and `profile.json` use the existing [Falcon operator contract](FALCON-SIDECAR.md).
 `event.json` contains the original fresh vendor event, or a clearly labeled synthetic B control.
-Configure `SPLAT_ALERT_TOKEN` and `SPLAT_A2A_CALLER_TOKEN` in each process's environment; they
+Configure `AMBERTHEORY_ALERT_TOKEN` and `AMBERTHEORY_A2A_CALLER_TOKEN` in each process's environment; they
 are not plan fields and are never copied into evidence.
-- Give the sidecar the token that `splat/RegisterSensor` returns for the target task
+- Give the sidecar the token that `ambertheory/RegisterSensor` returns for the target task
   ([sensor registration](A2A-TEMPLATE-BRIDGE.md#sensor-registration)). That token reads and
   cancels that one task only.
 - `--run-falcon-pilot` reads both the target and the control task, which a target-scoped token
@@ -304,7 +304,7 @@ are not plan fields and are never copied into evidence.
 ```powershell
 $sdk = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
 & .\packaging\test-falcon-pilot.ps1 -DotNetPath $sdk
-$sidecar = '.\src\splat-alert-sidecar\bin\Release\net10.0\splat-alert-sidecar.dll'
+$sidecar = '.\src\ambertheory-alert-sidecar\bin\Release\net10.0\ambertheory-alert-sidecar.dll'
 & $sdk $sidecar --inspect-pilot-context .\control-context.json
 ```
 

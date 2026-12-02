@@ -8,13 +8,13 @@ using MissionController.Core.Models;
 using MissionController.Host;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
 /// <summary>
 /// A managed instance installed where WSL is unavailable. Measured on 2026-10-28: with every wsl.exe call
-/// failing, splat-mcp and the console ran, but the managed installer aborted, because Install always
+/// failing, ambertheory-mcp and the console ran, but the managed installer aborted, because Install always
 /// imported a guest. Windows-only installs create none. An instance's manifest records which kind it is,
 /// and the Linux-lease tools refuse with that reason instead of reaching for a distro.
 /// </summary>
@@ -54,11 +54,11 @@ public sealed class ManagedWindowsOnlyTests
     public void AWindowsOnlyConfigurationNamesNoGuest()
     {
         ManagedBridgeConfiguration Config(string distribution, int port, string substrate) =>
-            new(1, "SplatTest", Service, "pipe", distribution, port, @"C:\private", @"C:\work", new[] { Operator }, Substrate: substrate);
+            new(1, "AmberTheoryTest", Service, "pipe", distribution, port, @"C:\private", @"C:\work", new[] { Operator }, Substrate: substrate);
 
         Config("", 0, ManagedBridgeConfiguration.WindowsOnly).Validate();
-        Config("SplatTest", 55555, ManagedBridgeConfiguration.LinuxLease).Validate();
-        Assert.Throws<InvalidDataException>(() => Config("SplatTest", 0, ManagedBridgeConfiguration.WindowsOnly).Validate());
+        Config("AmberTheoryTest", 55555, ManagedBridgeConfiguration.LinuxLease).Validate();
+        Assert.Throws<InvalidDataException>(() => Config("AmberTheoryTest", 0, ManagedBridgeConfiguration.WindowsOnly).Validate());
         Assert.Throws<InvalidDataException>(() => Config("", 55555, ManagedBridgeConfiguration.WindowsOnly).Validate());
         Assert.Throws<InvalidDataException>(() => Config("", 0, ManagedBridgeConfiguration.LinuxLease).Validate());
         // Shaped like a valid Windows-only configuration, so only the substrate check can refuse them.
@@ -67,7 +67,7 @@ public sealed class ManagedWindowsOnlyTests
 
         // Every bridge.json written before Windows-only installs existed omits the field, and fronts a guest.
         var legacy = JsonSerializer.Deserialize<ManagedBridgeConfiguration>(
-            $$"""{"Schema":1,"ServiceName":"SplatTest","ServiceSid":"{{Service}}","PipeName":"pipe","Distribution":"SplatTest","Port":55555,"StateDirectory":"C:\\private","WorkspaceDirectory":"C:\\work","OperatorSids":["{{Operator}}"]}""")!;
+            $$"""{"Schema":1,"ServiceName":"AmberTheoryTest","ServiceSid":"{{Service}}","PipeName":"pipe","Distribution":"AmberTheoryTest","Port":55555,"StateDirectory":"C:\\private","WorkspaceDirectory":"C:\\work","OperatorSids":["{{Operator}}"]}""")!;
         Assert.True(legacy.HasLinuxLease);
         legacy.Validate();
     }

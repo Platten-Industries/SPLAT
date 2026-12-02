@@ -27,7 +27,7 @@ public sealed class LiveAnthropicConsentTests
             [LiveAnthropicFactAttribute.TelemetryConsent] = telemetry,
             [LiveAnthropicFactAttribute.CorpusConsent] = corpus,
             ["ANTHROPIC_API_KEY"] = "synthetic-test-key",
-            ["SPLAT_RECORD_MISSIONS_DIR"] = "synthetic-output-directory"
+            ["AMBERTHEORY_RECORD_MISSIONS_DIR"] = "synthetic-output-directory"
         };
         string? Read(string name) => environment.GetValueOrDefault(name);
         string? skip = LiveAnthropicFactAttribute.GetSkipReason(scope, Read);

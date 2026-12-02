@@ -6,8 +6,8 @@ namespace MissionController.Host;
 /// <summary>A desktop mission crosses the service boundary without obtaining the guest's token.</summary>
 public sealed record ManagedLeaseRequest(LeaseSpec Lease, string Command, IReadOnlyList<string> Arguments)
 {
-    public const string ExecuteMethod = "splat/execute_lease";
-    public const string CheckMethod = "splat/check_substrate";
+    public const string ExecuteMethod = "ambertheory/execute_lease";
+    public const string CheckMethod = "ambertheory/check_substrate";
 
     public void Validate(McpEgressPolicy egress)
     {
@@ -17,6 +17,8 @@ public sealed record ManagedLeaseRequest(LeaseSpec Lease, string Command, IReadO
             || !Command.StartsWith('/') || Lease.MissionId == Guid.Empty
             || !Lease.EphemeralWorkspace || Lease.OverlayFs is { EnableCow: true } or { AllowScratchExec: true }
             || Lease.WorkingDirectory != $"{LinuxLeaseSubstrate.DefaultMissionsRoot}/{Lease.MissionId:N}"
+            // The managed service's ceiling is written by its installer, which names no hosts yet.
+            || Lease.AllowedEgressHosts is not null
             || Lease.AllowedExecInodes is not { Count: 1 }
             || Lease.AllowedExecInodes[0]?.SourcePath != Command
             || Lease.ProtectedInodes is null || Lease.AllowedEgressIps is null || Lease.AllowedEgressPorts is null

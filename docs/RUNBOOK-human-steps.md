@@ -131,7 +131,7 @@ Nothing here changes state. Run them in any order.
 & "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj
 ```
 
-**Completion target:** `Passed! - Failed: 0, Passed: 1198`, on a line ending `(net10.0)`. The live
+**Completion target:** `Passed! - Failed: 0, Passed: 1244`, on a line ending `(net10.0)`. The live
 packaged A2A proof is skipped by default; explicitly select its artifact as described in
 [the A2A guide](A2A-TEMPLATE-BRIDGE.md) before treating this as an all-cases target. All four
 Anthropic tests also skip by default, including when a funded key is stored. Separate explicit
@@ -163,9 +163,9 @@ spellings - prose, the shields badge, the tree diagram, the pasted run output - 
 what put them out of step repeatedly. Re-derive all of them from the suite instead:
 
 ```powershell
-$env:SPLAT_SYNC_TEST_COUNT = "1"
+$env:AMBERTHEORY_SYNC_TEST_COUNT = "1"
 & "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~TheAdvertisedTestCount_MatchesTheSuite"
-Remove-Item Env:\SPLAT_SYNC_TEST_COUNT
+Remove-Item Env:\AMBERTHEORY_SYNC_TEST_COUNT
 ```
 
 That writes the real count into every spelling in all four files, using the same regexes that detect
@@ -196,8 +196,8 @@ doing its job — tell me.
 **Expect:** 1 passed.
 
 **Why it matters:** the Field Guide has one author and three renderings —
-`docs/SPLAT-Field-Guide.html` (the source), `docs/TUTORIAL.md` (generated from it since 2026-09-25;
-edit the HTML and re-derive with `SPLAT_SYNC_TUTORIAL=1`), and a published page at
+`docs/AmberTheory-Field-Guide.html` (the source), `docs/TUTORIAL.md` (generated from it since 2026-09-25;
+edit the HTML and re-derive with `AMBERTHEORY_SYNC_TUTORIAL=1`), and a published page at
 <https://claude.ai/code/artifact/18992308-da75-4782-87b8-20b6ba7b4311>. The first two are checked
 against the code by everything above. The third is the one a non-engineer actually reads, it lives
 outside the repository, and for weeks it told readers that Windows does not filter network sockets
@@ -208,7 +208,7 @@ Republish after major changes, not after every commit: a census that moved, or p
 notice. The guide no longer states the test count, so the count sync stops dragging it in.
 
 **Before you open the live page, don't.** The bottom four lines of
-`docs/SPLAT-Field-Guide.published` — `published`, `version`, `sha256`, `handoff` — say which
+`docs/AmberTheory-Field-Guide.published` — `published`, `version`, `sha256`, `handoff` — say which
 version is live and what it changed, and the check above says whether it is still current. Reading
 the artifact itself costs about eighteen thousand tokens of context and answers nothing those lines
 do not.
@@ -240,32 +240,32 @@ looks verified.
 The ledger is a hash chain: every entry commits to the one before it. `VerifyLedgerIntegrityAsync`
 recomputes the chain and fails on any edit. It is exercised by the suite above; to see it against
 your real database rather than a test fixture, open the app's **Security Audit** screen, which
-verifies the console's own chain in `%LOCALAPPDATA%\SPLAT\Data\missioncontroller.db` - the data root,
-which `splat-mcp doctor` prints. A copy installed before 2026-09-25 kept it under
+verifies the console's own chain in `%LOCALAPPDATA%\AmberTheory\Data\missioncontroller.db` - the data root,
+which `ambertheory-mcp doctor` prints. A copy installed before 2026-09-25 kept it under
 `%LOCALAPPDATA%\MissionController\Data`, and the first start of either host moves it there.
-`splat-mcp` keeps a separate chain in `%LOCALAPPDATA%\SPLAT\audit_ledger.db`, which that screen does
+`ambertheory-mcp` keeps a separate chain in `%LOCALAPPDATA%\AmberTheory\audit_ledger.db`, which that screen does
 not read.
 
 ### 1.5 Key the audit ledger
 
 Unkeyed, the chain catches an edited row but not a rewrite: whoever can write the file can recompute
-every hash. Keyed, nobody without the key file can. SPLAT reads the key file and never writes it, so
+every hash. Keyed, nobody without the key file can. AmberTheory reads the key file and never writes it, so
 you make it, once, in a folder only you use:
 
 ```powershell
-$key = "C:\path\to\your\KEYS\splat-ledger.key"
+$key = "C:\path\to\your\KEYS\ambertheory-ledger.key"
 if (Test-Path $key) { throw "$key already exists, and may already be keying a ledger." }
 $bytes = New-Object byte[] 32
 [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 [IO.File]::WriteAllBytes($key, $bytes)
-[Environment]::SetEnvironmentVariable("SPLAT_LEDGER_KEY_FILE", $key, "User")
+[Environment]::SetEnvironmentVariable("AMBERTHEORY_LEDGER_KEY_FILE", $key, "User")
 ```
 
-The last line keys the app, and `splat-mcp` started from a terminal, from their next start. An MCP
-client may start `splat-mcp` without your environment, so add the key to its stanza's `args` too:
-`"--ledger-key", "C:\\path\\to\\your\\KEYS\\splat-ledger.key"`.
+The last line keys the app, and `ambertheory-mcp` started from a terminal, from their next start. An MCP
+client may start `ambertheory-mcp` without your environment, so add the key to its stanza's `args` too:
+`"--ledger-key", "C:\\path\\to\\your\\KEYS\\ambertheory-ledger.key"`.
 
-**Expect:** `splat-mcp doctor --ledger-key <that path>` prints the audit ledger line as
+**Expect:** `ambertheory-mcp doctor --ledger-key <that path>` prints the audit ledger line as
 `ok ... its next entry keys it`, and as `ok ... keyed by` once anything has been recorded. The first
 keyed entry is a `LEDGER_KEYED` row that commits to everything before it.
 
@@ -281,18 +281,18 @@ Signed, it shows the files are the ones your key produced, unchanged. Make the k
 folder you keep the ledger key in:
 
 ```powershell
-splat-mcp new-run-record-key "C:\path\to\your\KEYS\splat-run-record.pem"
-[Environment]::SetEnvironmentVariable("SPLAT_RUN_RECORD_KEY_FILE", "C:\path\to\your\KEYS\splat-run-record.pem", "User")
+ambertheory-mcp new-run-record-key "C:\path\to\your\KEYS\ambertheory-run-record.pem"
+[Environment]::SetEnvironmentVariable("AMBERTHEORY_RUN_RECORD_KEY_FILE", "C:\path\to\your\KEYS\ambertheory-run-record.pem", "User")
 ```
 
 It refuses to overwrite a file, writes the key readable only by your account, and prints the key's
 fingerprint. **Publish that fingerprint** wherever whoever reads your bundles will look: it is how they
 tell your bundles from a forgery, and a bundle cannot say whose key signed it.
 
-As with the ledger key, an MCP client may start `splat-mcp` without your environment, so add it to the
-stanza's `args` too: `"--run-record-key", "C:\\path\\to\\your\\KEYS\\splat-run-record.pem"`.
+As with the ledger key, an MCP client may start `ambertheory-mcp` without your environment, so add it to the
+stanza's `args` too: `"--run-record-key", "C:\\path\\to\\your\\KEYS\\ambertheory-run-record.pem"`.
 
-**Expect:** `splat-mcp doctor --run-record-key <that path>` prints the run records line as
+**Expect:** `ambertheory-mcp doctor --run-record-key <that path>` prints the run records line as
 `ok signed by sha256:...`. Without a key it prints `-- exported bundles are UNSIGNED`, and each bundle
 says the same in its own summary.
 
@@ -335,12 +335,12 @@ Give it ten seconds, then:
 (Get-Process MissionController.UI).MainWindowTitle
 ```
 
-**Expect:** `SPLAT — Autonomous AI Agent Fleet & System Appliance`. Seen on 2026-09-09 right after
+**Expect:** `AmberTheory — Autonomous AI Agent Fleet & System Appliance`. Seen on 2026-09-09 right after
 the refresh below, with the process at about 247 MB, responding, and no new crash log.
 
 **Why the title and not "is it running":** a startup failure in this app does not exit.
 `App.OnUnhandledException` marks every unhandled exception handled, so a bad start leaves a **live
-process with no window** and a blank title. Note the timestamp on `%LOCALAPPDATA%\SPLAT\crash.log`
+process with no window** and a blank title. Note the timestamp on `%LOCALAPPDATA%\AmberTheory\crash.log`
 *before* launching: a newer one afterwards names the failure — usually a XAML resource that did not
 load — and an old one proves nothing either way. The working directory is set explicitly so the
 launch does not depend on where your shell happens to be.
@@ -349,7 +349,7 @@ Since 2026-09-23 the console can run that check itself and say the result in its
 
 ```powershell
 Start-Process C:\C_AGENT_BUILDER\dist\App\MissionController.UI.exe -WorkingDirectory C:\C_AGENT_BUILDER\dist\App -ArgumentList '--self-test' -Wait -PassThru | Select-Object ExitCode
-Get-Content "$env:LOCALAPPDATA\SPLAT\self-test.json"
+Get-Content "$env:LOCALAPPDATA\AmberTheory\self-test.json"
 ```
 
 **Expect:** `ExitCode 0` and a report listing every page as `ok`. It opens all ten pages, waits for
@@ -401,16 +401,16 @@ telemetry and the model's answer, so a day's runs can be exported as fixtures an
 real post-tool pipeline with no model and no API spend:
 
 ```powershell
-$env:SPLAT_EXPORT_MISSION_FIXTURES = "1"
+$env:AMBERTHEORY_EXPORT_MISSION_FIXTURES = "1"
 & "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" test C:\C_AGENT_BUILDER\tests\MissionController.Tests\MissionController.Tests.csproj --filter "FullyQualifiedName~MissionReplayTests" --logger "console;verbosity=detailed"
-Remove-Item Env:\SPLAT_EXPORT_MISSION_FIXTURES
+Remove-Item Env:\AMBERTHEORY_EXPORT_MISSION_FIXTURES
 ```
 
 **Expect:** one line per mission indexed today naming the file written under
 `tests\MissionController.Tests\Fixtures\Missions\`, then `1 fixture(s) replayed, 0 failed` for each
-file. `SPLAT_EXPORT_MISSION_FIXTURES_SINCE=2026-09-20` reaches further back. Read each file before
+file. `AMBERTHEORY_EXPORT_MISSION_FIXTURES_SINCE=2026-09-20` reaches further back. Read each file before
 committing it: the telemetry is this machine's, after the scrub. From now on, starting the console or
-`splat-mcp` with `SPLAT_RECORD_MISSIONS_DIR` set records every mission in full - parameters, every
+`ambertheory-mcp` with `AMBERTHEORY_RECORD_MISSIONS_DIR` set records every mission in full - parameters, every
 model attempt, a rejected first answer - which the export cannot recover from the index.
 
 The live canary runs the largest catalog sensor against the real model, records it, and replays the
@@ -445,10 +445,10 @@ and a green run proved nothing.
 | **0.5 Run the canary with `sudo`** | **you** | **done once**; re-run per Part 3 when the kernel changes |
 | 0.6 Commit the evidence file | either | **done** |
 
-The daemon-level equivalent went further and is also done: `native/splat-agent/evidence/daemon-probe.json`,
-PASS on 19 checks under a root daemon, which is what [`SUPPORTED_POLICY.md`](../native/splat-agent/SUPPORTED_POLICY.md)
+The daemon-level equivalent went further and is also done: `native/ambertheory-agent/evidence/daemon-probe.json`,
+PASS on 19 checks under a root daemon, which is what [`SUPPORTED_POLICY.md`](../native/ambertheory-agent/SUPPORTED_POLICY.md)
 cites for every claim in its enforced tables. The hop into it from a real MCP client is recorded
-separately, in `evidence/last-hop-probe.json`; `native/splat-agent/probe-last-hop.ps1` re-runs that
+separately, in `evidence/last-hop-probe.json`; `native/ambertheory-agent/probe-last-hop.ps1` re-runs that
 one from Windows against the same root daemon, and needs no `sudo` of its own.
 
 ### Step 0.5 — running the canary (yours)
@@ -534,14 +534,14 @@ distro and anything else using WSL, including Docker Desktop.
 
 ## Part 4 — Code signing (yours: the account and the identity check)
 
-Unsigned, every SPLAT download reads "Unknown publisher", SmartScreen warns on it, and Smart App
+Unsigned, every AmberTheory download reads "Unknown publisher", SmartScreen warns on it, and Smart App
 Control can refuse to start it. The build already signs everything once an identity exists:
 `packaging/code-signing.ps1` is used by `build-client-dist.ps1` (the app's own binaries, before the
-self-test), `publish-splat-mcp.ps1` (`splat-mcp.exe`, before its hash), `build-community-installer.ps1`
+self-test), `publish-ambertheory-mcp.ps1` (`ambertheory-mcp.exe`, before its hash), `build-community-installer.ps1`
 (Setup and its uninstaller, at compile, refusing unsigned binaries inside) and `build-msix.ps1` (the
 package, with its manifest Publisher taken from the signature). **Platten Industries LLC was validated on
 2026-11-16, and the client package was built signed the next day from main at 008c25e**
-(`packaging/evidence/first-signed-client.json`). `splat-mcp.exe` and the community installer were
+(`packaging/evidence/first-signed-client.json`). `ambertheory-mcp.exe` and the community installer were
 built signed around that payload the same day (`packaging/evidence/first-signed-installer.json`). The
 MSIX has not been built signed, and the signed installer has not been run. On 2026-11-13 a throwaway
 certificate showed signtool and Inno Setup signing and timestamping through the helper, and a
@@ -570,14 +570,14 @@ requirements, from Microsoft Learn as updated October 2026:
    { "Endpoint": "https://eus.codesigning.azure.net", "CodeSigningAccountName": "<account>", "CertificateProfileName": "<profile>" }
    ```
 
-   The endpoint must be your account's region. Set `SPLAT_SIGNING_METADATA` to the file's path and
+   The endpoint must be your account's region. Set `AMBERTHEORY_SIGNING_METADATA` to the file's path and
    run the packaging scripts as usual. Their records then name the signer instead of `UNSIGNED`.
 
 **If organization validation fails**, an individual validation is faster and needs no domain, but
 the certificate names you rather than the LLC. Moving to the LLC later changes the publisher Windows
 shows and the MSIX identity. **An OV certificate from a certificate authority** also works. Its key
-must live on a hardware token or in a cloud HSM. Set `SPLAT_SIGNING_THUMBPRINT` to its thumbprint, and
-`SPLAT_SIGNING_TIMESTAMP` to that authority's timestamp server.
+must live on a hardware token or in a cloud HSM. Set `AMBERTHEORY_SIGNING_THUMBPRINT` to its thumbprint, and
+`AMBERTHEORY_SIGNING_TIMESTAMP` to that authority's timestamp server.
 
 ---
 
@@ -592,10 +592,10 @@ must live on a hardware token or in a cloud HSM. Set `SPLAT_SIGNING_THUMBPRINT` 
   not a host, so its destination is a claim, not a control. Fourteen are built on WMI, the Event Log
   service, Defender or the service manager, which the container would also cut off, so they keep a
   network stack they do not need. Closing both needs an egress control that is not also an RPC
-  wall — a WFP filter is the candidate. `IEgressFirewall` covers neither; it guards SPLAT's own
+  wall — a WFP filter is the candidate. `IEgressFirewall` covers neither; it guards AmberTheory's own
   model-API client. Counted from the shipped catalog on 2026-09-19, and corrected here from "four"
   and from "every tool that needs no network is denied".
-- **The rest of the plan** — P1 (the `splat-mcp` CLI, `doctor`, first-run provisioning) has no
+- **The rest of the plan** — P1 (the `ambertheory-mcp` CLI, `doctor`, first-run provisioning) has no
   human-only step. P2, the mount namespace, will: its proof comes from the daemon probe, which needs
   a root daemon and a `sudo` read of its token — the same hand-off as Step 0.5. It gets a section
   here when it is ready to run.

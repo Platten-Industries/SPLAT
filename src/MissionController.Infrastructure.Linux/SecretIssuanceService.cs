@@ -15,7 +15,7 @@ namespace MissionController.Infrastructure.Linux;
 ///
 /// The sequence: retrieve the secret from the vault → write the binding JSON (nonces + approved
 /// request, never the secret) to a temp file → pipe the raw secret bytes into
-/// <c>splat-agent --issue-secret</c> on stdin → read the grant from stdout → zero the host copy.
+/// <c>ambertheory-agent --issue-secret</c> on stdin → read the grant from stdout → zero the host copy.
 ///
 /// The daemon's SECRETS.md contract guarantees the secret reaches the child's stdin as a sealed
 /// memfd and never touches argv, env, the ledger or the run record.
@@ -26,16 +26,16 @@ public sealed class SecretIssuanceService : ISecretIssuance
     private readonly string _wslDistro;
     private readonly string _secretSocketPath;
 
-    // The binding file is written under a guest-visible path. /run/splat/secrets/ is root-owned
+    // The binding file is written under a guest-visible path. /run/ambertheory/secrets/ is root-owned
     // mode 0700, matching the daemon's socket directory.
-    private const string GuestBindingDir = "/run/splat/secrets";
+    private const string GuestBindingDir = "/run/ambertheory/secrets";
 
     private static readonly TimeSpan IssuanceBudget = TimeSpan.FromSeconds(10);
 
     public SecretIssuanceService(
         ICredentialVault vault,
         string wslDistro = "Ubuntu",
-        string secretSocketPath = "/run/splat/secrets/input.sock")
+        string secretSocketPath = "/run/ambertheory/secrets/input.sock")
     {
         _vault = vault ?? throw new ArgumentNullException(nameof(vault));
         ArgumentException.ThrowIfNullOrWhiteSpace(wslDistro);
@@ -139,7 +139,7 @@ public sealed class SecretIssuanceService : ISecretIssuance
             var issuePsi = new ProcessStartInfo
             {
                 FileName = "wsl.exe",
-                Arguments = $"-d {_wslDistro} -u root -e /opt/splat/splat-agent --secret-socket {_secretSocketPath} --issue-secret {guestBindingPath}",
+                Arguments = $"-d {_wslDistro} -u root -e /opt/ambertheory/ambertheory-agent --secret-socket {_secretSocketPath} --issue-secret {guestBindingPath}",
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -179,7 +179,7 @@ public sealed class SecretIssuanceService : ISecretIssuance
         }
         finally
         {
-            // Remove the binding file from the guest; redirect stdin so wsl.exe never inherits splat-mcp's JSON-RPC stream.
+            // Remove the binding file from the guest; redirect stdin so wsl.exe never inherits ambertheory-mcp's JSON-RPC stream.
             try
             {
                 var rmPsi = new ProcessStartInfo

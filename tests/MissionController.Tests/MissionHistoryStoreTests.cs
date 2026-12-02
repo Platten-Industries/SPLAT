@@ -28,7 +28,7 @@ namespace MissionController.Tests;
 /// </summary>
 public sealed class MissionHistoryStoreTests : IDisposable
 {
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"splat-history-{Guid.NewGuid():N}.db");
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"ambertheory-history-{Guid.NewGuid():N}.db");
     private readonly SqliteStorageContext _context;
 
     public MissionHistoryStoreTests() => _context = new SqliteStorageContext(_dbPath);
@@ -77,7 +77,7 @@ public sealed class MissionHistoryStoreTests : IDisposable
 
     private sealed class FakeJobSandbox : IJobSandbox
     {
-        public string JobName => "splat-history-job";
+        public string JobName => "ambertheory-history-job";
         public void ConfigureExtendedLimits(long maxMemoryBytes, int maxCpuPercent) { }
         public void AssignProcess(SafeProcessHandle processHandle) { }
         public JobResourceMetrics GetResourceMetrics() => new(0, 0, 0, 0, 0);

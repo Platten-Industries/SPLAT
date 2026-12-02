@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Option B in one command: the end-to-end cancellation proof on the real kernel, driven by a labelled
 # synthetic control event (docs/FALCON-CANCELLATION-PILOT.md, "One-command run"). The operator runs it
 # at a milestone, because three steps need what an agent session must not do:
@@ -20,7 +20,7 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss')
 $run = Join-Path $repoRoot "private\cancellation-pilot-$stamp"
 $state = Join-Path $run 'state'
-$pilotDir = '/usr/local/lib/splat/pilot'
+$pilotDir = '/usr/local/lib/ambertheory/pilot'
 $utf8 = New-Object Text.UTF8Encoding($false)
 $sha256 = [Security.Cryptography.SHA256]::Create()
 function Hex([byte[]]$bytes) { return ([BitConverter]::ToString($sha256.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant() }
@@ -43,7 +43,7 @@ function WslPath([string]$path) {
 # An end-entity certificate for 127.0.0.1 alone: once trusted it vouches for itself and can sign nothing.
 function New-PilotCertificate([string]$name, [string]$password) {
     $key = New-Object Security.Cryptography.RSACng 2048
-    $request = New-Object Security.Cryptography.X509Certificates.CertificateRequest("CN=SPLAT cancellation pilot $name",
+    $request = New-Object Security.Cryptography.X509Certificates.CertificateRequest("CN=AmberTheory cancellation pilot $name",
         $key, [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
     $san = New-Object Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder
     $san.AddIpAddress([Net.IPAddress]::Loopback)
@@ -100,21 +100,21 @@ try {
         $staged[$name] = Hex ([IO.File]::ReadAllBytes($file))
     }
 
-    # SPLAT's host reads the daemon token from the default distribution, and its leases run wherever that
+    # AmberTheory's host reads the daemon token from the default distribution, and its leases run wherever that
     # daemon runs; native identities read from any other guest would name the wrong processes.
     $default = @((& wsl.exe -l -v) -replace "`0", '' | ForEach-Object { if ($_ -match '^\*\s+(\S+)') { $Matches[1] } })
     if ($default.Count -ne 1 -or $default[0] -ne $Distro) {
-        throw "SPLAT's host reaches the daemon of the default WSL distribution ($($default -join ', ')), not '$Distro'."
+        throw "AmberTheory's host reaches the daemon of the default WSL distribution ($($default -join ', ')), not '$Distro'."
     }
     Write-Output "Guest '$Distro': $(Guest @('/usr/bin/python3', '--version'))"
     # The pilot templates run /usr/bin/python3 for 300 s; the ceiling shortens longer leases, never refuses them.
-    $readable = GuestTest @('/usr/bin/test', '-r', '/etc/splat/policy.json')
-    if (-not (GuestTest @('/usr/bin/test', '-e', '/etc/splat/policy.json'))) {
+    $readable = GuestTest @('/usr/bin/test', '-r', '/etc/ambertheory/policy.json')
+    if (-not (GuestTest @('/usr/bin/test', '-e', '/etc/ambertheory/policy.json'))) {
         Write-Output 'Ceiling: none installed, so nothing narrows the pilot leases.'
     } elseif (-not $readable -and $DryRun) {
         Write-Output 'Ceiling: readable only by root; the real run reads it as root.'
     } else {
-        $ceiling = (Guest -Root:(-not $readable) @('/usr/bin/cat', '/etc/splat/policy.json')) -join "`n" | ConvertFrom-Json
+        $ceiling = (Guest -Root:(-not $readable) @('/usr/bin/cat', '/etc/ambertheory/policy.json')) -join "`n" | ConvertFrom-Json
         $admits = @($ceiling.allowedExecPrefixes | Where-Object { '/usr/bin/python3'.StartsWith($(if ($_.EndsWith('/')) { $_ } else { "$_/" })) })
         if ($admits.Count -eq 0) { throw 'The guest ceiling does not admit /usr/bin/python3.' }
         if ($null -ne $ceiling.maxLeaseDurationSeconds -and $ceiling.maxLeaseDurationSeconds -lt 300) { throw "The guest ceiling caps leases below the pilot's 300 s." }
@@ -141,24 +141,24 @@ try {
 
     if (-not $DaemonKeySha256 -and -not $DryRun) {
         # The pin comes from the guest's own key file before the run, never from the receipt under test.
-        $line = [string](Guest -Root @('/bin/sh', '-c', 'openssl rsa -in /etc/splat/outcome.key -RSAPublicKey_out -outform DER 2>/dev/null | sha256sum'))
+        $line = [string](Guest -Root @('/bin/sh', '-c', 'openssl rsa -in /etc/ambertheory/outcome.key -RSAPublicKey_out -outform DER 2>/dev/null | sha256sum'))
         $DaemonKeySha256 = $line.Split(' ')[0]
         if ($DaemonKeySha256 -notmatch '^[0-9a-f]{64}$' -or $DaemonKeySha256 -eq 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855') {
-            throw 'Could not derive the daemon outcome-key pin from /etc/splat/outcome.key.'
+            throw 'Could not derive the daemon outcome-key pin from /etc/ambertheory/outcome.key.'
         }
         Write-Output "Daemon outcome key (from the guest's key file): $DaemonKeySha256"
     }
 
-    foreach ($project in 'src\splat-alert-sidecar\splat-alert-sidecar.csproj', 'src\splat-mcp\splat-mcp.csproj') {
+    foreach ($project in 'src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj', 'src\ambertheory-mcp\ambertheory-mcp.csproj') {
         & $DotNetPath build (Join-Path $repoRoot $project) -c Release -m:1 -p:UseSharedCompilation=false -nologo -v:q
         if ($LASTEXITCODE -ne 0) { throw "Build failed: $project" }
     }
-    $sidecarDll = Join-Path $repoRoot 'src\splat-alert-sidecar\bin\Release\net10.0\splat-alert-sidecar.dll'
-    $mcpDll = Join-Path $repoRoot 'src\splat-mcp\bin\Release\net10.0-windows\splat-mcp.dll'
+    $sidecarDll = Join-Path $repoRoot 'src\ambertheory-alert-sidecar\bin\Release\net10.0\ambertheory-alert-sidecar.dll'
+    $mcpDll = Join-Path $repoRoot 'src\ambertheory-mcp\bin\Release\net10.0-windows\ambertheory-mcp.dll'
     foreach ($built in $sidecarDll, $mcpDll) { if (-not (Test-Path -LiteralPath $built)) { throw "Missing build output $built." } }
 
     $password = [Convert]::ToBase64String((Random 24))
-    $env:SPLAT_A2A_CERT_PASSWORD = $password; $env:SPLAT_ALERT_CERT_PASSWORD = $password
+    $env:AMBERTHEORY_A2A_CERT_PASSWORD = $password; $env:AMBERTHEORY_ALERT_CERT_PASSWORD = $password
     $a2aCert = New-PilotCertificate 'a2a' $password
     $sidecarCert = New-PilotCertificate 'sidecar' $password
     if ($DryRun) {
@@ -172,7 +172,7 @@ try {
         }
     }
 
-    $env:SPLAT_DB_PATH = Join-Path $state 'pilot.db'
+    $env:AMBERTHEORY_DB_PATH = Join-Path $state 'pilot.db'
     $contract = Join-Path $repoRoot 'native\experiments\alert-cancellation\cancellation-pilot.contract.json'
     $imported = (& $DotNetPath $mcpDll import-agent --cancellation-pilot $contract) | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or -not $imported.contractSha256) { throw 'The pilot agent did not import.' }
@@ -207,13 +207,13 @@ try {
         timeoutSeconds = 60; operatorEvidenceReference = "b-synthetic-control-$stamp" }
     $requestJson = Join-Path $state 'request.json'
     [IO.File]::WriteAllText($requestJson, (ConvertTo-Json -InputObject $request), $utf8)
-    $env:SPLAT_A2A_CALLER_TOKEN = $ownerToken
+    $env:AMBERTHEORY_A2A_CALLER_TOKEN = $ownerToken
     & $DotNetPath $sidecarDll --orchestrate-cancellation-pilot $requestJson (Join-Path $run 'pilot')
     $code = $LASTEXITCODE
     if ($code -ne 0) { throw "The cancellation proof did not pass (exit $code); run directory: $run" }
     Write-Output "PASS_CANCELLATION_CHAIN; evidence: $(Join-Path $run 'pilot\evidence')"
 } finally {
-    foreach ($name in 'SPLAT_A2A_CALLER_TOKEN', 'SPLAT_A2A_CERT_PASSWORD', 'SPLAT_ALERT_CERT_PASSWORD', 'SPLAT_DB_PATH') {
+    foreach ($name in 'AMBERTHEORY_A2A_CALLER_TOKEN', 'AMBERTHEORY_A2A_CERT_PASSWORD', 'AMBERTHEORY_ALERT_CERT_PASSWORD', 'AMBERTHEORY_DB_PATH') {
         Remove-Item -LiteralPath "Env:\$name" -ErrorAction SilentlyContinue
     }
     if ($null -ne $a2aHost -and -not $a2aHost.HasExited) { Stop-Process -Id $a2aHost.Id -Force; $a2aHost.WaitForExit(5000) | Out-Null }

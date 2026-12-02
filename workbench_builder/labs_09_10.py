@@ -18,7 +18,7 @@ const LABS_09_10 = [
     stages: [
       {
         title: "Stage 1: Production BPF-LSM Hook Implementation",
-        theory: "The bprm_check_security LSM hook fires whenever any process invokes execve(). SPLAT retrieves the current cgroup ID via bpf_get_current_cgroup_id(). If the process belongs to a managed lease, it inspects the executable path and returns -EPERM (-1) to kill unauthorized binaries before a single user-space instruction runs.",
+        theory: "The bprm_check_security LSM hook fires whenever any process invokes execve(). AmberTheory retrieves the current cgroup ID via bpf_get_current_cgroup_id(). If the process belongs to a managed lease, it inspects the executable path and returns -EPERM (-1) to kill unauthorized binaries before a single user-space instruction runs.",
         task: "Implement the bprm_check_security hook: look up the policy map and return -1 (-EPERM) if an unauthorized executable is launched.",
         leftTitle: "C eBPF LSM HOOK",
         leftSub: "lease_lsm.bpf.c",
@@ -48,16 +48,16 @@ const LABS_09_10 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab9_s1_verify()">▶ Test In-Kernel Enforcement</button>
-              <button class="btn-action-next" id="lab9_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab9_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
         onMount: () => {
           const starter = `SEC("lsm/bprm_check_security")
-int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
+int BPF_PROG(at_bprm_check, struct linux_binprm *bprm)
 {
     __u64 cgroup_id = bpf_get_current_cgroup_id();
-    struct lease_policy *policy = bpf_map_lookup_elem(&splat_leases, &cgroup_id);
+    struct lease_policy *policy = bpf_map_lookup_elem(&ambertheory_leases, &cgroup_id);
     if (!policy)
         return 0; /* Unmanaged host process: allow */
 
@@ -71,11 +71,11 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
 }`;
           const ta = document.getElementById('lab9_s1_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab9_s1'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab9_s1'] || starter;
             LAB_RUNNERS.updateGutter('lab9_s1_code', 'lab9_s1_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab9_s1_code', 'lab9_s1_gutter');
-              SPLAT_APP.state.userCode['lab9_s1'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab9_s1'] = ta.value;
             };
           }
         }
@@ -121,7 +121,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab9_s2_verify()">▶ Complete Syscall Step</button>
-              <button class="btn-action-next" id="lab9_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab9_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -166,7 +166,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab9_s3_verify()">▶ Recompile & Verify</button>
-              <button class="btn-action-next" id="lab9_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab9_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -182,11 +182,11 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
 }`;
           const ta = document.getElementById('lab9_s3_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab9_s3'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab9_s3'] || starter;
             LAB_RUNNERS.updateGutter('lab9_s3_code', 'lab9_s3_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab9_s3_code', 'lab9_s3_gutter');
-              SPLAT_APP.state.userCode['lab9_s3'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab9_s3'] = ta.value;
             };
           }
         }
@@ -241,7 +241,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </table>
 
             <div style="font-size:11.5px; color:#8b949e; margin-top:6px;">
-              Select the primary architectural advantage of AF_VSOCK for SPLAT:
+              Select the primary architectural advantage of AF_VSOCK for AmberTheory:
             </div>
             <select id="lab10_s1_ans" style="background:#161b22; border:1px solid #30363d; color:#fff; padding:6px; border-radius:4px; font-family:var(--font-mono); font-size:12px;">
               <option value="speed">Lower latency than TCP alone</option>
@@ -262,7 +262,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab10_s1_verify()">▶ Verify Architecture</button>
-              <button class="btn-action-next" id="lab10_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab10_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `
@@ -278,12 +278,12 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
           <div style="display:flex; flex-direction:column; gap:12px;">
             <div style="background:#090c10; border:1px solid var(--border-color); border-radius:6px; padding:10px; font-family:var(--font-mono); font-size:11.5px;">
               <div style="color:var(--accent-cyan); font-weight:700; margin-bottom:4px;">ALLOWED EGRESS DESTINATION:</div>
-              <div style="color:#fff;">https://api.splat.internal (10.0.50.10:443)</div>
+              <div style="color:#fff;">https://api.ambertheory.internal (10.0.50.10:443)</div>
             </div>
 
             <div style="font-size:12px; color:#c9d1d9;">Select Test Connection Packet:</div>
             <select id="lab10_s2_target" style="background:#161b22; border:1px solid #30363d; color:#fff; padding:6px; border-radius:4px; font-family:var(--font-mono); font-size:12px;">
-              <option value="allowed">10.0.50.10:443 (api.splat.internal - Authorized API)</option>
+              <option value="allowed">10.0.50.10:443 (api.ambertheory.internal - Authorized API)</option>
               <option value="c2">198.51.100.25:8080 (Attacker C2 Server)</option>
               <option value="dns">8.8.8.8:53 (Unauthorized DNS Tunnel)</option>
             </select>
@@ -293,7 +293,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">WFP DRIVER: SplatAclCallout</span>
+              <span class="terminal-title">WFP DRIVER: AmberTheoryAclCallout</span>
               <span style="color:#8b949e;">Packet Filter</span>
             </div>
             <div class="terminal-body" id="lab10_s2_term">
@@ -301,7 +301,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab10_s2_verify()">▶ Inject Network Packet</button>
-              <button class="btn-action-next" id="lab10_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab10_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `
@@ -340,7 +340,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
 
             <div>
-              <strong>Q4: How does SPLAT eliminate second-order command injection?</strong>
+              <strong>Q4: How does AmberTheory eliminate second-order command injection?</strong>
               <div style="margin-top:4px;">
                 <label style="display:block; cursor:pointer;"><input type="radio" name="exam_q4" value="a" checked> Single-pass regex substitution using MatchEvaluator so replaced tokens are never re-evaluated</label>
                 <label style="display:block; cursor:pointer;"><input type="radio" name="exam_q4" value="b"> Calling string.Replace in an infinite loop</label>
@@ -360,7 +360,7 @@ int BPF_PROG(splat_bprm_check, struct linux_binprm *bprm)
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab10_s3_verify()">▶ Grade Capstone Exam</button>
-              <button class="btn-action-next" id="lab10_s3_next_btn" onclick="SPLAT_APP.openCertificateModal()">View Master Credential 🎓</button>
+              <button class="btn-action-next" id="lab10_s3_next_btn" onclick="AMBERTHEORY_APP.openCertificateModal()">View Master Credential 🎓</button>
             </div>
           </div>
         `

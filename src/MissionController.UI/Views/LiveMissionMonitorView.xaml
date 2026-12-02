@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:effects="using:MissionController.UI.Effects"
-    Style="{StaticResource SplatPageStyle}"
+    Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
     <Grid RowSpacing="16">
@@ -23,8 +23,8 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock Text="Live Mission Monitor" Style="{StaticResource SplatPageTitleStyle}" />
-                <TextBlock Text="Real-time subprocess telemetry streaming inside Win32 Job Object sandbox" Style="{StaticResource SplatPageSubtitleStyle}" />
+                <TextBlock Text="Live Mission Monitor" Style="{StaticResource AmberTheoryPageTitleStyle}" />
+                <TextBlock Text="Real-time subprocess telemetry streaming inside Win32 Job Object sandbox" Style="{StaticResource AmberTheoryPageSubtitleStyle}" />
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
@@ -47,43 +47,43 @@
             </Grid.ColumnDefinitions>
 
             <!-- Status Card -->
-            <Border Grid.Column="0" Style="{StaticResource SplatCardStyle}" Padding="14">
+            <Border Grid.Column="0" Style="{StaticResource AmberTheoryCardStyle}" Padding="14">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="STATUS" Style="{StaticResource SplatPageSectionLabelStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.CurrentStatus, Mode=OneWay}" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource SplatAccentBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="STATUS" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.CurrentStatus, Mode=OneWay}" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
 
             <!-- CPU Gauge Card -->
-            <Border Grid.Column="1" Style="{StaticResource SplatCardStyle}" Padding="14">
+            <Border Grid.Column="1" Style="{StaticResource AmberTheoryCardStyle}" Padding="14">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="WIN32 JOB CPU USAGE" Style="{StaticResource SplatPageSectionLabelStyle}" />
+                    <TextBlock Text="WIN32 JOB CPU USAGE" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="{x:Bind ViewModel.CpuUsagePercent, Mode=OneWay}" Style="{StaticResource SplatMetricValueStyle}" />
-                        <TextBlock Text="%" Style="{StaticResource SplatMetricUnitStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.CpuUsagePercent, Mode=OneWay}" Style="{StaticResource AmberTheoryMetricValueStyle}" />
+                        <TextBlock Text="%" Style="{StaticResource AmberTheoryMetricUnitStyle}" />
                     </StackPanel>
                     <ProgressBar Value="{x:Bind ViewModel.CpuUsagePercent, Mode=OneWay}" Maximum="100" />
                 </StackPanel>
             </Border>
 
             <!-- Memory Gauge Card -->
-            <Border Grid.Column="2" Style="{StaticResource SplatCardStyle}" Padding="14">
+            <Border Grid.Column="2" Style="{StaticResource AmberTheoryCardStyle}" Padding="14">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="JOB WORKING SET RAM" Style="{StaticResource SplatPageSectionLabelStyle}" />
+                    <TextBlock Text="JOB WORKING SET RAM" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                        <TextBlock Text="{x:Bind ViewModel.MemoryUsageBytes, Mode=OneWay}" Style="{StaticResource SplatMetricValueStyle}" />
-                        <TextBlock Text="Bytes" Style="{StaticResource SplatMetricUnitStyle}" />
+                        <TextBlock Text="{x:Bind ViewModel.MemoryUsageBytes, Mode=OneWay}" Style="{StaticResource AmberTheoryMetricValueStyle}" />
+                        <TextBlock Text="Bytes" Style="{StaticResource AmberTheoryMetricUnitStyle}" />
                     </StackPanel>
                     <ProgressBar IsIndeterminate="{x:Bind ViewModel.IsRunning, Mode=OneWay}" />
                 </StackPanel>
             </Border>
 
             <!-- Jail Isolation Card -->
-            <Border Grid.Column="3" Style="{StaticResource SplatCardStyle}" Padding="14">
+            <Border Grid.Column="3" Style="{StaticResource AmberTheoryCardStyle}" Padding="14">
                 <StackPanel Spacing="4">
-                    <TextBlock Text="NT ACL JAIL" Style="{StaticResource SplatPageSectionLabelStyle}" />
-                    <TextBlock Text="Inheritance Severed" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource SplatSuccessBrush}" />
-                    <TextBlock Text="Medium/Low Integrity Token" FontSize="11" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                    <TextBlock Text="NT ACL JAIL" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
+                    <TextBlock Text="Inheritance Severed" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource AmberTheorySuccessBrush}" />
+                    <TextBlock Text="Medium/Low Integrity Token" FontSize="11" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -96,7 +96,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Left Pane: Sandboxed Tool Stdout -->
-            <Border Grid.Column="0" Style="{StaticResource SplatCardStyle}" Padding="16">
+            <Border Grid.Column="0" Style="{StaticResource AmberTheoryCardStyle}" Padding="16">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -115,7 +115,7 @@
                             AcceptsReturn="True"
                             TextWrapping="Wrap"
                             FontFamily="Consolas, Cascadia Code"
-                            Style="{StaticResource SplatCodeTextStyle}"
+                            Style="{StaticResource AmberTheoryCodeTextStyle}"
                             BorderThickness="0"
                             Background="Transparent" />
                     </ScrollViewer>
@@ -123,7 +123,7 @@
             </Border>
 
             <!-- Right Pane: AI Reasoning Streaming Engine -->
-            <Border Grid.Column="1" Style="{StaticResource SplatCardStyle}" Padding="16">
+            <Border Grid.Column="1" Style="{StaticResource AmberTheoryCardStyle}" Padding="16">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -154,7 +154,7 @@
                             TextWrapping="Wrap"
                             FontFamily="Segoe UI"
                             FontSize="13"
-                            Foreground="{ThemeResource SplatTextPrimaryBrush}"
+                            Foreground="{ThemeResource AmberTheoryTextPrimaryBrush}"
                             BorderThickness="0"
                             Background="Transparent" />
                     </ScrollViewer>

@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing is available; see COMMERCIAL.md.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// Copyright (C) 2026 Platten Industries LLC.
 
 /**
- * Builds the SPLAT community test feedback form and its response spreadsheet.
+ * Builds the AmberTheory community test feedback form and its response spreadsheet.
  *
  * What testers do is defined by docs/COMMUNITY-TESTING.md. Every section below maps to a part of
  * that guide, and this file is the reviewable, rebuildable form of the survey: a form clicked
@@ -33,10 +33,10 @@ const CONFIG = {
 // (docs/audits/*-community-installer-build.md) is where this hash is authoritative.
 const PACKAGE = {
   version: '0.2.0',
-  file: 'SPLAT-Community-0.2.0-Setup.exe',
+  file: 'AmberTheory-Community-0.2.0-Setup.exe',
   sha256: '33d2c7bb8d0885ec5bed1f4ecaabaa7bf21ef078b231b6947b02d72ffcc39436',
   // Resolves only once docs/COMMUNITY-TESTING.md is on main. Open it before sharing the form.
-  guideUrl: 'https://github.com/Spplatten/SPLAT/blob/main/docs/COMMUNITY-TESTING.md',
+  guideUrl: 'https://github.com/Platten-Industries/AmberTheory/blob/main/docs/COMMUNITY-TESTING.md',
 };
 
 const PRIVACY =
@@ -89,10 +89,10 @@ function createCommunityFeedbackForm() {
       'to allow a second one.');
   }
 
-  const form = FormApp.create('SPLAT community test candidate ' + PACKAGE.version + ' - tester feedback');
+  const form = FormApp.create('AmberTheory community test candidate ' + PACKAGE.version + ' - tester feedback');
   let sheet = null;
   try {
-    sheet = SpreadsheetApp.create('SPLAT community feedback ' + PACKAGE.version + ' - responses');
+    sheet = SpreadsheetApp.create('AmberTheory community feedback ' + PACKAGE.version + ' - responses');
     configure_(form);
     const built = build_(form);
     form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
@@ -157,7 +157,7 @@ function describe_() {
     ? 'This form collects your email address, because ' + CONFIG.emailReason.trim()
     : 'This form does not collect your email address.';
   return [
-    'Feedback on the SPLAT community test candidate ' + PACKAGE.version + ' (' + PACKAGE.file + ').',
+    'Feedback on the AmberTheory community test candidate ' + PACKAGE.version + ' (' + PACKAGE.file + ').',
     'Installer SHA-256: ' + PACKAGE.sha256,
     '',
     'This candidate is UNSIGNED and is not release-ready. A checksum is not publisher authentication, ' +

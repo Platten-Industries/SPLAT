@@ -7,7 +7,7 @@ using MissionController.Core.Interfaces;
 using MissionController.Core.Models;
 using MissionController.Infrastructure.Linux;
 using MissionController.Host;
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -33,7 +33,7 @@ public sealed class ManagedBridgeTests
     [Fact]
     public async Task AdmissionFailurePreventsExecutionAndDoesNotDisclosePrivatePath()
     {
-        string log = Path.Combine(Path.GetTempPath(), $"splat-internal-errors-{Guid.NewGuid():N}.log");
+        string log = Path.Combine(Path.GetTempPath(), $"ambertheory-internal-errors-{Guid.NewGuid():N}.log");
         try
         {
             var host = Host(internalErrorLog: log); host.Identity.Set(Caller); host.Ledger.Fail = true;
@@ -120,7 +120,7 @@ public sealed class ManagedBridgeTests
     [Fact]
     public void OperatorAccessDoesNotPermitCounterfeitPipeInstances()
     {
-        var config = new ManagedBridgeConfiguration(1, "SplatTest", "S-1-5-21-1-2-3-1002", "pipe", "distro", 55555,
+        var config = new ManagedBridgeConfiguration(1, "AmberTheoryTest", "S-1-5-21-1-2-3-1002", "pipe", "distro", 55555,
             "C:\\private", "C:\\work", new[] { Caller.PrincipalId! });
         var rules = ManagedBridgeHost.Security(config).GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<PipeAccessRule>();
         var admitted = Assert.Single(rules, x => x.IdentityReference.Value == Caller.PrincipalId);
@@ -142,7 +142,7 @@ public sealed class ManagedBridgeTests
         security.SetAccessRuleProtection(true, false);
         security.SetOwner(self);
         security.AddAccessRule(new PipeAccessRule(self, ManagedBridgeHost.ClientRights, AccessControlType.Allow));
-        string name = "splat-test-" + Guid.NewGuid().ToString("N");
+        string name = "ambertheory-test-" + Guid.NewGuid().ToString("N");
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var server = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
             PipeOptions.Asynchronous | PipeOptions.FirstPipeInstance, 4096, 4096, security);
@@ -163,8 +163,8 @@ public sealed class ManagedBridgeTests
     public async Task ACallersTokenDoesNotFollowTheConnectionPastTheHandshake()
     {
         string sid = WindowsIdentity.GetCurrent().User!.Value;
-        string name = "splat-test-" + Guid.NewGuid().ToString("N");
-        var config = new ManagedBridgeConfiguration(1, "SplatTest", sid, name, "SplatTest", 1, Path.GetTempPath(), Path.GetTempPath(), new[] { sid });
+        string name = "ambertheory-test-" + Guid.NewGuid().ToString("N");
+        var config = new ManagedBridgeConfiguration(1, "AmberTheoryTest", sid, name, "AmberTheoryTest", 1, Path.GetTempPath(), Path.GetTempPath(), new[] { sid });
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var server = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 64, 64);
         var accept = server.WaitForConnectionAsync(cancellation.Token);
@@ -177,7 +177,7 @@ public sealed class ManagedBridgeTests
         Assert.Equal(sid, ManagedBridgeHost.IdentifyCaller(server, config).PrincipalId);
         await Task.Delay(1, cancellation.Token);
         Assert.Null(WindowsIdentity.GetCurrent(true));
-        string probe = Path.Combine(Path.GetTempPath(), $"splat-token-{Guid.NewGuid():N}");
+        string probe = Path.Combine(Path.GetTempPath(), $"ambertheory-token-{Guid.NewGuid():N}");
         File.WriteAllText(probe, "");
         File.Delete(probe);
     }
@@ -185,7 +185,7 @@ public sealed class ManagedBridgeTests
     [Fact]
     public async Task CounterfeitServerReceivesNoRequestOrHandshakeBytes()
     {
-        string name = "splat-test-" + Guid.NewGuid().ToString("N");
+        string name = "ambertheory-test-" + Guid.NewGuid().ToString("N");
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         using var counterfeit = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
         var accept = counterfeit.WaitForConnectionAsync(cancellation.Token);
@@ -253,7 +253,7 @@ public sealed class ManagedBridgeTests
         var request = DesktopLease();
         request = request with { Lease = change switch
         {
-            "workspace" => request.Lease with { WorkingDirectory = "/etc/splat" },
+            "workspace" => request.Lease with { WorkingDirectory = "/etc/ambertheory" },
             "persistent" => request.Lease with { EphemeralWorkspace = false },
             "exec" => request.Lease with { AllowedExecInodes = new[] { new InodeIdentifierModel(0, 0, "/bin/sh") } },
             "overlay" => request.Lease with { OverlayFs = new OverlayFsSpec(true, "/etc", "/tmp/escape") },

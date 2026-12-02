@@ -60,7 +60,7 @@ Write-Host "`n[2/4] Verifying Enterprise Code-Signing Certificate..." -Foregroun
 # A configured identity (code-signing.ps1) replaces the self-signed certificate outright: a publicly
 # trusted package needs no .cer pushed into TrustedPeople, and install-enterprise.ps1 runs without one.
 . "$ScriptRoot\code-signing.ps1"
-$Signing = Get-SplatSigningProfile
+$Signing = Get-AmberTheorySigningProfile
 $Cert = if (-not $Signing) { Get-ChildItem "Cert:\CurrentUser\My" | Where-Object { $_.Subject -eq $CertSubject } | Select-Object -First 1 }
 
 if (-not $Signing -and -not $Cert) {
@@ -100,9 +100,9 @@ if ($Signing) {
     # MSIX refuses a package whose manifest Publisher is not its signer's subject (0x8007000B), and that
     # subject is whatever the validated identity reads as. It is taken from a signature rather than
     # typed: the application's own binaries are signed first and the manifest follows them.
-    $Own = Get-SplatUnsignedOwnBinaries -Directory $PackageLayout -Root $ProjectRoot
+    $Own = Get-AmberTheoryUnsignedOwnBinaries -Directory $PackageLayout -Root $ProjectRoot
     if (-not $Own) { Write-Error "No unsigned binary of this repository is in $PackageLayout to sign."; exit 1 }
-    $Inner = Invoke-SplatCodeSigning -Signing $Signing -Path $Own
+    $Inner = Invoke-AmberTheoryCodeSigning -Signing $Signing -Path $Own
     [xml]$Manifest = Get-Content -LiteralPath "$PackageLayout\AppxManifest.xml" -Raw
     $Manifest.Package.Identity.Publisher = $Inner.Subject
     $Manifest.Save("$PackageLayout\AppxManifest.xml")
@@ -176,7 +176,7 @@ if ($MakeAppx -and (Test-Path $MakeAppx)) {
         exit 1
     }
     # A publicly trusted identity has no trust bootstrap to wait for: it reads Valid and timestamped.
-    if ($Signing) { Assert-SplatSigned -Path $MsixPath | Out-Null }
+    if ($Signing) { Assert-AmberTheorySigned -Path $MsixPath | Out-Null }
     $Signed = $true
     Write-Host "Generated Signed MSIX Package: $MsixPath" -ForegroundColor Green
 } else {
@@ -201,7 +201,7 @@ Copy-Item "$ScriptRoot\uninstall-enterprise.ps1" "$OutputDir\uninstall-enterpris
 
 # Ship the plain-English guide beside the package. Whoever evaluates a build is rarely whoever
 # produced it, and this is a self-contained page - no server, no install, just open it.
-Copy-Item "$ProjectRoot\docs\SPLAT-Field-Guide.html" "$OutputDir\SPLAT-Field-Guide.html" -Force
+Copy-Item "$ProjectRoot\docs\AmberTheory-Field-Guide.html" "$OutputDir\AmberTheory-Field-Guide.html" -Force
 
 # The banner names what was produced and whether it is signed, read from what the steps above
 # recorded. It used to say "MSIX BUILD & ENTERPRISE SIGNING COMPLETED SUCCESSFULLY" whatever

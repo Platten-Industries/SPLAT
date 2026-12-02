@@ -5,7 +5,7 @@ The witness's drain logic had only injected-OS tests. This drives the exact revi
 their stdin protocol with live processes in disposable mission cgroups under the daemon's base:
 two drains it must accept (killed, and killed then removed) and five cases it must refuse. It runs
 the public fixture as an unprivileged user, born inside each cgroup, touches no cgroup it did not
-create, and removes every one it did. It does not exercise a SPLAT lease, A2A, a signed receipt or
+create, and removes every one it did. It does not exercise a AmberTheory lease, A2A, a signed receipt or
 a sensor event: those belong to the cancellation pilot, not to this kernel check.
 
 Usage: python3 -I native_witness_run.py <witness.py> <workload_fixture.py> <evidence.json>
@@ -24,7 +24,7 @@ import tempfile
 import time
 import uuid
 
-BASE = "/sys/fs/cgroup/splat_leases"
+BASE = "/sys/fs/cgroup/ambertheory_leases"
 NOBODY = 65534
 
 
@@ -71,7 +71,7 @@ class Lease:
         self.proc.stdin.write(b"go\n")
         self.proc.stdin.close()
         if (not select.select([self.proc.stdout], [], [], 10)[0]
-                or self.proc.stdout.readline() != f"SPLAT_PUBLIC_PILOT_READY {role}\n".encode()):
+                or self.proc.stdout.readline() != f"AMBERTHEORY_PUBLIC_PILOT_READY {role}\n".encode()):
             raise RuntimeError("fixture did not start")
         if role == "target":
             wait_until(lambda: len(self.members()) == 2, 5, "descendant did not start")
@@ -120,7 +120,7 @@ class Run:
         self.procs = []
         self.facts = {}
         self.created_base = False
-        self.deploy = tempfile.mkdtemp(prefix="splat-witness-", dir="/run")
+        self.deploy = tempfile.mkdtemp(prefix="ambertheory-witness-", dir="/run")
         os.chmod(self.deploy, 0o755)
         # Deployed root-owned and read-only, as the pilot runbook requires; the pin is the hash of
         # these bytes, which is what the witness compares against its own file.
@@ -267,7 +267,7 @@ def main():
         "schema": 1, "recordedUtc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "verdict": "PASS" if results and all(r["passed"] for r in results) else "FAIL",
         "scope": "Witness only: real pidfds and cgroup v2 on this kernel, fixture as uid 65534. "
-                 "No SPLAT lease, A2A, signed receipt or sensor event.",
+                 "No AmberTheory lease, A2A, signed receipt or sensor event.",
         "kernel": platform.release(), "distro": distro.strip('"'), "python": platform.python_version(),
         "boot": run.boot, "witnessSha256": run.witness_sha, "fixtureSha256": run.fixture_sha,
         "removedCgroupProbe": probe, "kernelFacts": run.facts, "scenarios": results,

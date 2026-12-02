@@ -5,7 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:effects="using:MissionController.UI.Effects"
-    Style="{StaticResource SplatPageStyle}"
+    Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
     <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
@@ -19,9 +19,9 @@
         <StackPanel Grid.Row="0" HorizontalAlignment="Center" Margin="0,20,0,12" Spacing="4">
             <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
                 <FontIcon Glyph="&#xE756;" FontSize="28" Foreground="#00E5FF" />
-                <TextBlock Text="Welcome to SPLAT" Style="{StaticResource SplatPageTitleStyle}" FontSize="26" FontWeight="Bold" />
+                <TextBlock Text="Welcome to AmberTheory" Style="{StaticResource AmberTheoryPageTitleStyle}" FontSize="26" FontWeight="Bold" />
             </StackPanel>
-            <TextBlock Text="Deploy autonomous, enterprise-governed AI agents to solve IT, Security, and System tasks safely." Style="{StaticResource SplatPageSubtitleStyle}" HorizontalAlignment="Center" />
+            <TextBlock Text="Deploy autonomous, enterprise-governed AI agents to solve IT, Security, and System tasks safely." Style="{StaticResource AmberTheoryPageSubtitleStyle}" HorizontalAlignment="Center" />
         </StackPanel>
 
         <!-- Main Wizard Content (Cards by Step) -->
@@ -111,7 +111,7 @@
                         </Border>
 
                         <!-- PLATTEN INDUSTRIES LLC Hardcoded Legal & Licensing Panel -->
-                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource SplatBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
+                        <Border Background="{ThemeResource LayerFillColorDefaultBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
                             <StackPanel Spacing="8">
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
@@ -127,7 +127,7 @@
 
                                 <!-- Selector Tabs for License, Warranty, Guidance, Privacy Policy -->
                                 <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <Button Content="1. AGPL License" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="eula" />
+                                    <Button Content="1. License" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="eula" />
                                     <Button Content="2. Warranty Notice" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="liability" />
                                     <Button Content="3. Operating Guidance" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="terms" />
                                     <Button Content="4. Privacy Policy (Zero Telemetry)" FontSize="11" Padding="8,4" Command="{x:Bind ViewModel.SelectLegalDocumentCommand}" CommandParameter="privacy" />
@@ -135,9 +135,9 @@
                                 </StackPanel>
 
                                 <!-- Expandable Scrollable Full Legal Text -->
-                                <Border Background="{ThemeResource SplatSurfaceMutedBrush}" BorderBrush="{ThemeResource SplatBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Visibility="{x:Bind GetBoolVisibility(ViewModel.IsLegalViewerExpanded), Mode=OneWay}">
+                                <Border Background="{ThemeResource AmberTheorySurfaceMutedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10" Visibility="{x:Bind GetBoolVisibility(ViewModel.IsLegalViewerExpanded), Mode=OneWay}">
                                     <StackPanel Spacing="6">
-                                        <TextBlock Text="{x:Bind ViewModel.ActiveLegalTitle, Mode=OneWay}" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource SplatAccentBrush}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind ViewModel.ActiveLegalTitle, Mode=OneWay}" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
                                         <TextBlock Text="{x:Bind ViewModel.ActiveLegalSummary, Mode=OneWay}" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                                         <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto">
                                             <TextBlock Text="{x:Bind ViewModel.ActiveLegalText, Mode=OneWay}" FontFamily="Consolas" FontSize="10" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
@@ -146,7 +146,7 @@
                                 </Border>
 
                                 <!-- Community notice; no additional contract acceptance gate. -->
-                                <TextBlock FontSize="11" TextWrapping="Wrap" Text="Community is provided under AGPL-3.0-only. No additional EULA acceptance is required to continue." />
+                                <TextBlock FontSize="11" TextWrapping="Wrap" Text="AmberTheory is licensed under MIT OR Apache-2.0. No EULA acceptance is required to continue." />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -182,7 +182,7 @@
 
                             <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsTestingKey, Mode=OneWay}" Width="14" Height="14" />
-                                <TextBlock Text="{x:Bind ViewModel.KeyStatusMessage, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource SplatAccentBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind ViewModel.KeyStatusMessage, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
 
@@ -220,7 +220,7 @@
                             Padding="8,4">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE736;" FontSize="14" Foreground="#00E5FF" />
-                                <TextBlock Text="Read the SPLAT Field Guide — the whole system explained in plain English" FontSize="12" />
+                                <TextBlock Text="Read the AmberTheory Field Guide — the whole system explained in plain English" FontSize="12" />
                             </StackPanel>
                         </HyperlinkButton>
 
@@ -230,7 +230,7 @@
                             FontSize="11"
                             TextWrapping="Wrap"
                             HorizontalAlignment="Center"
-                            Foreground="{ThemeResource SplatWarningBrush}" />
+                            Foreground="{ThemeResource AmberTheoryWarningBrush}" />
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

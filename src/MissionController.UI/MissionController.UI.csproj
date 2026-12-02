@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Embedded in the executable, which is what Explorer, the pinned shortcut and alt-tab read.
          The running window's icon is set separately in MainWindow - one does not imply the other. -->
-    <ApplicationIcon>Assets\splat.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\ambertheory.ico</ApplicationIcon>
     <Platforms>x64;arm64</Platforms>
     <Platform>x64</Platform>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -62,8 +62,8 @@
     <!-- The Field Guide travels with the console. The onboarding wizard used to send readers to a
          GitHub URL for it: that repository is private, so for everyone outside this machine the
          link was a 404 behind a login wall. It opens this copy now, which needs no network at all. -->
-    <Content Include="..\..\docs\SPLAT-Field-Guide.html"
-             Link="docs\SPLAT-Field-Guide.html"
+    <Content Include="..\..\docs\AmberTheory-Field-Guide.html"
+             Link="docs\AmberTheory-Field-Guide.html"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
@@ -73,7 +73,7 @@
     <ProjectReference Include="..\MissionController.Infrastructure.Network\MissionController.Infrastructure.Network.csproj" />
     <ProjectReference Include="..\MissionController.Infrastructure.Data\MissionController.Infrastructure.Data.csproj" />
     <!-- Since 2026-09-24: a catalog template whose tool names the Linux lease runs through the WSL2
-         bridge from the console too, not only from splat-mcp. -->
+         bridge from the console too, not only from ambertheory-mcp. -->
     <ProjectReference Include="..\MissionController.Infrastructure.Linux\MissionController.Infrastructure.Linux.csproj" />
     <ProjectReference Include="..\MissionController.Host\MissionController.Host.csproj" />
   </ItemGroup>

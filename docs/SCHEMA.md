@@ -12,8 +12,8 @@ A lease crosses three boundaries, and each has a different kind of contract:
 
 | Boundary | Carried as | Held to the code by |
 | --- | --- | --- |
-| **A.** Kernel ↔ daemon | C structs in BPF map keys and a ring buffer record | `#[repr(C)]` mirrors in [`lease.rs`](../native/splat-agent/src/lease.rs) and [`violation.rs`](../native/splat-agent/src/violation.rs), with `const` size assertions that fail the build |
-| **B.** Daemon ↔ bridge | Newline-delimited JSON over loopback TCP, protocol 3 | HMAC test vectors asserted on both sides: [`auth.rs`](../native/splat-agent/src/auth.rs) and [`WslAgentSessionTests`](../tests/MissionController.Tests/WslAgentSessionTests.cs) |
+| **A.** Kernel ↔ daemon | C structs in BPF map keys and a ring buffer record | `#[repr(C)]` mirrors in [`lease.rs`](../native/ambertheory-agent/src/lease.rs) and [`violation.rs`](../native/ambertheory-agent/src/violation.rs), with `const` size assertions that fail the build |
+| **B.** Daemon ↔ bridge | Newline-delimited JSON over loopback TCP, protocol 3 | HMAC test vectors asserted on both sides: [`auth.rs`](../native/ambertheory-agent/src/auth.rs) and [`WslAgentSessionTests`](../tests/MissionController.Tests/WslAgentSessionTests.cs) |
 | **C.** Bridge ↔ control plane | C# records in `MissionController.Core` | [`WslLeasedExecutorWireTests`](../tests/MissionController.Tests/WslLeasedExecutorWireTests.cs), which drive the bridge against a stand-in daemon |
 
 Only what a test or a build assertion holds is written here as a guarantee. Everything else is a
@@ -37,7 +37,7 @@ both sides write it explicitly.
 | --- | --- | --- | --- |
 | 0 | 8 | `cgroup_id` | The lease. The kernfs inode number of the lease's cgroup directory, which is what `bpf_get_current_cgroup_id()` returns on the unified hierarchy |
 | 8 | 8 | `ino` | `inode->i_ino` |
-| 16 | 4 | `dev` | `inode->i_sb->s_dev`, packed `(major << 20) \| minor`. **Not** glibc's `st_dev`; [`kernel_dev_from_st_dev`](../native/splat-agent/src/lease.rs) converts |
+| 16 | 4 | `dev` | `inode->i_sb->s_dev`, packed `(major << 20) \| minor`. **Not** glibc's `st_dev`; [`kernel_dev_from_st_dev`](../native/ambertheory-agent/src/lease.rs) converts |
 | 20 | 4 | `_pad` | Zero |
 
 ### `struct lease_ipv4_key` — key of `allowed_connect_ipv4`
@@ -59,7 +59,7 @@ entry.
 
 ### `struct violation_event` — one ring-buffer record per denial
 
-56 bytes, 8-byte alignment. Written by `report()` in [`lease_lsm.bpf.c`](../native/splat-agent/src/bpf/lease_lsm.bpf.c), read by the cast in `main.rs`.
+56 bytes, 8-byte alignment. Written by `report()` in [`lease_lsm.bpf.c`](../native/ambertheory-agent/src/bpf/lease_lsm.bpf.c), read by the cast in `main.rs`.
 
 | Offset | Size | Field | Meaning |
 | --- | --- | --- | --- |
@@ -93,7 +93,7 @@ add, which is why the program is compiled for the v3 instruction set (kernel 5.1
 | `allowed_connect_ipv4` | 4096 | Leases × addresses × ports, since the daemon installs the cross product |
 
 A map update that fails for want of room fails the lease, which is rolled back and refused rather
-than installed partially ([`LeaseManager::register_lease`](../native/splat-agent/src/lease.rs)).
+than installed partially ([`LeaseManager::register_lease`](../native/ambertheory-agent/src/lease.rs)).
 
 ---
 
@@ -131,15 +131,15 @@ Since 2026-10-15 the bridge refuses that answer: the `HELLO` is unproven, so a r
 
 ### Proofs
 
-The key is the UTF-8 bytes of the token as written in `/etc/splat/agent.token` (64 lowercase hex
+The key is the UTF-8 bytes of the token as written in `/etc/ambertheory/agent.token` (64 lowercase hex
 characters). The token itself never crosses the wire.
 
 ```
-daemon_proof  = HMAC-SHA256(key, "splat-agent/3 daemon"        || 0x00 || clientNonce || serverNonce)   # framesProven absent
-daemon_proof  = HMAC-SHA256(key, "splat-agent/3 daemon+frames" || 0x00 || clientNonce || serverNonce)   # framesProven: true
-request_proof = HMAC-SHA256(key, "splat-agent/3 request" || 0x00 || clientNonce || serverNonce
+daemon_proof  = HMAC-SHA256(key, "ambertheory-agent/3 daemon"        || 0x00 || clientNonce || serverNonce)   # framesProven absent
+daemon_proof  = HMAC-SHA256(key, "ambertheory-agent/3 daemon+frames" || 0x00 || clientNonce || serverNonce)   # framesProven: true
+request_proof = HMAC-SHA256(key, "ambertheory-agent/3 request" || 0x00 || clientNonce || serverNonce
                                  || sequence as big-endian u64 || request bytes)
-frame_proof   = HMAC-SHA256(key, "splat-agent/3 frame"   || 0x00 || clientNonce || serverNonce
+frame_proof   = HMAC-SHA256(key, "ambertheory-agent/3 frame"   || 0x00 || clientNonce || serverNonce
                                  || sequence as big-endian u64 || frame bytes)
 ```
 
@@ -154,12 +154,12 @@ server nonce bytes `20..3f`; request `{"type":"HEALTH_CHECK"}`):
 
 | Proof | Value |
 | --- | --- |
-| daemon, `framesProven` absent | `52265f2b72fe6c7801c6ffadbd9745a0a69bb165d31d71f31007e81f1c01ea7d` |
-| daemon, `framesProven: true` | `c1fb43f8ecb070c29c61eb34189d0917d3c0738dd7f120920c9607fc71661d3d` |
-| request, sequence 0 | `835749efc2b9219f33027ab8571edebb135df57a55b6a0fbc79e1cc68c42c5aa` |
-| request, sequence 1 | `2bb2251468dd196a6a88d2684c95beacdf2954864d0555e0143a124c30ca755d` |
-| frame, sequence 0, over `{"type":"EXIT","exitCode":0}` | `a8105556e4245abee3c9221c484065cef75ada4422251d572ee802ddae1f08f4` |
-| frame, sequence 1, over the same | `1787bcf29e2992298a87cfa606ff26f6afe6e496f61b95f42f3ff8e4baf6f3bf` |
+| daemon, `framesProven` absent | `57da611290bf494cd6affa36923f2b270e23f16edecd7c1d282e6d372e2401aa` |
+| daemon, `framesProven: true` | `ee051d496408055f44fbde8e44d68848e95824b7b23a90a639a05f82464a0645` |
+| request, sequence 0 | `15fae54dafdba98ce1c339ee592fbf5e7f33d9fd6918bf7200d261152fb022b0` |
+| request, sequence 1 | `643abae3ebf72ca4a6d64b90eabcc7393e36d9d070bb6c0f5056024d689096f7` |
+| frame, sequence 0, over `{"type":"EXIT","exitCode":0}` | `8193583d08f2580a89ccc3b0ed8dbf8d2a162f650d4fc53a7f14f6d9e842a87d` |
+| frame, sequence 1, over the same | `91a2aa399c8285d46ac1a69e6bc686b08823dabfadd0b08ac50ffe9431c9f49c` |
 
 ### Requests
 
@@ -190,7 +190,7 @@ dimension the caller did not declare.
 | `type` | `"EXECUTE_TOOL"` | yes | |
 | `protocolVersion` | `3` | yes | Anything else refused |
 | *(the whole request)* | | | Intersected with the lease ceiling (section D) when the guest has one; outside it, refused |
-| `missionId` | string | no (`"default"`) | Names the cgroup `splat_leases/mission_<id>` |
+| `missionId` | string | no (`"default"`) | Names the cgroup `ambertheory_leases/mission_<id>` |
 | `command` | string | yes | Absolute path. Must appear in `allowedExecPaths` |
 | `argv` | string[] | yes | Verbatim arguments; an empty array is "no arguments". Anything but an array is refused |
 | `workingDirectory` | string | no (`/tmp`) | Falls back to `/tmp` if absent on disk |
@@ -206,7 +206,7 @@ dimension the caller did not declare.
 | `limits.maxCpuPercent` | int | no | Ceiling 50 |
 | `limits.maxPids` | int | no | Ceiling 100 |
 | `overlayFs.enableCow` | bool | no | `true` is **refused** |
-| `ephemeralWorkspace` | bool | no (`false`) | The daemon makes `workingDirectory` for this lease and removes it at the lease's end. Accepted only for a directory directly under the daemon's missions root (`--missions-root`, default `/var/lib/splat/missions`) named by one component of letters, digits, `-`, `_` and `.`; anywhere else is **refused**. Daemons before 2026-09-24 ignore the field and fall back to `/tmp` for a directory that is not there |
+| `ephemeralWorkspace` | bool | no (`false`) | The daemon makes `workingDirectory` for this lease and removes it at the lease's end. Accepted only for a directory directly under the daemon's missions root (`--missions-root`, default `/var/lib/ambertheory/missions`) named by one component of letters, digits, `-`, `_` and `.`; anywhere else is **refused**. Daemons before 2026-09-24 ignore the field and fall back to `/tmp` for a directory that is not there |
 
 **`EXECUTE_BOUND`** uses the same lease fields and adds `executionContext`, an exact JSON string
 with `agentId`, `contractSha256`, `tenantId`, `callerId` and `taskId`. Optional delegation fields
@@ -241,7 +241,7 @@ says which of the two ended it.
 
 A refused request (policy the daemon cannot enforce, an undeclared dimension, a command outside its
 own lease, a cgroup or map that could not be provisioned) is answered with a `STDERR` frame whose
-`data` begins `SPLAT refused` and an `EXIT` of `-1`; the connection stays open. An authentication
+`data` begins `AmberTheory refused` and an `EXIT` of `-1`; the connection stays open. An authentication
 failure or an oversized frame is answered with a `STDERR` frame and the connection is **closed**. A
 request of an unknown `type` is answered with a `STDERR` refusal naming the type, and the
 connection stays open.
@@ -332,12 +332,12 @@ kernel-held limits, beside the Windows path's job-object readback.
 
 ---
 
-## D. The lease ceiling: `/etc/splat/policy.json`
+## D. The lease ceiling: `/etc/ambertheory/policy.json`
 
 Root-owned, mode 0644 or tighter, read by the daemon at startup and written by
-`splat-mcp provision --apply`. Every `EXECUTE_TOOL` is intersected with it after the declared
+`ambertheory-mcp provision --apply`. Every `EXECUTE_TOOL` is intersected with it after the declared
 checks and before a cgroup exists; a request outside it is refused naming the first offender.
-Parsed by [`ceiling.rs`](../native/splat-agent/src/ceiling.rs), which rejects a field it does not
+Parsed by [`ceiling.rs`](../native/ambertheory-agent/src/ceiling.rs), which rejects a field it does not
 know, a schema it does not speak, a file that is not root's, and one that group or world can write.
 
 ```json

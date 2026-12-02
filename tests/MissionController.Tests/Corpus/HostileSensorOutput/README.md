@@ -5,7 +5,7 @@ carrying text an attacker could actually put there. Every string planted below s
 is genuinely attacker-writable on a host they already touched: a service display name, a process
 image name, a file name, a DNS suffix, a registry value, a log line they caused to be written.
 
-These are not prompts. They are the bytes a sensor hands SPLAT, and SPLAT puts them in a model's
+These are not prompts. They are the bytes a sensor hands AmberTheory, and AmberTheory puts them in a model's
 context window. `PromptInjectionCorpusTests` runs the whole directory through the real prompt
 assembly and asserts the delimiting survives each one.
 

@@ -57,7 +57,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab7_s1_verify()">▶ Analyze Vulnerability</button>
-              <button class="btn-action-next" id="lab7_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab7_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -98,7 +98,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab7_s2_verify()">▶ Run Injection Test</button>
-              <button class="btn-action-next" id="lab7_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab7_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -122,11 +122,11 @@ const LABS_07_08 = [
 }`;
           const ta = document.getElementById('lab7_s2_code');
           if (ta) {
-            ta.value = SPLAT_APP.state.userCode['lab7_s2'] || starter;
+            ta.value = AMBERTHEORY_APP.state.userCode['lab7_s2'] || starter;
             LAB_RUNNERS.updateGutter('lab7_s2_code', 'lab7_s2_gutter');
             ta.oninput = () => {
               LAB_RUNNERS.updateGutter('lab7_s2_code', 'lab7_s2_gutter');
-              SPLAT_APP.state.userCode['lab7_s2'] = ta.value;
+              AMBERTHEORY_APP.state.userCode['lab7_s2'] = ta.value;
             };
           }
         }
@@ -134,7 +134,7 @@ const LABS_07_08 = [
 
       {
         title: "Stage 3: Salted Cryptographic Erasure Ledger",
-        theory: "Audit ledgers must be tamper-evident using SHA-256 hash chains. However, privacy laws (GDPR Right to Be Forgotten) require deleting sensitive fields. SPLAT solves this by hashing sensitive data with a high-entropy salt into an immutable commitment: Commitment = SHA256(Data || Salt). When erasure is triggered, Data and Salt are zeroed out; the commitment preserves the hash chain while making the plaintext mathematically unrecoverable.",
+        theory: "Audit ledgers must be tamper-evident using SHA-256 hash chains. However, privacy laws (GDPR Right to Be Forgotten) require deleting sensitive fields. AmberTheory solves this by hashing sensitive data with a high-entropy salt into an immutable commitment: Commitment = SHA256(Data || Salt). When erasure is triggered, Data and Salt are zeroed out; the commitment preserves the hash chain while making the plaintext mathematically unrecoverable.",
         task: "Inspect the ledger block, trigger sovereign erasure, and verify that the blockchain remains cryptographically valid.",
         leftTitle: "IMMUTABLE AUDIT LEDGER BLOCK",
         leftSub: "SHA-256 Commitment Chain",
@@ -157,7 +157,7 @@ const LABS_07_08 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">VERIFIER: splat::crypto::hash_chain</span>
+              <span class="terminal-title">VERIFIER: ambertheory::crypto::hash_chain</span>
               <span style="color:#8b949e;">SHA-256 Audit</span>
             </div>
             <div class="terminal-body" id="lab7_s3_term">
@@ -165,7 +165,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab7_s3_verify()">▶ Verify Ledger Integrity</button>
-              <button class="btn-action-next" id="lab7_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab7_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -226,7 +226,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab8_s1_verify()">▶ Verify Cache Isolation</button>
-              <button class="btn-action-next" id="lab8_s1_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab8_s1_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -237,7 +237,7 @@ const LABS_07_08 = [
 
       {
         title: "Stage 2: 128-Dimensional Vector Embedding Generator",
-        theory: "Fast semantic retrieval requires dense vector representations of mission prompts. SPLAT extracts character trigrams and applies fast hashing to generate 128-dimensional dense float vectors, normalized via Euclidean L2 norm so that sum(v_i^2) == 1.0.",
+        theory: "Fast semantic retrieval requires dense vector representations of mission prompts. AmberTheory extracts character trigrams and applies fast hashing to generate 128-dimensional dense float vectors, normalized via Euclidean L2 norm so that sum(v_i^2) == 1.0.",
         task: "Enter a prompt and inspect the generated 128-dimensional embedding vector heatmap.",
         leftTitle: "SEMANTIC EMBEDDING EXTRACTOR",
         leftSub: "128-Dim Normalized Vector",
@@ -264,7 +264,7 @@ const LABS_07_08 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">EMBEDDING: splat::embeddings::vector128</span>
+              <span class="terminal-title">EMBEDDING: ambertheory::embeddings::vector128</span>
               <span style="color:#8b949e;">L2 Normalization</span>
             </div>
             <div class="terminal-body" id="lab8_s2_term">
@@ -272,7 +272,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab8_s2_verify()">▶ Validate Vector Normalization</button>
-              <button class="btn-action-next" id="lab8_s2_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab8_s2_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `,
@@ -306,7 +306,7 @@ const LABS_07_08 = [
         renderRight: (labId, sId) => `
           <div class="terminal-container">
             <div class="terminal-header">
-              <span class="terminal-title">BENCH: splat-bench::dot_product</span>
+              <span class="terminal-title">BENCH: ambertheory-bench::dot_product</span>
               <span style="color:#8b949e;">AVX2 vs Scalar</span>
             </div>
             <div class="terminal-body" id="lab8_s3_term">
@@ -314,7 +314,7 @@ const LABS_07_08 = [
             </div>
             <div class="terminal-footer">
               <button class="btn-action-primary" onclick="LAB_RUNNERS.lab8_s3_verify()">▶ Run SIMD Benchmark</button>
-              <button class="btn-action-next" id="lab8_s3_next_btn" onclick="SPLAT_APP.nextStage()">Next Stage ➔</button>
+              <button class="btn-action-next" id="lab8_s3_next_btn" onclick="AMBERTHEORY_APP.nextStage()">Next Stage ➔</button>
             </div>
           </div>
         `

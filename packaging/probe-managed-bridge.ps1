@@ -1,11 +1,11 @@
 # The roadmap 2.4 gate is three runs against one managed deployment, in this order:
-#   1. Admitted standard account:   -Configuration <bridge.json> -Executable <splat-mcp.exe> -OutputPath owner.json
+#   1. Admitted standard account:   -Configuration <bridge.json> -Executable <ambertheory-mcp.exe> -OutputPath owner.json
 #   2. Unadmitted standard account: -ExpectDenied -OwnerEvidence <a copy of owner.json it can read> -OutputPath denied.json
-#   3. Elevated: splat-mcp audit --managed --configuration <bridge.json> --probe owner.json --output audit.json
+#   3. Elevated: ambertheory-mcp audit --managed --configuration <bridge.json> --probe owner.json --output audit.json
 # Run 2 counts only beside a PASS from run 1 within the hour; run 3 reads the ledger that run 1 is denied.
 # Then the service lifecycle, elevated, with run 1 repeated after the first two: Restart-Service
-# <instance>; splat-mcp provision --managed --upgrade --apply from a newly published build, which
-# restores the previous build if the new one does not stay running; and splat-mcp unmount --managed
+# <instance>; ambertheory-mcp provision --managed --upgrade --apply from a newly published build, which
+# restores the previous build if the new one does not stay running; and ambertheory-mcp unmount --managed
 # --apply, which moves the retained ledger aside so the same instance can be installed again.
 [CmdletBinding(DefaultParameterSetName = 'Owner')]
 param(
@@ -86,7 +86,7 @@ try {
         $result.Checks.OwnerPositiveControl = $status.Authenticated -and $status.Enforcing
         # This exercises the exact root/token bypass from row 2.4 under the same caller SID that
         # subsequently obtains a governed lease. No token content is retained on accidental access.
-        $direct = & (Join-Path $env:SystemRoot 'System32\wsl.exe') -d $config.Distribution -u root -e /bin/cat /etc/splat/agent.token 2>&1 | Out-String
+        $direct = & (Join-Path $env:SystemRoot 'System32\wsl.exe') -d $config.Distribution -u root -e /bin/cat /etc/ambertheory/agent.token 2>&1 | Out-String
         $result.Checks.DirectDistroTokenDenied = $LASTEXITCODE -ne 0 -and $direct.Replace([string][char]0, '') -match 'WSL_E_DISTRO_NOT_FOUND'
         foreach ($file in @('ledger.key', 'ledger.db', 'distro\ext4.vhdx')) {
             $denied = $false
@@ -145,7 +145,7 @@ try {
         # The last-hop probe's predicate for a refusal the MCP host made before any lease existed.
         $egressText = [string]$byId['5'].result.content[0].text
         $result.Checks.EgressOutsidePolicyRefused = [string]$config.Egress -notmatch '203\.0\.113\.7' -and
-            $egressText -match '\[SPLAT POLICY\]' -and $egressText -match 'not a kernel denial' -and $egressText -notmatch '\[Process Exited with code'
+            $egressText -match '\[AMBERTHEORY POLICY\]' -and $egressText -match 'not a kernel denial' -and $egressText -notmatch '\[Process Exited with code'
         $last = Tool 6 'get_substrate_health' @{}
         Admit $last
         $result.Checks.OwnerStillEnforcing = ((Invoke-Bridge @($last)).Output -match 'Enforcing')

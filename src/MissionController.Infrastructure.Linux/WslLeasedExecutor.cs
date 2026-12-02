@@ -58,6 +58,14 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     /// <summary>For the handshake, which a live daemon answers at once; see <see cref="OpenSessionAsync"/>.</summary>
     private static readonly TimeSpan HandshakeBudget = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How long past a lease's own deadline this side keeps reading for the daemon's EXIT. The daemon
+    /// kills an expired lease within a reaper tick and then reports; twelve seconds is what the bound
+    /// path has always allowed after its CANCEL. A daemon that says nothing in that time costs the
+    /// caller this much longer to be told so. Settable so a test need not wait it out.
+    /// </summary>
+    public TimeSpan ExitGrace { get; init; } = TimeSpan.FromSeconds(12);
+
     /// <param name="authTokenPath">
     /// Where the daemon keeps its shared secret inside the guest.
     /// </param>
@@ -70,7 +78,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     public WslLeasedExecutor(
         string host = "127.0.0.1",
         int port = 50051,
-        string authTokenPath = "/etc/splat/agent.token",
+        string authTokenPath = "/etc/ambertheory/agent.token",
         string? authToken = null,
         Func<IDisposable>? holdGuestAwake = null)
         // The shared default unless this caller named its own path or token, so one host reads the
@@ -83,7 +91,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
     /// <param name="token">The daemon's secret, for a host or a test that obtains it its own way.</param>
     /// <param name="startDaemon">
-    /// What to run when nothing is listening; by default `systemctl start splat-agent` as root in the
+    /// What to run when nothing is listening; by default `systemctl start ambertheory-agent` as root in the
     /// guest. Replaceable so that a test can stand in for the service instead of starting the real one.
     /// </param>
     /// <param name="holdGuestAwake">
@@ -171,7 +179,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
             if (string.IsNullOrEmpty(authToken))
             {
                 throw new InvalidOperationException(
-                    $"Could not read the SPLAT daemon auth token at {_token.Path} inside WSL. " +
+                    $"Could not read the AmberTheory daemon auth token at {_token.Path} inside WSL. " +
                     "The daemon generates it on first run as root; without it no lease can be requested.");
             }
 
@@ -198,8 +206,11 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 argv,
                 workingDirectory = lease.WorkingDirectory,
                 allowNetwork = lease.AllowNetwork,
-                allowedEgressIps = lease.AllowedEgressIps,
-                allowedEgressPorts = lease.AllowedEgressPorts,
+                allowedEgressIps = lease.AllowedEgressHosts is null ? lease.AllowedEgressIps : null,
+                allowedEgressPorts = lease.AllowedEgressHosts is null ? lease.AllowedEgressPorts : null,
+                // One way onto the network per lease. The daemon refuses a request that states both, and
+                // reads a null as the key's absence.
+                allowedEgressHosts = lease.AllowedEgressHosts,
                 readOnlyFs = lease.ReadOnlyFs,
                 // The compiled policy, as PATHS. The lease carries InodeIdentifierModel, but a
                 // Windows-side inode number means nothing in the guest - TemplatePolicyCompiler
@@ -232,14 +243,22 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
             string jsonPayload = JsonSerializer.Serialize(payload);
 
-            // The lease's clock starts with the request it times.
+            // The lease's clock starts with the request it times, and the read is given a grace past it.
+            // The daemon's clock starts at admission, a moment after this one, and its reaper ticks
+            // once a second, so the EXIT of a lease that reaches its deadline is always written after
+            // this host's deadline. An unbound lease used to hang up exactly at the deadline, so it
+            // never kept the signed outcome, the kernel's counts or the word on its workspace for a
+            // lease that expired - and that is every catalog mission and every run_command. A bound
+            // lease already read on, having asked the daemon to stop. An unbound one has nothing to
+            // ask: the daemon ends it on its own clock, and this side only has to still be listening.
+            TimeSpan duration = TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds));
             using var cts = executionContext is null ? CancellationTokenSource.CreateLinkedTokenSource(ct) : new CancellationTokenSource();
-            cts.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds) + (executionContext is null ? 0 : 15)));
+            cts.CancelAfter(duration + (executionContext is null ? ExitGrace : TimeSpan.FromSeconds(15)));
             await session.SendAsync(jsonPayload, cts.Token);
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            stop.CancelAfter(TimeSpan.FromSeconds(Math.Max(5, lease.LeaseDurationSeconds)));
+            stop.CancelAfter(duration);
             Task stopped = Task.Delay(Timeout.Infinite, stop.Token);
-            bool cancellationSent = false;
+            bool deadlineSeen = false;
 
             // 2. Stream Inbound Output Chunks
             while (!cts.Token.IsCancellationRequested)
@@ -247,14 +266,17 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 // Do not interrupt a partially read authenticated frame. Send cancellation on the
                 // write half, then continue reading through the daemon's bounded drain receipt.
                 Task<string?> pending = session.ReadLineAsync(cts.Token).AsTask();
-                if (executionContext is not null && !cancellationSent && await Task.WhenAny(pending, stopped) == stopped)
+                if (!deadlineSeen && await Task.WhenAny(pending, stopped) == stopped)
                 {
-                    cancellationSent = true;
+                    deadlineSeen = true;
                     timedOut = !ct.IsCancellationRequested;
                     terminalReason = timedOut ? "LocalDeadlineExpired" : "CallerCancelled";
-                    using var cancelBudget = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-                    await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.MissionId.ToString() }), cancelBudget.Token);
-                    cts.CancelAfter(TimeSpan.FromSeconds(12));
+                    if (executionContext is not null)
+                    {
+                        using var cancelBudget = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                        await session.SendAsync(JsonSerializer.Serialize(new { type = "CANCEL", missionId = lease.MissionId.ToString() }), cancelBudget.Token);
+                        cts.CancelAfter(TimeSpan.FromSeconds(12));
+                    }
                 }
                 string? line = await pending;
                 if (line == null) break;
@@ -421,6 +443,14 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                                     ? prop.GetString()
                                     : null;
 
+                            IReadOnlyList<string>? egressHosts =
+                                root.TryGetProperty("egressHosts", out var hostsProp) && hostsProp.ValueKind == JsonValueKind.Array
+                                    ? hostsProp.EnumerateArray().Select(host => host.GetString() ?? string.Empty).ToArray()
+                                    : null;
+                            ulong? egressRefused =
+                                root.TryGetProperty("egressRefused", out var refusedProp)
+                                && refusedProp.TryGetUInt64(out ulong refusedValue) ? refusedValue : null;
+
                             string? signedOutcome = Text("outcomeCanonical");
                             string? outcomeSignature = Text("outcomeSignature");
                             string? outcomeKeyId = Text("outcomeKeyId");
@@ -438,6 +468,8 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                                     OutcomeSignature = outcomeSignature,
                                     OutcomeKeyId = outcomeKeyId,
                                     OutcomePublicKey = outcomePublicKey,
+                                    EgressHosts = egressHosts,
+                                    EgressRefused = egressRefused,
                                 };
                             }
 
@@ -464,6 +496,15 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                             }
                             if (executionContext is not null && outcome is { Installed: true })
                                 outcome = BoundLeaseReceipt.Verify(lease, outcome, exitCode, root, executionContext);
+                            if (timedOut && executionContext is null)
+                            {
+                                // The deadline passed and the daemon's account of the lease arrived inside
+                                // the grace. The result is still a timeout, in the code and the words a
+                                // timeout has always had here; what is new is everything carried beside it.
+                                exitCode = -2;
+                                stderrBuilder.Note("[EXECUTION_TIMEOUT] The lease reached its deadline; the daemon ended it and reported its outcome.");
+                            }
+
                             stopwatch.Stop();
                             return new ProcessExecutionResult(
                                 ExitCode: exitCode,
@@ -604,12 +645,12 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     /// An open connection to the daemon, starting the installed service first if nothing is listening.
     ///
     /// This used to race a probe connect against 200 ms and, whenever the probe lost - which load makes
-    /// likely - run a root script that launched the first splat-agent it found at
-    /// /tmp/splat_agent_target or in this repository's target/, if pgrep saw none running. A connect
+    /// likely - run a root script that launched the first ambertheory-agent it found at
+    /// /tmp/ambertheory_agent_target or in this repository's target/, if pgrep saw none running. A connect
     /// that loses a race is not an absent daemon; and the guest's /tmp is world-writable, so any
     /// unprivileged process in it, a leased workload included, could leave a file there for root to
     /// run. Now only a refused connection means nothing is listening, and the one thing started is the
-    /// unit `splat-mcp provision` installs, whose binary is root's own under /opt/splat.
+    /// unit `ambertheory-mcp provision` installs, whose binary is root's own under /opt/ambertheory.
     /// </summary>
     public async Task<TcpClient> ConnectToDaemonAsync(CancellationToken ct)
     {
@@ -647,18 +688,18 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
 
                 if (!started)
                 {
-                    waitingFor = "`systemctl start splat-agent` in WSL to return";
+                    waitingFor = "`systemctl start ambertheory-agent` in WSL to return";
                     int exit = await _startDaemon(budget.Token);
                     if (exit != 0)
                     {
                         throw new InvalidOperationException(
-                            $"Nothing is listening at {_host}:{_port}, and `systemctl start splat-agent` in WSL exited {exit}"
+                            $"Nothing is listening at {_host}:{_port}, and `systemctl start ambertheory-agent` in WSL exited {exit}"
                             + (exit == 5 ? " - the service is not installed." : ".")
-                            + " `splat-mcp provision --apply` installs and starts it.");
+                            + " `ambertheory-mcp provision --apply` installs and starts it.");
                     }
 
                     started = true;
-                    waitingFor = $"splat-agent to listen at {_host}:{_port} once started; `journalctl -u splat-agent` in WSL says why it did not";
+                    waitingFor = $"ambertheory-agent to listen at {_host}:{_port} once started; `journalctl -u ambertheory-agent` in WSL says why it did not";
                 }
 
                 // Windows paces this already - a refused loopback connect takes it about two seconds - but
@@ -673,7 +714,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
     }
 
     /// <summary>
-    /// `systemctl start splat-agent` as root in the guest, booting the guest first if it has stopped, and
+    /// `systemctl start ambertheory-agent` as root in the guest, booting the guest first if it has stopped, and
     /// its exit code: 0 once the unit is running, 5 when it is not installed.
     /// </summary>
     private static async Task<int> StartInstalledServiceAsync(CancellationToken ct)
@@ -682,9 +723,9 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
         {
             FileName = "wsl.exe",
             // An absolute path and no shell: this runs as root, so nothing in it is looked up.
-            Arguments = "-u root -e /bin/systemctl start splat-agent",
+            Arguments = "-u root -e /bin/systemctl start ambertheory-agent",
             UseShellExecute = false,
-            // All three. Under splat-mcp this process's stdin and stdout are the JSON-RPC channel: an
+            // All three. Under ambertheory-mcp this process's stdin and stdout are the JSON-RPC channel: an
             // inherited stdin is consumed by wsl.exe, and anything written to an inherited stdout lands
             // in the middle of a reply.
             RedirectStandardInput = true,
@@ -724,7 +765,7 @@ public partial class WslLeasedExecutor : ILeasedExecutor, ILeaseReceiptLookup
                 // Root and an absolute path, like every child here; `-` is stdin, which is all it reads.
                 Arguments = "-u root -e /bin/cat -",
                 UseShellExecute = false,
-                // All three, as for systemctl above: under splat-mcp this process's stdin and stdout
+                // All three, as for systemctl above: under ambertheory-mcp this process's stdin and stdout
                 // are the JSON-RPC channel.
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,

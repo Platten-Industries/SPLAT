@@ -32,7 +32,7 @@ public sealed class SubstrateLifecycleTests
     }
 
     private static string Scratch(string name) =>
-        Path.Combine(Path.GetTempPath(), "splat-lifecycle-tests", Guid.NewGuid().ToString("N"), name);
+        Path.Combine(Path.GetTempPath(), "ambertheory-lifecycle-tests", Guid.NewGuid().ToString("N"), name);
 
     private static SubstrateLifecycle Lifecycle(RecordingGuest guest, string? manifestPath = null) =>
         new(guest.RunAsync, NoDaemon,
@@ -53,7 +53,7 @@ public sealed class SubstrateLifecycleTests
         Assert.Equal(SubstrateChange.Mount, lifecycle.Planned);
 
         SubstrateReport applied = await lifecycle.ApplyAsync();
-        Assert.Contains("SPLAT provision - making this host enforce", applied.Text);
+        Assert.Contains("AmberTheory provision - making this host enforce", applied.Text);
         Assert.Equal(SubstrateChange.None, lifecycle.Planned);
 
         int callsAfterApply = guest.Calls;
@@ -176,7 +176,7 @@ public sealed class SubstrateLifecycleTests
         Assert.Null(SubstrateLifecycle.DaemonBesideApp(app));
 
         Directory.CreateDirectory(Path.Combine(install, "Linux"));
-        string daemon = Path.Combine(install, "Linux", "splat-agent");
+        string daemon = Path.Combine(install, "Linux", "ambertheory-agent");
         File.WriteAllBytes(daemon, new byte[] { 0x7f, (byte)'E', (byte)'L', (byte)'F' });
 
         Assert.Equal(daemon, SubstrateLifecycle.DaemonBesideApp(app + Path.DirectorySeparatorChar));

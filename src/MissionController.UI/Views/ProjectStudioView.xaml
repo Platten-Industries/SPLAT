@@ -6,7 +6,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:MissionController.Core.Models"
     xmlns:vm="using:MissionController.UI.ViewModels"
-    Style="{StaticResource SplatPageStyle}"
+    Style="{StaticResource AmberTheoryPageStyle}"
     mc:Ignorable="d">
 
     <Grid RowSpacing="14">
@@ -21,8 +21,8 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Spacing="4">
-                <TextBlock Text="Project Studio" Style="{StaticResource SplatPageTitleStyle}" />
-                <TextBlock Text="Compose finite, ordered agent playbooks with bounded evidence hand-off between stages" Style="{StaticResource SplatPageSubtitleStyle}" />
+                <TextBlock Text="Project Studio" Style="{StaticResource AmberTheoryPageTitleStyle}" />
+                <TextBlock Text="Compose finite, ordered agent playbooks with bounded evidence hand-off between stages" Style="{StaticResource AmberTheoryPageSubtitleStyle}" />
             </StackPanel>
             <ProgressRing Grid.Column="1" Style="{StaticResource CompactActivityRingStyle}" IsActive="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
         </Grid>
@@ -33,7 +33,7 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource SplatCardStyle}" Padding="12">
+            <Border Grid.Column="0" Style="{StaticResource AmberTheoryCardStyle}" Padding="12">
                 <Grid RowSpacing="10">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -41,16 +41,16 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Grid.Row="0" Spacing="3">
-                        <TextBlock Text="SAVED PROJECT PLAYBOOKS" Style="{StaticResource SplatPageSectionLabelStyle}" />
-                        <TextBlock Text="Built-in plans are read-only. Save copies with the project-custom- prefix." FontSize="11" Foreground="{ThemeResource SplatTextTertiaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="SAVED PROJECT PLAYBOOKS" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
+                        <TextBlock Text="Built-in plans are read-only. Save copies with the project-custom- prefix." FontSize="11" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.Projects, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedProject, Mode=TwoWay}" SelectionMode="Single">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="models:ProjectTemplate">
                                 <StackPanel Padding="6,9" Spacing="3">
                                     <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" />
-                                    <TextBlock Text="{x:Bind Description}" FontSize="11" Foreground="{ThemeResource SplatTextSecondaryBrush}" TextWrapping="Wrap" MaxLines="3" />
-                                    <TextBlock Text="{x:Bind StageSummary}" FontSize="10" Foreground="{ThemeResource SplatAccentBrush}" />
+                                    <TextBlock Text="{x:Bind Description}" FontSize="11" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" TextWrapping="Wrap" MaxLines="3" />
+                                    <TextBlock Text="{x:Bind StageSummary}" FontSize="10" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -59,21 +59,21 @@
                 </Grid>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource SplatCardStyle}" Padding="18">
+            <Border Grid.Column="1" Style="{StaticResource AmberTheoryCardStyle}" Padding="18">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="12">
                         <!-- AI Workflow & Agent Synthesizer (n8n Alternative) -->
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="14">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="14">
                             <StackPanel Spacing="8">
                                 <!-- One wrapping block, not a horizontal StackPanel. A horizontal
                                      StackPanel measures its children with unbounded width, so the
                                      subtitle ran past the card and the operator read
                                      "(n8n Alternative / Zero-Trust" with the rest cut off. -->
-                                <TextBlock Style="{StaticResource SplatPageSectionLabelStyle}" Foreground="{ThemeResource SplatAccentBrush}" TextWrapping="Wrap">
+                                <TextBlock Style="{StaticResource AmberTheoryPageSectionLabelStyle}" Foreground="{ThemeResource AmberTheoryAccentBrush}" TextWrapping="Wrap">
                                     <Run Text="⚡ NATURAL-LANGUAGE WORKFLOW SYNTHESIZER" />
-                                    <Run Text="  (n8n Alternative / Zero-Trust Flow Builder)" FontSize="11" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                                    <Run Text="  (n8n Alternative / Zero-Trust Flow Builder)" FontSize="11" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                                 </TextBlock>
-                                <TextBlock Text="Describe your automation in plain English (e.g. 'Listen for TikTok OAuth callback and audit ad spend', or 'Scrape event logs for error spikes and alert SecOps'). SPLAT will compile it into sandboxed nodes." FontSize="11" Foreground="{ThemeResource SplatTextSecondaryBrush}" TextWrapping="Wrap" />
+                                <TextBlock Text="Describe your automation in plain English (e.g. 'Listen for TikTok OAuth callback and audit ad spend', or 'Scrape event logs for error spikes and alert SecOps'). AmberTheory will compile it into sandboxed nodes." FontSize="11" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" TextWrapping="Wrap" />
                                 <Grid ColumnSpacing="10">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -84,11 +84,11 @@
                                 </Grid>
                                 <!-- These listed a webhook and an OAuth receiver on :5678 as live. Nothing in the app
                                      starts either listener; the roadmap defers trigger hosting. -->
-                                <TextBlock Margin="0,4,0,0" Text="Webhook triggers and OAuth receivers are designed but not started by this app yet." FontSize="11" Foreground="{ThemeResource SplatTextTertiaryBrush}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Text="Webhook triggers and OAuth receivers are designed but not started by this app yet." FontSize="11" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="PROJECT DEFINITION" Style="{StaticResource SplatPageSectionLabelStyle}" />
+                        <TextBlock Text="PROJECT DEFINITION" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
                         <!-- Three rows, declared. A Grid with no RowDefinitions has exactly one row,
                              so Grid.Row="1" and Grid.Row="2" below both resolved to row 0 and the
                              six fields were drawn on top of each other: "Description" over
@@ -112,9 +112,9 @@
                             <TextBox Grid.Row="2" Grid.Column="1" Header="Operator project goal (optional)" PlaceholderText="A goal every stage is told to serve" Text="{x:Bind ViewModel.ProjectGoal, Mode=TwoWay}" />
                         </Grid>
 
-                        <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="12">
+                        <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="12">
                             <StackPanel Spacing="9">
-                                <TextBlock Text="ADD ORDERED AGENT STAGE" Style="{StaticResource SplatPageSectionLabelStyle}" />
+                                <TextBlock Text="ADD ORDERED AGENT STAGE" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
                                 <ComboBox Header="Governed agent" ItemsSource="{x:Bind ViewModel.AgentTemplates, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedAgentTemplate, Mode=TwoWay}" DisplayMemberPath="Name" />
                                 <TextBox Header="Stage directive" Text="{x:Bind ViewModel.StageDirective, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="65" />
                                 <CheckBox Content="Continue if this stage reports a failure" IsChecked="{x:Bind ViewModel.ContinueOnFailure, Mode=TwoWay}" />
@@ -122,14 +122,14 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock Text="ORDERED STAGES" Style="{StaticResource SplatPageSectionLabelStyle}" />
+                        <TextBlock Text="ORDERED STAGES" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" />
                         <ListView ItemsSource="{x:Bind ViewModel.DraftStages, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedStage, Mode=TwoWay}" SelectionMode="Single" MaxHeight="290">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ProjectStageDraftItem">
-                                    <Border Style="{StaticResource SplatSubtleCardStyle}" Padding="10" Margin="0,0,0,6">
+                                    <Border Style="{StaticResource AmberTheorySubtleCardStyle}" Padding="10" Margin="0,0,0,6">
                                         <StackPanel Spacing="6">
                                             <TextBlock Text="{x:Bind StageLabel}" FontWeight="SemiBold" />
-                                            <TextBlock Text="{x:Bind AgentTemplate.TargetModel}" FontSize="10" Foreground="{ThemeResource SplatVioletBrush}" />
+                                            <TextBlock Text="{x:Bind AgentTemplate.TargetModel}" FontSize="10" Foreground="{ThemeResource AmberTheoryVioletBrush}" />
                                             <TextBox Header="Directive" Text="{x:Bind Directive, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" />
                                             <CheckBox Content="Continue on failure" IsChecked="{x:Bind ContinueOnFailure, Mode=TwoWay}" />
                                         </StackPanel>
@@ -144,7 +144,7 @@
                             <Button Content="Save Project" Click="SaveProject_Click" Style="{StaticResource LuminousAccentButtonStyle}" />
                             <Button Content="Launch Project" Click="LaunchProject_Click" Style="{StaticResource AccentButtonStyle}" />
                         </StackPanel>
-                        <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Foreground="{ThemeResource SplatTextSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </ScrollViewer>
             </Border>

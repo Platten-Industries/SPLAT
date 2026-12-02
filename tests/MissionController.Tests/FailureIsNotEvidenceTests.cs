@@ -511,7 +511,7 @@ public class FailureIsNotEvidenceTests
 
         // The scrub used to run only before the model call, while the raw stdout and stderr chunks
         // had already left the engine - and the MCP server appends those very chunks to its tool
-        // result, so an external agent client received what SPLAT withheld from its own model.
+        // result, so an external agent client received what AmberTheory withheld from its own model.
         var streamed = string.Join("\n", System.Linq.Enumerable.Select(chunks, c => c.Content));
         Assert.DoesNotContain("SEED-SECRET", streamed);
         Assert.Contains("[REDACTED]", streamed);

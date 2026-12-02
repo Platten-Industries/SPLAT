@@ -24,10 +24,12 @@ internal static class StandInAgent
     internal sealed record Exchange(byte[] Raw, string? Request, bool Proven);
 
     private const string Refusal =
-        """{"type":"STDERR","data":"SPLAT refused the request: the request's proof does not match this daemon's token.\n"}""";
+        """{"type":"STDERR","data":"AmberTheory refused the request: the request's proof does not match this daemon's token.\n"}""";
 
     /// <summary>Plays the daemon on one connection: the handshake, one request, then <paramref name="replies"/>.</summary>
-    public static async Task<Exchange> ServeAsync(Stream stream, string token, IReadOnlyList<string> replies, CancellationToken ct = default)
+    /// <param name="beforeReply">Awaited before each reply with its index, for a daemon that takes its time over one.</param>
+    public static async Task<Exchange> ServeAsync(Stream stream, string token, IReadOnlyList<string> replies, CancellationToken ct = default,
+        Func<int, Task>? beforeReply = null)
     {
         var raw = new MemoryStream();
         string? request = null;
@@ -64,6 +66,11 @@ internal static class StandInAgent
                 ulong sent = 0;
                 foreach (string reply in proven ? replies : new[] { Refusal })
                 {
+                    if (beforeReply is not null)
+                    {
+                        await beforeReply((int)sent);
+                    }
+
                     await WriteLineAsync(stream, proveFrames ? Proven(key, clientNonce, serverNonce, sent++, reply) : reply, ct);
                 }
             }

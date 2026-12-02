@@ -17,7 +17,7 @@ using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Data.Compliance;
 using MissionController.Infrastructure.Linux;
 using MissionController.Infrastructure.Network.Identity;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -26,7 +26,7 @@ namespace MissionController.Tests;
 /// The wedge, end to end: an outside agent calls the MCP tool, and what it did is assemblable as a
 /// run record from the ledger alone.
 ///
-/// Until 2026-09-27 run_command wrote two lines of prose and nothing else. Every claim SPLAT makes
+/// Until 2026-09-27 run_command wrote two lines of prose and nothing else. Every claim AmberTheory makes
 /// about verifiable evidence was true of missions the UI ran and false of the one entry point an
 /// external agent has. These tests drive the real handler over a real chained ledger and then ask
 /// the real assembler for the record, because a stub on either end would prove only that the test
@@ -34,8 +34,8 @@ namespace MissionController.Tests;
 /// </summary>
 public class McpRunRecordTests : IDisposable
 {
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"splat-mcp-record-{Guid.NewGuid():N}.db");
-    private readonly string _exportDirectory = Path.Combine(Path.GetTempPath(), $"splat-mcp-bundle-{Guid.NewGuid():N}");
+    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"ambertheory-mcp-record-{Guid.NewGuid():N}.db");
+    private readonly string _exportDirectory = Path.Combine(Path.GetTempPath(), $"ambertheory-mcp-bundle-{Guid.NewGuid():N}");
 
     public void Dispose()
     {
@@ -58,11 +58,11 @@ public class McpRunRecordTests : IDisposable
         public string? LastCommand { get; private set; }
         public LeaseOutcome Outcome { get; set; } = new(
             CgroupId: 4211,
-            CgroupPath: "/sys/fs/cgroup/splat/mission",
+            CgroupPath: "/sys/fs/cgroup/ambertheory/mission",
             Enforcing: true,
             Jailed: true,
             ReadOnlyFs: false,
-            Workspace: "/var/lib/splat/missions/m1",
+            Workspace: "/var/lib/ambertheory/missions/m1",
             WorkspaceCreated: true,
             WorkspaceRemoved: true,
             WorkloadUid: 65534,
@@ -71,7 +71,7 @@ public class McpRunRecordTests : IDisposable
             ViolationsReported: 2,
             ViolationsComplete: true,
             ViolationsDropped: 0,
-            SignedOutcome: "splat-lease-outcome-v1\nmission m1\nexit 0\n",
+            SignedOutcome: "ambertheory-lease-outcome-v1\nmission m1\nexit 0\n",
             OutcomeSignature: "c2lnbmF0dXJl",
             OutcomeKeyId: "guest-ed25519-1",
             OutcomePublicKey: "cHVibGlj");
@@ -135,7 +135,7 @@ public class McpRunRecordTests : IDisposable
     /// </summary>
     private static Guid MissionIdIn(string toolText)
     {
-        var match = Regex.Match(toolText, @"\[SPLAT RUN RECORD\] mission ([0-9a-fA-F-]{36})");
+        var match = Regex.Match(toolText, @"\[AMBERTHEORY RUN RECORD\] mission ([0-9a-fA-F-]{36})");
         Assert.True(match.Success, $"The tool result names no run record:\n{toolText}");
         return Guid.Parse(match.Groups[1].Value);
     }
@@ -180,7 +180,9 @@ public class McpRunRecordTests : IDisposable
         }
 
         var entries = await ledger.GetAuditLogsAsync(missionId, 100);
-        Assert.Equal(2, entries.Count);
+        // A call that runs writes its request before it does, so it has one row more than a refusal:
+        // and that row carries the same command line, which is why it is in the scan below.
+        Assert.Equal(requestShape == "refused" ? 2 : 3, entries.Count);
         Assert.All(entries, entry =>
         {
             Assert.DoesNotContain(apiKey, entry.Details);
@@ -246,7 +248,7 @@ public class McpRunRecordTests : IDisposable
         {
             Workspace = workDir,
             CgroupPath = $"/sys/fs/cgroup/{secret}",
-            SignedOutcome = sensitiveReceipt ? $"splat-lease-outcome/1|workspace={workDir}" : executor.Outcome.SignedOutcome
+            SignedOutcome = sensitiveReceipt ? $"ambertheory-lease-outcome/1|workspace={workDir}" : executor.Outcome.SignedOutcome
         };
         var ledger = new SqliteChainedAuditLedger(new SqliteStorageContext(_dbPath));
         var handler = new McpServerHandler(executor, new TemplatePolicyCompiler(), ledger, credentialSanitizer: credentials);
@@ -333,7 +335,7 @@ public class McpRunRecordTests : IDisposable
         {
             command = "/bin/uname",
             args = new[] { "-r" },
-            workingDirectory = "/var/lib/splat/missions/m1"
+            workingDirectory = "/var/lib/ambertheory/missions/m1"
         }, "run_command"));
 
         string text = TextOf(response);
@@ -356,7 +358,7 @@ public class McpRunRecordTests : IDisposable
         Assert.Equal(LinuxLeaseSubstrate.SubstrateName, record.EnforcementState.SubstrateType);
         Assert.Contains("lease:enforcing", record.EnforcementState.AttachedControls!);
         Assert.Contains("workload:uid=65534", record.EnforcementState.AttachedControls!);
-        Assert.Equal("/sys/fs/cgroup/splat/mission", record.EnforcementState.CgroupOrJobId);
+        Assert.Equal("/sys/fs/cgroup/ambertheory/mission", record.EnforcementState.CgroupOrJobId);
 
         // The caller asked for no network, so the kernel refused every destination - and the record
         // has to reach that sentence through the daemon's own "lease:enforcing", not through a
@@ -367,7 +369,7 @@ public class McpRunRecordTests : IDisposable
         Assert.Equal(2ul, record.EnforcementState.KernelRefusals);
         Assert.True(record.EnforcementState.KernelRefusalEvidenceComplete);
         Assert.Equal("guest-ed25519-1", record.EnforcementState.GuestOutcomeKeyId);
-        Assert.Equal("splat-lease-outcome-v1\nmission m1\nexit 0\n", record.EnforcementState.GuestSignedOutcome);
+        Assert.Equal("ambertheory-lease-outcome-v1\nmission m1\nexit 0\n", record.EnforcementState.GuestSignedOutcome);
 
         Assert.Equal("Completed", record.Outcome.ExecutionState);
         Assert.Equal(0, record.Outcome.ExitCode);
@@ -375,8 +377,8 @@ public class McpRunRecordTests : IDisposable
 
         Assert.Equal("removed", record.Cleanup.WorkspaceDisposition);
 
-        // The flight-recorder row and the facts row, both under this mission, both in one chain.
-        Assert.Equal(2, record.Integrity.TotalAuditEntries);
+        // The request row, the flight-recorder row and the facts row, all under this mission, in one chain.
+        Assert.Equal(3, record.Integrity.TotalAuditEntries);
         Assert.Equal("Unkeyed", record.Integrity.ChainKind);
         Assert.NotNull(record.Integrity.MerkleRootHash);
     }

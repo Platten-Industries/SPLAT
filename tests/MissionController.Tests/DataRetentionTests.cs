@@ -24,7 +24,7 @@ public class DataRetentionTests : IDisposable
 
     public DataRetentionTests()
     {
-        _dbPath = Path.Combine(Path.GetTempPath(), $"splat-retention-{Guid.NewGuid():N}.db");
+        _dbPath = Path.Combine(Path.GetTempPath(), $"ambertheory-retention-{Guid.NewGuid():N}.db");
         _context = new SqliteStorageContext(_dbPath);
         _ledger = new SqliteChainedAuditLedger(_context);
         _retention = new DataRetentionService(_context, _ledger);

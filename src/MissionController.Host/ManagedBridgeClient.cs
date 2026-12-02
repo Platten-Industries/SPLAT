@@ -11,7 +11,7 @@ namespace MissionController.Host;
 [SupportedOSPlatform("windows")]
 public sealed class ManagedBridgeClient(ManagedBridgeConfiguration configuration) : ILeasedExecutor
 {
-    public const string ConfigurationEnvironmentVariable = "SPLAT_MANAGED_CONFIGURATION";
+    public const string ConfigurationEnvironmentVariable = "AMBERTHEORY_MANAGED_CONFIGURATION";
     // What the pipe grants an admitted operator, and what the client asks for. ReadAttributes is in it
     // because CreateFile adds FILE_READ_ATTRIBUTES to every open. Without it every admitted operator was
     // refused "Access to the path is denied" before the owner check ran (2026-10-18). Never
@@ -29,7 +29,7 @@ public sealed class ManagedBridgeClient(ManagedBridgeConfiguration configuration
         if (path is null)
         {
             path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                "SplatManaged", "bridge.json");
+                "AmberTheoryManaged", "bridge.json");
             if (!File.Exists(path)) return null;
         }
         // A configured but unavailable service must fail closed, never use the operator's guest.

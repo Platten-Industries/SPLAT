@@ -1,4 +1,4 @@
-using SplatMcp;
+using AmberTheoryMcp;
 
 namespace MissionController.Tests;
 
@@ -15,9 +15,9 @@ public sealed class ManagedDeploymentTests
     [Fact]
     public void AnUpgradeNamesOnlyTheInstanceItReplaces()
     {
-        var upgrade = Parse("provision", "--managed", "--upgrade", "--instance", "SplatLab", "--apply");
+        var upgrade = Parse("provision", "--managed", "--upgrade", "--instance", "AmberTheoryLab", "--apply");
 
-        Assert.Equal(("Upgrade", "SplatLab", true), (upgrade.Mode, upgrade.Instance, upgrade.Apply));
+        Assert.Equal(("Upgrade", "AmberTheoryLab", true), (upgrade.Mode, upgrade.Instance, upgrade.Apply));
         Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--upgrade", "--rootfs", @"C:\rootfs.wsl"));
         Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--upgrade", "--operator-sid", "S-1-5-21-1-2-3-1001"));
         Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--upgrade", "--upgrade"));
@@ -29,11 +29,11 @@ public sealed class ManagedDeploymentTests
     {
         var install = Parse("provision", "--managed", "--rootfs", @"C:\rootfs.wsl", "--rootfs-sha256", Sha256, "--operator-sid", "S-1-5-21-1-2-3-1001");
 
-        Assert.Equal(("Install", "SplatManaged", false), (install.Mode, install.Instance, install.Apply));
+        Assert.Equal(("Install", "AmberTheoryManaged", false), (install.Mode, install.Instance, install.Apply));
         Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--rootfs", @"C:\rootfs.wsl", "--operator-sid", "S-1-5-21-1-2-3-1001"));
         Assert.Equal("Remove", Parse("unmount", "--managed", "--apply").Mode);
         Assert.Throws<ArgumentException>(() => Parse("unmount", "--managed", "--operator-sid", "S-1-5-21-1-2-3-1001"));
-        Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--instance", "NotSplat", "--upgrade"));
+        Assert.Throws<ArgumentException>(() => Parse("provision", "--managed", "--instance", "NotAmberTheory", "--upgrade"));
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public sealed class ManagedDeploymentTests
 
     /// <summary>
     /// The archive itself carries what the daemon needs, so an import runs a lease without the managed
-    /// installer: a fresh SPLAT Guest on 2026-10-23 had no systemd, no bpffs and no /etc/sudoers, and
+    /// installer: a fresh AmberTheory Guest on 2026-10-23 had no systemd, no bpffs and no /etc/sudoers, and
     /// refused every lease until each was added by hand. The hook has to run too, not only exist.
     /// </summary>
     [Fact]
@@ -84,15 +84,15 @@ public sealed class ManagedDeploymentTests
             dir = dir.Parent;
         }
         Assert.NotNull(dir);
-        string script = File.ReadAllText(Path.Combine(dir!.FullName, "packaging", "build-splat-guest.sh"));
+        string script = File.ReadAllText(Path.Combine(dir!.FullName, "packaging", "build-ambertheory-guest.sh"));
 
         Assert.Contains(@"printf '[boot]\nsystemd=true\n' > ""$1""/etc/wsl.conf", script);
         Assert.Contains(@"install -m 0440 -o root -g root /dev/null ""$1""/etc/sudoers", script);
         Assert.Contains("mount -t bpf -o mode=0700 bpffs /sys/fs/bpf", script);
-        Assert.Contains("sysinit.target.wants/splat-bpffs.service", script);
+        Assert.Contains("sysinit.target.wants/ambertheory-bpffs.service", script);
         // systemd refuses a .mount unit for its own API filesystem: one was tried, and it never ran.
         Assert.DoesNotContain("sys-fs-bpf.mount", script);
-        Assert.Contains(@"--customize-hook='sh ""$WORK/hooks/splat.sh"" ""$1""'", script);
+        Assert.Contains(@"--customize-hook='sh ""$WORK/hooks/ambertheory.sh"" ""$1""'", script);
     }
 
     /// <summary>
@@ -108,7 +108,7 @@ public sealed class ManagedDeploymentTests
         string script = new StreamReader(resource).ReadToEnd();
 
         int remove = script.IndexOf("if ($Mode -eq 'Remove') {", StringComparison.Ordinal);
-        int refusal = script.IndexOf("Run the unmount from a published splat-mcp.exe, not the installed copy", StringComparison.Ordinal);
+        int refusal = script.IndexOf("Run the unmount from a published ambertheory-mcp.exe, not the installed copy", StringComparison.Ordinal);
         int firstEffect = script.IndexOf("Stop-Service -Name $Instance -ErrorAction Stop", remove, StringComparison.Ordinal);
         Assert.True(remove >= 0 && refusal > remove && refusal < firstEffect, "The refusal must come before the removal changes anything.");
     }

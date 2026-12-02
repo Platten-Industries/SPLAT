@@ -111,7 +111,7 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
         {
             throw new InvalidOperationException(
                 "This audit ledger is keyed and no key was supplied, so it was not extended: an unkeyed entry " +
-                "would let anyone rewrite everything after it. Give SPLAT the operator's key file.");
+                "would let anyone rewrite everything after it. Give AmberTheory the operator's key file.");
         }
 
         if (keyed && !newest!.RecomputesUnder(_explicitHmacKey))
@@ -125,9 +125,9 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
             // The recorded migration. One keyed entry commits to the unkeyed history, which from here
             // on cannot be rewritten without breaking a hash only the key can recompute.
             previousHash = await InsertAsync(
-                conn, tx, Guid.Empty, "splat.ledger", KeyedAction,
+                conn, tx, Guid.Empty, "ambertheory.ledger", KeyedAction,
                 "From this entry the chain is keyed: this entry and every later one are HMAC-SHA256 under the operator's key.",
-                "splat", previousHash, cancellationToken);
+                "ambertheory", previousHash, cancellationToken);
         }
 
         await InsertAsync(conn, tx, missionId, templateId, action, details, operatorIdentity, previousHash, cancellationToken);
@@ -418,8 +418,17 @@ public sealed class SqliteChainedAuditLedger : IAuditLedger
 
             // 2. Verify recalculated hash matches entry hash
             string calculatedHash;
-            if (hashVersion >= 2 && commitment is not null)
+            if (hashVersion >= UnkeyedVersion)
             {
+                // A version 2 or 3 row always carries its commitment: the insert writes one and a
+                // retention sweep keeps it. A row without one used to be checked under the plaintext
+                // hash below, which needs no key, while still counting as keyed above - so a chain
+                // rewritten as "version 3, no commitment" verified under a key its writer never held.
+                if (commitment is null)
+                {
+                    return false;
+                }
+
                 // The chain commits to the COMMITMENT, not to the narrative. Recomputing EntryHash
                 // from the stored commitment therefore says nothing about the text an auditor
                 // actually reads, and without this check `UPDATE AuditLedger SET Details = '...'`

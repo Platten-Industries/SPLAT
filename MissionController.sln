@@ -19,13 +19,13 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MissionController.UI", "src
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MissionController.Tests", "tests\MissionController.Tests\MissionController.Tests.csproj", "{431A623A-BCBE-4192-B91F-86CE7C573CDA}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "splat-mcp", "src\splat-mcp\splat-mcp.csproj", "{5E7A23B1-9D21-4E7B-A63E-2F9A083E4C12}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ambertheory-mcp", "src\ambertheory-mcp\ambertheory-mcp.csproj", "{5E7A23B1-9D21-4E7B-A63E-2F9A083E4C12}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "splat-bench", "src\splat-bench\splat-bench.csproj", "{E615D81F-8F8C-4FF5-A5F6-40B25800A4C2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ambertheory-bench", "src\ambertheory-bench\ambertheory-bench.csproj", "{E615D81F-8F8C-4FF5-A5F6-40B25800A4C2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MissionController.Host", "src\MissionController.Host\MissionController.Host.csproj", "{D338F471-5832-4CE4-B122-B381B03EC114}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "splat-alert-sidecar", "src\splat-alert-sidecar\splat-alert-sidecar.csproj", "{19E39B09-4F45-4812-BFB2-9316168F7F85}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ambertheory-alert-sidecar", "src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj", "{19E39B09-4F45-4812-BFB2-9316168F7F85}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

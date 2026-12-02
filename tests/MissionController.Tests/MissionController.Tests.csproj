@@ -34,10 +34,10 @@
     <ProjectReference Include="..\..\src\MissionController.Infrastructure.Data\MissionController.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\src\MissionController.Infrastructure.Linux\MissionController.Infrastructure.Linux.csproj" />
     <ProjectReference Include="..\..\src\MissionController.Host\MissionController.Host.csproj" />
-    <ProjectReference Include="..\..\src\splat-mcp\splat-mcp.csproj" />
+    <ProjectReference Include="..\..\src\ambertheory-mcp\ambertheory-mcp.csproj" />
     <!-- Aliased: the sidecar's top-level statements compile to a global internal Program, which the
-         sidecar's InternalsVisibleTo would let shadow splat-mcp's Program in every test that names it. -->
-    <ProjectReference Include="..\..\src\splat-alert-sidecar\splat-alert-sidecar.csproj" Aliases="sidecar" />
+         sidecar's InternalsVisibleTo would let shadow ambertheory-mcp's Program in every test that names it. -->
+    <ProjectReference Include="..\..\src\ambertheory-alert-sidecar\ambertheory-alert-sidecar.csproj" Aliases="sidecar" />
   </ItemGroup>
 
 </Project>

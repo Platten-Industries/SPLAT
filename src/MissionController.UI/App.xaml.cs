@@ -66,7 +66,7 @@ public partial class App : Application
         // 2026-09-25 kept its database and vault under %LOCALAPPDATA%\MissionController, and the one
         // data root moved them. Written to the startup log rather than passing silently - an operator
         // whose history looked as though it had vanished would have nothing else to read.
-        foreach (string adopted in SplatDataRoot.AdoptLegacyHostLayout(SplatDataRoot.Current))
+        foreach (string adopted in AmberTheoryDataRoot.AdoptLegacyHostLayout(AmberTheoryDataRoot.Current))
         {
             FatalErrorLog.Write("data root", adopted);
         }
@@ -112,7 +112,7 @@ public partial class App : Application
                 body = body.Substring(0, 1800) + "\n…(truncated — see the log file)";
             }
 
-            MessageBoxW(IntPtr.Zero, body, "SPLAT — Unrecoverable Error", MbIconError | MbSystemModal);
+            MessageBoxW(IntPtr.Zero, body, "AmberTheory — Unrecoverable Error", MbIconError | MbSystemModal);
         }
         catch
         {
@@ -155,8 +155,8 @@ public partial class App : Application
 
         ShowFatalDialog(
             failedBeforeWindowExists
-                ? "SPLAT could not start. The error below stopped it before its window opened."
-                : "SPLAT hit an unexpected error. The app will stay open, but this action did not complete.",
+                ? "AmberTheory could not start. The error below stopped it before its window opened."
+                : "AmberTheory hit an unexpected error. The app will stay open, but this action did not complete.",
             e.Exception);
 
         e.Handled = true;
@@ -255,12 +255,12 @@ public partial class App : Application
         // same bridge, with its lease compiled from the template rather than authored by a caller.
         var managedBridge = ManagedBridgeClient.FromEnvironment();
         var bundledGuest = managedBridge is null
-            ? BundledWslGuest.BesideApp(AppContext.BaseDirectory, SplatDataRoot.Current.Root) : null;
+            ? BundledWslGuest.BesideApp(AppContext.BaseDirectory, AmberTheoryDataRoot.Current.Root) : null;
         services.AddSingleton<ILeasedExecutor>(_ => managedBridge is not null
             ? managedBridge : bundledGuest?.Executor ?? new WslLeasedExecutor());
         services.AddSingleton<ITemplatePolicyCompiler, TemplatePolicyCompiler>();
         services.AddSingleton<IMissionSubstrateSelector, LinuxLeaseSubstrate>();
-        // The same doctor, mount and unmount splat-mcp runs, so the console can install, check and remove
+        // The same doctor, mount and unmount ambertheory-mcp runs, so the console can install, check and remove
         // the daemon it leases through instead of trusting whatever answers on its port. An installed
         // console mounts the daemon shipped beside it; a developer build has none and builds it with cargo.
         services.AddSingleton(_ => new SubstrateLifecycle(
@@ -295,7 +295,7 @@ public partial class App : Application
             // Only the TransactionalScope node still launches directly; every other step goes
             // through the mission engine. Each scope gets its own named job object.
             sandboxFactory: () => sp.GetRequiredService<Func<string, IJobSandbox>>()(
-                $"splat-workflow-{Guid.NewGuid():N}"),
+                $"ambertheory-workflow-{Guid.NewGuid():N}"),
             auditLedger: sp.GetRequiredService<IAuditLedger>(),
             modelClient: sp.GetRequiredService<IModelStreamClient>(),
             semanticMemoryIndex: sp.GetRequiredService<ISemanticMemoryIndex>(),

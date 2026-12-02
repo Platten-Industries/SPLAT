@@ -19,7 +19,7 @@ public static partial class GovernedTemplateCatalog
                 "web_deploy_executor",
                 "Web Asset Compiler & Deployment Runner",
                 PowerShellExe,
-                Ps(@"Write-Output '=== SPLAT AUTONOMOUS WEB BUILD & DEPLOYMENT ==='; Write-Output 'Repository: {RepoUrl} [Branch: {Branch}]'; Write-Output 'Build Command: {BuildCommand}'; Write-Output 'Output Directory: {OutputDir}'; Write-Output 'Target Provider: {TargetProvider} (Scope: {DeploymentScope})'; Write-Output '--- ENVIRONMENT & RUNTIME INSPECTION ---'; node --version 2>$null; npm --version 2>$null; git --version 2>$null"),
+                Ps(@"Write-Output '=== AMBERTHEORY AUTONOMOUS WEB BUILD & DEPLOYMENT ==='; Write-Output 'Repository: {RepoUrl} [Branch: {Branch}]'; Write-Output 'Build Command: {BuildCommand}'; Write-Output 'Output Directory: {OutputDir}'; Write-Output 'Target Provider: {TargetProvider} (Scope: {DeploymentScope})'; Write-Output '--- ENVIRONMENT & RUNTIME INSPECTION ---'; node --version 2>$null; npm --version 2>$null; git --version 2>$null"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 180,
                 MaxMemoryBytes: Mb(512),
@@ -28,7 +28,7 @@ public static partial class GovernedTemplateCatalog
                 "You are an Autonomous Site Reliability & DevOps Engineer. Analyze the build pipeline configuration, dependency tree, and deployment target. Verify: 1) Build command safety and output artifact completeness; 2) Zero secret leakage in bundle artifacts (.env, private keys); 3) Content Security Policy (CSP) and HTTPS strict transport routing headers; 4) Optimal caching and CDN edge distribution settings. Provide a structured release readiness assessment."),
             new Dictionary<string, string>
             {
-                { "RepoUrl", "https://github.com/Spplatten/SPLAT" },
+                { "RepoUrl", "https://github.com/Platten-Industries/AmberTheory" },
                 { "Branch", "main" },
                 { "BuildCommand", "npm run build" },
                 { "OutputDir", "dist" },
@@ -47,7 +47,7 @@ public static partial class GovernedTemplateCatalog
                 "social_campaign_brief",
                 "Campaign Brief Echo",
                 PowerShellExe,
-                Ps(@"Write-Output '=== SPLAT CAMPAIGN BRIEF ==='; Write-Output 'Platform: {Platform}'; Write-Output 'Campaign Theme: {CampaignTheme}'; Write-Output 'Target Audience: {TargetAudience}'; Write-Output 'Thread Length: {ThreadLength} posts'; Write-Output 'Call to Action: {CallToAction}'; Write-Output 'Publish Mode: {PublishMode}'; Write-Output '--- WHAT THIS TOOL DID ---'; Write-Output 'Echoed the brief above. No platform API was called, no post was scheduled and nothing was published; the copy is the model''s and is returned to the operator.'"),
+                Ps(@"Write-Output '=== AMBERTHEORY CAMPAIGN BRIEF ==='; Write-Output 'Platform: {Platform}'; Write-Output 'Campaign Theme: {CampaignTheme}'; Write-Output 'Target Audience: {TargetAudience}'; Write-Output 'Thread Length: {ThreadLength} posts'; Write-Output 'Call to Action: {CallToAction}'; Write-Output 'Publish Mode: {PublishMode}'; Write-Output '--- WHAT THIS TOOL DID ---'; Write-Output 'Echoed the brief above. No platform API was called, no post was scheduled and nothing was published; the copy is the model''s and is returned to the operator.'"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 60,
                 MaxMemoryBytes: Mb(256),
@@ -57,10 +57,10 @@ public static partial class GovernedTemplateCatalog
             new Dictionary<string, string>
             {
                 { "Platform", "Twitter_X" },
-                { "CampaignTheme", "SPLAT: Kernel-Enforced AI Agent Containment" },
+                { "CampaignTheme", "AmberTheory: Kernel-Enforced AI Agent Containment" },
                 { "ThreadLength", "3" },
                 { "TargetAudience", "Enterprise SecOps, AI Engineers & DevOps" },
-                { "CallToAction", "https://github.com/Spplatten/SPLAT" },
+                { "CallToAction", "https://github.com/Platten-Industries/AmberTheory" },
                 { "PublishMode", "DraftAndValidate" }
             }),
 
@@ -75,7 +75,7 @@ public static partial class GovernedTemplateCatalog
                 "app_config_review",
                 "Declared OAuth & Webhook Configuration",
                 PowerShellExe,
-                Ps(@"Write-Output '=== SPLAT DEVELOPER APP CONFIGURATION REVIEW ==='; Write-Output 'Application: {AppName}'; Write-Output 'Environment: {Environment}'; Write-Output 'OAuth Callback: {CallbackUrl}'; Write-Output 'Webhook Target: {WebhookUrl}'; Write-Output 'Requested Scopes: {AllowedScopes}'; Write-Output '--- WHAT THIS TOOL DID ---'; Write-Output 'Restated the declared configuration above. The callback and webhook targets were not contacted, no application was registered, and no HMAC secret exists: judge the configuration on its own terms, not on any reachability this run established.'"),
+                Ps(@"Write-Output '=== AMBERTHEORY DEVELOPER APP CONFIGURATION REVIEW ==='; Write-Output 'Application: {AppName}'; Write-Output 'Environment: {Environment}'; Write-Output 'OAuth Callback: {CallbackUrl}'; Write-Output 'Webhook Target: {WebhookUrl}'; Write-Output 'Requested Scopes: {AllowedScopes}'; Write-Output '--- WHAT THIS TOOL DID ---'; Write-Output 'Restated the declared configuration above. The callback and webhook targets were not contacted, no application was registered, and no HMAC secret exists: judge the configuration on its own terms, not on any reachability this run established.'"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 90,
                 MaxMemoryBytes: Mb(256),
@@ -84,7 +84,7 @@ public static partial class GovernedTemplateCatalog
                 "You are a Lead API Platform Architect and Security Engineer. Review and validate the developer application provisioning parameters. Check: 1) OAuth 2.0 PKCE enforcement and redirect URI validation against open-redirect vulnerabilities; 2) Webhook delivery guarantees (retry policies, exponential backoff, dead-letter queues); 3) HMAC-SHA256 payload signature verification requirements; 4) Principle of Least Privilege on requested OAuth scopes. Provide a signed provisioning manifest and security audit summary."),
             new Dictionary<string, string>
             {
-                { "AppName", "SplatAgentGateway" },
+                { "AppName", "AmberTheoryAgentGateway" },
                 { "Environment", "Staging" },
                 { "CallbackUrl", "https://api.platten.io/auth/callback" },
                 { "WebhookUrl", "https://api.platten.io/webhooks/agent-events" },
@@ -115,7 +115,7 @@ public static partial class GovernedTemplateCatalog
                 "grant_feed_collector",
                 "Grants.gov Opportunity Feed Collector",
                 PowerShellExe,
-                Ps(@"$ErrorActionPreference='Continue'; Write-Output '=== SPLAT GRANT OPPORTUNITY INGESTION ==='; Write-Output 'Endpoint: https://api.grants.gov/v1/api/search2 (public Search2 API)'; Write-Output 'Keyword: {SearchKeyword}'; Write-Output 'Status filter: {OpportunityStatus} | Max rows: {MaxRows}'; Write-Output 'Agency filter: {AgencyFilter}'; Write-Output '--- GOVERNANCE POSTURE ---'; Write-Output 'Read-only discovery. No credential is presented and no application is filed.'; Write-Output 'Declared tool egress: api.grants.gov:443 - kernel-pinned on the Linux substrate, audited declaration on Windows.'; Write-Output '--- FETCH ---'; $payload = @{ keyword='{SearchKeyword}'; oppStatuses='{OpportunityStatus}'; rows={MaxRows}; agencies='{AgencyFilter}' }; $body = $payload | ConvertTo-Json -Compress; try { $resp = Invoke-RestMethod -Method Post -Uri 'https://api.grants.gov/v1/api/search2' -ContentType 'application/json' -Body $body -TimeoutSec 45; Write-Output ('API_STATUS: errorcode=' + $resp.errorcode + ' msg=' + $resp.msg); if ($resp.errorcode -ne 0) { Write-Output 'INGESTION_FAILED: the endpoint returned an application-level error inside a successful HTTP response.' }; $hits = @($resp.data.oppHits); Write-Output ('TOTAL_MATCHING_PROGRAMS: ' + $resp.data.hitCount); Write-Output ('RETURNED_THIS_PAGE: ' + $hits.Count); $i=0; foreach ($h in $hits) { $i=$i+1; Write-Output '---'; Write-Output ('IDX: ' + $i); Write-Output ('OPP_NUMBER: ' + $h.number); Write-Output ('TITLE: ' + $h.title); Write-Output ('AGENCY: ' + $h.agencyCode + ' ' + $h.agency); Write-Output ('STATUS: ' + $h.oppStatus); Write-Output ('OPEN: ' + $h.openDate + ' CLOSE: ' + $h.closeDate) } } catch { Write-Output ('INGESTION_FAILED: ' + $_.Exception.Message); Write-Output 'NO RECORDS RETRIEVED. Downstream stages must treat the opportunity set as UNKNOWN, never as zero-eligible.' }"),
+                Ps(@"$ErrorActionPreference='Continue'; Write-Output '=== AMBERTHEORY GRANT OPPORTUNITY INGESTION ==='; Write-Output 'Endpoint: https://api.grants.gov/v1/api/search2 (public Search2 API)'; Write-Output 'Keyword: {SearchKeyword}'; Write-Output 'Status filter: {OpportunityStatus} | Max rows: {MaxRows}'; Write-Output 'Agency filter: {AgencyFilter}'; Write-Output '--- GOVERNANCE POSTURE ---'; Write-Output 'Read-only discovery. No credential is presented and no application is filed.'; Write-Output 'Declared tool egress: api.grants.gov:443 - kernel-pinned on the Linux substrate, audited declaration on Windows.'; Write-Output '--- FETCH ---'; $payload = @{ keyword='{SearchKeyword}'; oppStatuses='{OpportunityStatus}'; rows={MaxRows}; agencies='{AgencyFilter}' }; $body = $payload | ConvertTo-Json -Compress; try { $resp = Invoke-RestMethod -Method Post -Uri 'https://api.grants.gov/v1/api/search2' -ContentType 'application/json' -Body $body -TimeoutSec 45; Write-Output ('API_STATUS: errorcode=' + $resp.errorcode + ' msg=' + $resp.msg); if ($resp.errorcode -ne 0) { Write-Output 'INGESTION_FAILED: the endpoint returned an application-level error inside a successful HTTP response.' }; $hits = @($resp.data.oppHits); Write-Output ('TOTAL_MATCHING_PROGRAMS: ' + $resp.data.hitCount); Write-Output ('RETURNED_THIS_PAGE: ' + $hits.Count); $i=0; foreach ($h in $hits) { $i=$i+1; Write-Output '---'; Write-Output ('IDX: ' + $i); Write-Output ('OPP_NUMBER: ' + $h.number); Write-Output ('TITLE: ' + $h.title); Write-Output ('AGENCY: ' + $h.agencyCode + ' ' + $h.agency); Write-Output ('STATUS: ' + $h.oppStatus); Write-Output ('OPEN: ' + $h.openDate + ' CLOSE: ' + $h.closeDate) } } catch { Write-Output ('INGESTION_FAILED: ' + $_.Exception.Message); Write-Output 'NO RECORDS RETRIEVED. Downstream stages must treat the opportunity set as UNKNOWN, never as zero-eligible.' }"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 120,
                 MaxMemoryBytes: Mb(512),
@@ -146,7 +146,7 @@ public static partial class GovernedTemplateCatalog
                 "grant_budget_auditor",
                 "Budget Reconciliation & MTDC Calculator",
                 PowerShellExe,
-                Ps(@"$ErrorActionPreference='Continue'; Write-Output '=== SPLAT GRANT BUDGET & ALLOWABLE COST AUDIT ==='; Write-Output 'Program: {TargetProgram} | Duration: {ProjectDurationMonths} months'; Write-Output '--- DECLARED LINE ITEMS (USD) ---'; try { $labor=[double]'{DirectLabor}'; $fringePct=[double]'{FringeRatePercent}'; $supplies=[double]'{SuppliesAndMaterials}'; $travel=[double]'{Travel}'; $equipment=[double]'{Equipment}'; $subs=[double]'{Subcontracts}'; $indirectPct=[double]'{IndirectRatePercent}'; $stated=[double]'{StatedTotalRequest}'; $fringe=[math]::Round($labor*$fringePct/100,2); $subsInBase=[math]::Min($subs,25000); $mtdc=$labor+$fringe+$supplies+$travel+$subsInBase; $indirect=[math]::Round($mtdc*$indirectPct/100,2); $total=$labor+$fringe+$supplies+$travel+$equipment+$subs+$indirect; Write-Output ('Direct labor: ' + $labor); Write-Output ('Fringe at ' + $fringePct + ' pct: ' + $fringe); Write-Output ('Supplies: ' + $supplies); Write-Output ('Travel: ' + $travel); Write-Output ('Equipment: ' + $equipment); Write-Output ('Subcontracts: ' + $subs); Write-Output '--- INDIRECT COST BASE (2 CFR 200.68 MTDC) ---'; Write-Output ('Equipment excluded from MTDC: ' + $equipment); Write-Output ('Subaward amount inside MTDC base (first 25000 per subaward): ' + $subsInBase); Write-Output ('MTDC base: ' + $mtdc); Write-Output ('Indirect at ' + $indirectPct + ' pct: ' + $indirect); Write-Output '--- RECOMPUTED TOTAL ---'; Write-Output ('Computed total: ' + $total); Write-Output ('Stated request: ' + $stated); $delta=[math]::Round($total-$stated,2); Write-Output ('Variance: ' + $delta); if ([math]::Abs($delta) -gt 0.5) { Write-Output 'VARIANCE_FLAG: computed total does not reconcile with the stated request.' } else { Write-Output 'RECONCILED: computed total matches the stated request.' } } catch { Write-Output ('BUDGET_AUDIT_FAILED: ' + $_.Exception.Message) }"),
+                Ps(@"$ErrorActionPreference='Continue'; Write-Output '=== AMBERTHEORY GRANT BUDGET & ALLOWABLE COST AUDIT ==='; Write-Output 'Program: {TargetProgram} | Duration: {ProjectDurationMonths} months'; Write-Output '--- DECLARED LINE ITEMS (USD) ---'; try { $labor=[double]'{DirectLabor}'; $fringePct=[double]'{FringeRatePercent}'; $supplies=[double]'{SuppliesAndMaterials}'; $travel=[double]'{Travel}'; $equipment=[double]'{Equipment}'; $subs=[double]'{Subcontracts}'; $indirectPct=[double]'{IndirectRatePercent}'; $stated=[double]'{StatedTotalRequest}'; $fringe=[math]::Round($labor*$fringePct/100,2); $subsInBase=[math]::Min($subs,25000); $mtdc=$labor+$fringe+$supplies+$travel+$subsInBase; $indirect=[math]::Round($mtdc*$indirectPct/100,2); $total=$labor+$fringe+$supplies+$travel+$equipment+$subs+$indirect; Write-Output ('Direct labor: ' + $labor); Write-Output ('Fringe at ' + $fringePct + ' pct: ' + $fringe); Write-Output ('Supplies: ' + $supplies); Write-Output ('Travel: ' + $travel); Write-Output ('Equipment: ' + $equipment); Write-Output ('Subcontracts: ' + $subs); Write-Output '--- INDIRECT COST BASE (2 CFR 200.68 MTDC) ---'; Write-Output ('Equipment excluded from MTDC: ' + $equipment); Write-Output ('Subaward amount inside MTDC base (first 25000 per subaward): ' + $subsInBase); Write-Output ('MTDC base: ' + $mtdc); Write-Output ('Indirect at ' + $indirectPct + ' pct: ' + $indirect); Write-Output '--- RECOMPUTED TOTAL ---'; Write-Output ('Computed total: ' + $total); Write-Output ('Stated request: ' + $stated); $delta=[math]::Round($total-$stated,2); Write-Output ('Variance: ' + $delta); if ([math]::Abs($delta) -gt 0.5) { Write-Output 'VARIANCE_FLAG: computed total does not reconcile with the stated request.' } else { Write-Output 'RECONCILED: computed total matches the stated request.' } } catch { Write-Output ('BUDGET_AUDIT_FAILED: ' + $_.Exception.Message) }"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 60,
                 MaxMemoryBytes: Mb(256),
@@ -173,7 +173,7 @@ public static partial class GovernedTemplateCatalog
 
         // --- Autonomous Grant Discovery & Proposal Engine ---------------------------------------
         // Draft-only by design: grant portals (Grants.gov, state NOFA systems) demand credentials
-        // and perform irreversible filings, both outside SPLAT's containment contract. Egress stays
+        // and perform irreversible filings, both outside AmberTheory's containment contract. Egress stays
         // pinned to the AI gateway; the tool materialises the applicant/program profile as evidence
         // and the model performs the eligibility gate BEFORE any narrative is generated, so an
         // ineligible profile fails fast instead of producing a polished but unfileable proposal.
@@ -187,7 +187,7 @@ public static partial class GovernedTemplateCatalog
                 "grant_profile_auditor",
                 "Grant Applicant Profile & Program Evidence Collector",
                 PowerShellExe,
-                Ps(@"Write-Output '=== SPLAT AUTONOMOUS GRANT DISCOVERY & PROPOSAL ENGINE ==='; Write-Output 'Applicant: {ApplicantLegalName} [{EntityType}]'; Write-Output 'Headquarters: {HeadquartersLocation}'; Write-Output 'Headcount: {TotalEmployees} FTE | Sector: {IndustrySector}'; Write-Output 'Technology Readiness: TRL {TechnologyReadinessLevel}'; Write-Output 'Core IP: {CoreIntellectualProperty}'; Write-Output 'Academic Partner: {AcademicPartner}'; Write-Output 'Target Program: {TargetProgram}'; Write-Output 'Request: {RequestAmount} USD over {ProjectDurationMonths} months'; Write-Output 'Scoring Focus: {PrimaryScoringCriteria}'; Write-Output '--- GOVERNANCE POSTURE ---'; Write-Output 'Draft-only mission: no submission egress; portal credentials never enter this sandbox.'; Write-Output 'Output is a reviewable draft requiring operator sign-off before any filing.'; Write-Output 'Eligibility is not verified here: no registry, portal or award database was queried, and every fact above is the one the operator supplied.'"),
+                Ps(@"Write-Output '=== AMBERTHEORY AUTONOMOUS GRANT DISCOVERY & PROPOSAL ENGINE ==='; Write-Output 'Applicant: {ApplicantLegalName} [{EntityType}]'; Write-Output 'Headquarters: {HeadquartersLocation}'; Write-Output 'Headcount: {TotalEmployees} FTE | Sector: {IndustrySector}'; Write-Output 'Technology Readiness: TRL {TechnologyReadinessLevel}'; Write-Output 'Core IP: {CoreIntellectualProperty}'; Write-Output 'Academic Partner: {AcademicPartner}'; Write-Output 'Target Program: {TargetProgram}'; Write-Output 'Request: {RequestAmount} USD over {ProjectDurationMonths} months'; Write-Output 'Scoring Focus: {PrimaryScoringCriteria}'; Write-Output '--- GOVERNANCE POSTURE ---'; Write-Output 'Draft-only mission: no submission egress; portal credentials never enter this sandbox.'; Write-Output 'Output is a reviewable draft requiring operator sign-off before any filing.'; Write-Output 'Eligibility is not verified here: no registry, portal or award database was queried, and every fact above is the one the operator supplied.'"),
                 ExitOkOrPartial,
                 TimeoutSeconds: 90,
                 MaxMemoryBytes: Mb(256),
@@ -202,7 +202,7 @@ public static partial class GovernedTemplateCatalog
                 { "TotalEmployees", "4" },
                 { "IndustrySector", "AI Agent Containment / Cybersecurity Software" },
                 { "TechnologyReadinessLevel", "5" },
-                { "CoreIntellectualProperty", "SPLAT kernel-enforced agent containment (BPF-LSM egress leases, chained audit ledger)" },
+                { "CoreIntellectualProperty", "AmberTheory kernel-enforced agent containment (BPF-LSM egress leases, chained audit ledger)" },
                 { "AcademicPartner", "None - UTC/ORNL TTAC partnership eligible" },
                 { "TargetProgram", "NSF SBIR Phase I + LaunchTN SBIR/STTR Matching Fund" },
                 { "RequestAmount", "275000" },

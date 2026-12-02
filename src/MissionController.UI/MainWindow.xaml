@@ -5,14 +5,14 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:effects="using:MissionController.UI.Effects"
-    Title="SPLAT — Autonomous AI Agent Fleet &amp; System Appliance"
+    Title="AmberTheory — Autonomous AI Agent Fleet &amp; System Appliance"
     mc:Ignorable="d">
 
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
 
-    <Grid Background="{ThemeResource SplatPageBackgroundBrush}">
+    <Grid Background="{ThemeResource AmberTheoryPageBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -31,8 +31,8 @@
             Grid.Row="0"
             Height="48"
             Padding="18,0"
-            Background="{ThemeResource SplatSurfaceMutedBrush}"
-            BorderBrush="{ThemeResource SplatBorderBrush}"
+            Background="{ThemeResource AmberTheorySurfaceMutedBrush}"
+            BorderBrush="{ThemeResource AmberTheoryBorderBrush}"
             BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -41,20 +41,20 @@
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                 <!-- The real mark, not the Segoe glyph that stood in for it. Emblem only: the
                      lockup's wordmark is white artwork and would vanish in the light theme. -->
-                <Image Source="ms-appx:///Assets/splat-emblem.png" Width="28" Height="28"
-                       Stretch="Uniform" AutomationProperties.Name="SPLAT" />
+                <Image Source="ms-appx:///Assets/ambertheory-emblem.png" Width="28" Height="28"
+                       Stretch="Uniform" AutomationProperties.Name="AmberTheory" />
                 <StackPanel Spacing="0" VerticalAlignment="Center">
-                    <TextBlock Text="SPLAT" FontWeight="Bold" FontSize="14" Foreground="{ThemeResource SplatTextPrimaryBrush}" />
-                    <TextBlock Text="MISSION CONTROL" FontSize="9" CharacterSpacing="120" Foreground="{ThemeResource SplatTextTertiaryBrush}" />
+                    <TextBlock Text="AmberTheory" FontWeight="Bold" FontSize="14" Foreground="{ThemeResource AmberTheoryTextPrimaryBrush}" />
+                    <TextBlock Text="MISSION CONTROL" FontSize="9" CharacterSpacing="120" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" />
                 </StackPanel>
-                <Border Background="{ThemeResource SplatSurfaceElevatedBrush}" BorderBrush="{ThemeResource SplatBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="6,0,0,0">
-                    <TextBlock Text="HARDENED ENTERPRISE" FontSize="9" CharacterSpacing="45" FontWeight="SemiBold" Foreground="{ThemeResource SplatAccentBrush}" />
+                <Border Background="{ThemeResource AmberTheorySurfaceElevatedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="7,3" Margin="6,0,0,0">
+                    <TextBlock Text="HARDENED ENTERPRISE" FontSize="9" CharacterSpacing="45" FontWeight="SemiBold" Foreground="{ThemeResource AmberTheoryAccentBrush}" />
                 </Border>
             </StackPanel>
-            <Border Grid.Column="1" Background="{ThemeResource SplatSurfaceElevatedBrush}" BorderBrush="{ThemeResource SplatBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+            <Border Grid.Column="1" Background="{ThemeResource AmberTheorySurfaceElevatedBrush}" BorderBrush="{ThemeResource AmberTheoryBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="7">
-                    <Ellipse x:Name="SelfCheckDot" Width="6" Height="6" Fill="{ThemeResource SplatTextTertiaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="SelfCheckLabel" Text="SELF-CHECK RUNNING" FontSize="9" CharacterSpacing="40" FontWeight="SemiBold" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                    <Ellipse x:Name="SelfCheckDot" Width="6" Height="6" Fill="{ThemeResource AmberTheoryTextTertiaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="SelfCheckLabel" Text="SELF-CHECK RUNNING" FontSize="9" CharacterSpacing="40" FontWeight="SemiBold" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                 </StackPanel>
             </Border>
         </Grid>
@@ -71,7 +71,7 @@
             SelectionChanged="NavView_SelectionChanged"
             IsSettingsVisible="True">
             <NavigationView.PaneHeader>
-                <TextBlock Text="OPERATIONS" Style="{StaticResource SplatPageSectionLabelStyle}" Margin="12,10,0,8" CharacterSpacing="80" />
+                <TextBlock Text="OPERATIONS" Style="{StaticResource AmberTheoryPageSectionLabelStyle}" Margin="12,10,0,8" CharacterSpacing="80" />
             </NavigationView.PaneHeader>
             <NavigationView.MenuItems>
                 <NavigationViewItem Content="Agent Fleet" Tag="QuickSolve" Icon="Emoji2" IsSelected="True" />
@@ -89,7 +89,7 @@
                 <NavigationViewItem Content="Semantic Memory" Tag="Memory" Icon="Find" />
                 <NavigationViewItem Content="Sandbox Inspector" Tag="Jail" Icon="Folder" />
                 <!-- The Linux side of the sandbox: the daemon and its BPF-LSM program, checked, mounted and
-                     unmounted by the same code splat-mcp runs. Shield glyph, addressed directly as above. -->
+                     unmounted by the same code ambertheory-mcp runs. Shield glyph, addressed directly as above. -->
                 <NavigationViewItem Content="Kernel Lease" Tag="Lease">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xEA18;" />
@@ -111,26 +111,26 @@
         </NavigationView>
 
         <!-- Bottom Governance Status Bar -->
-        <Grid Grid.Row="2" Style="{StaticResource SplatStatusBarStyle}" Padding="18,8">
+        <Grid Grid.Row="2" Style="{StaticResource AmberTheoryStatusBarStyle}" Padding="18,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="18">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Ellipse x:Name="JobSandboxDot" Width="6" Height="6" Fill="{ThemeResource SplatTextTertiaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="JobSandboxLabel" Text="CHECKING JOB SANDBOX" FontSize="10" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                    <Ellipse x:Name="JobSandboxDot" Width="6" Height="6" Fill="{ThemeResource AmberTheoryTextTertiaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="JobSandboxLabel" Text="CHECKING JOB SANDBOX" FontSize="10" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Ellipse x:Name="JailDot" Width="6" Height="6" Fill="{ThemeResource SplatTextTertiaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="JailLabel" Text="CHECKING ACL JAIL" FontSize="10" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                    <Ellipse x:Name="JailDot" Width="6" Height="6" Fill="{ThemeResource AmberTheoryTextTertiaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="JailLabel" Text="CHECKING ACL JAIL" FontSize="10" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Ellipse x:Name="LedgerDot" Width="6" Height="6" Fill="{ThemeResource SplatTextTertiaryBrush}" VerticalAlignment="Center" />
-                    <TextBlock x:Name="LedgerLabel" Text="CHECKING LEDGER" FontSize="10" Foreground="{ThemeResource SplatTextSecondaryBrush}" />
+                    <Ellipse x:Name="LedgerDot" Width="6" Height="6" Fill="{ThemeResource AmberTheoryTextTertiaryBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="LedgerLabel" Text="CHECKING LEDGER" FontSize="10" Foreground="{ThemeResource AmberTheoryTextSecondaryBrush}" />
                 </StackPanel>
             </StackPanel>
-            <TextBlock x:Name="RuntimeLabel" Grid.Column="1" FontSize="10" CharacterSpacing="35" Foreground="{ThemeResource SplatTextTertiaryBrush}" />
+            <TextBlock x:Name="RuntimeLabel" Grid.Column="1" FontSize="10" CharacterSpacing="35" Foreground="{ThemeResource AmberTheoryTextTertiaryBrush}" />
         </Grid>
     </Grid>
 </Window>

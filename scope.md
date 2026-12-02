@@ -1,6 +1,6 @@
-# Scope of Work (SOW): Enterprise IT Mission Controller (SPLAT)
+# Scope of Work (SOW): Enterprise IT Mission Controller (AmberTheory)
 
-**Project Identity:** AI-Native IT & SysOps Mission Controller (SPLAT)  
+**Project Identity:** AI-Native IT & SysOps Mission Controller (AmberTheory)  
 **Target Platform:** Windows 10/11 Enterprise & Pro (Microsoft Intune / SCCM Managed)  
 **Primary Runtime & Stack:** C# 14 / .NET 10 LTS, WinUI 3 (Windows App SDK 2.5), Native Win32 Interop  
 **Execution Paradigm:** Trunk-First, Zero-Mock Production Pipeline  
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Core Objective
 
-The Enterprise IT Mission Controller (SPLAT) is a governed, native Windows desktop appliance engineered for Enterprise IT, SecOps, and Campus Systems Administration teams. It bridges frontline operational diagnostics with production-grade AI reasoning models.
+The Enterprise IT Mission Controller (AmberTheory) is a governed, native Windows desktop appliance engineered for Enterprise IT, SecOps, and Campus Systems Administration teams. It bridges frontline operational diagnostics with production-grade AI reasoning models.
 
 The software standardizes institutional runbooks into signed, declarative 1:1:1 execution templates (1 Template $\rightarrow$ 1 Model $\rightarrow$ 1 Dedicated Native Tool $\rightarrow$ 1 Allowed Egress FQDN), executing tools inside low-privilege Win32 Job Object sandboxes and streaming real-time diagnostic synthesis to frontline operators without data leaks, code editing, or administrative privilege escalation.
 
@@ -19,7 +19,7 @@ The software standardizes institutional runbooks into signed, declarative 1:1:1 
 
 ```
 +===================================================================================================+
-|                                  SPLAT BOUNDARY & INTEGRATION TOPOLOGY                            |
+|                                  AMBERTHEORY BOUNDARY & INTEGRATION TOPOLOGY                            |
 +===================================================================================================+
 |                                                                                                   |
 |  [ IN-SCOPE PRODUCTION DELIVERABLES ]                                                             |
@@ -98,7 +98,7 @@ EntryHash = SHA256(PreviousHash || Timestamp || MissionId || Action || Details)
 |                                    TOTAL FINAL PRODUCT CLAUSE                                     |
 +===================================================================================================+
 |                                                                                                   |
-|  Upon final delivery and milestone sign-off, the SPLAT application shall constitute a complete,   |
+|  Upon final delivery and milestone sign-off, the AmberTheory application shall constitute a complete,   |
 |  self-contained, standalone Windows Enterprise desktop executable appliance.                      |
 |                                                                                                   |
 |  1. ABSOLUTE ZERO MOCK GUARANTEE:                                                                 |

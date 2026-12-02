@@ -1,7 +1,9 @@
 # Local IPC policing: AF_UNIX and AF_NETLINK (design)
 
-**This page is a plan. Nothing in it is built.** It is work queue item 3, the last large row in
-the *Not policed* table of [SUPPORTED_POLICY.md](../native/splat-agent/SUPPORTED_POLICY.md). That
+**Built on 2026-11-14, and not proven.** The three programs, their receipts and the probe section
+exist in the tree; no kernel has loaded them, so nothing on this page is enforcement yet. See
+*What is built and what has been checked* below. It is work queue item 3, the last large row in
+the *Not policed* table of [SUPPORTED_POLICY.md](../native/ambertheory-agent/SUPPORTED_POLICY.md). That
 row stays as it is until a root run proves what is built from this page.
 
 ## What is open today
@@ -36,7 +38,7 @@ closes that; see *What stays open*.
 ## The rule
 
 **A local-socket connection or datagram between two different cgroups is refused when either side
-is leased.** It is the cross-lease rule of [#39](https://github.com/Spplatten/SPLAT/pull/39),
+is leased.** It is the cross-lease rule of [#39](https://github.com/Platten-Industries/AmberTheory/pull/39),
 applied to socket peers, and it is symmetric:
 - a lease cannot reach a host daemon or another lease over AF_UNIX, pathname or abstract;
 - nothing outside a lease can connect into it. Without that half, a lease could bind an abstract
@@ -59,9 +61,9 @@ All three exist in the running kernel's BTF with these arguments:
 
 | Program | Hook | Covers |
 | --- | --- | --- |
-| `splat_unix_connect` | `lsm/unix_stream_connect(sock, other, newsk)` | `SOCK_STREAM` and `SOCK_SEQPACKET` connects, pathname and abstract, from a syscall or io_uring |
-| `splat_unix_send` | `lsm/unix_may_send(sock, other)` | `SOCK_DGRAM`: `connect`, and every `sendto`/`sendmsg` to a named peer |
-| `splat_socket_create` | `lsm/socket_create(family, type, protocol, kern)` | AF_NETLINK creation |
+| `at_unix_connect` | `lsm/unix_stream_connect(sock, other, newsk)` | `SOCK_STREAM` and `SOCK_SEQPACKET` connects, pathname and abstract, from a syscall or io_uring |
+| `at_unix_send` | `lsm/unix_may_send(sock, other)` | `SOCK_DGRAM`: `connect`, and every `sendto`/`sendmsg` to a named peer |
+| `at_socket_create` | `lsm/socket_create(family, type, protocol, kern)` | AF_NETLINK creation |
 
 The peer's cgroup comes from the peer socket itself. `sk->sk_cgrp_data.cgroup` is set when the
 socket is created, to its creator's cgroup (the probe confirms it), and its `kn->id` is the id `bpf_get_current_cgroup_id()`
@@ -139,7 +141,7 @@ interface enumeration.
 ## The root proof
 
 This is a new probe section, batched into the next milestone with the private `/tmp` (#43) and a
-first run inside the SPLAT Guest.
+first run inside the AmberTheory Guest.
 
 **Refused, each with EPERM and a receipt in the acting lease's session:**
 - lease X connecting to a host abstract stream listener;
@@ -156,6 +158,48 @@ first run inside the SPLAT Guest.
 
 Each refusal is scored on EPERM alone. ENOENT or ECONNREFUSED would mean the peer was not
 there, not that it was refused.
+
+## What is built and what has been checked
+
+Built on 2026-11-14, as this page describes, with these differences:
+- A lease that inherited a stream already connected is not judged, because no hook sees a stream
+  send. The daemon hands a workload stdin, stdout and stderr only (`fds_inherited_stdio_only`).
+- The admission check `frame_names_all_ten_programs` is now `frame_names_every_program` and
+  expects thirteen.
+
+The proof is section 19c of [probe-daemon.sh](../native/ambertheory-agent/probe-daemon.sh). Two
+ordinary leases run in their jails and the probe itself is the host side. Eight checks gate the
+verdict:
+
+| Check | What it requires |
+| --- | --- |
+| `ipc_host_controls_work` | the probe reached its own stream and datagram names and created a netlink socket |
+| `ipc_same_lease_allowed` | lease A's forked child reached A's stream and datagram names |
+| `ipc_lease_to_host_refused` | A got EPERM on both host names, and the host received only its own control |
+| `ipc_lease_to_lease_refused` | B got EPERM on both of A's names, and A received only its own child |
+| `ipc_host_into_lease_refused` | the probe got EPERM on both of A's names, and A received only its own child |
+| `ipc_netlink_refused_in_lease` | A got EPERM creating `NETLINK_ROUTE` and `NETLINK_SOCK_DIAG` sockets |
+| `ipc_getaddrinfo_survives_netlink_refusal` | `getaddrinfo("localhost", AI_ADDRCONFIG)` succeeded inside A |
+| `ipc_receipts_in_each_lease_session` | A's session carried hooks 11, 12 and 13 (protocols 0 and 4) for itself and 11 and 12 naming the probe's pid; B's carried 11 and 12 |
+
+The probe does not exercise `SOCK_SEQPACKET`, a pathname socket, or a host process in a second
+unleased cgroup. It does not measure the cost of `unix_may_send`.
+
+Checked without root, on 2026-11-14, in Ubuntu 26.04.1 on kernel 6.18.33.2:
+- The program compiles (clang, `-mcpu=v3`) and the daemon builds against its skeleton. The
+  source hash is `d1480388`.
+- The daemon's unit tests pass, 171 of 171, with the validator's hook list at thirteen.
+- `bpf_lsm_unix_stream_connect`, `bpf_lsm_unix_may_send` and `bpf_lsm_socket_create` are in the
+  running kernel's BTF.
+- The probe's workload, run with no lease and no hooks, delivered on every path: lease B's and
+  the host's payloads reached A, A's reached the host, and both netlink sockets opened. So each
+  of the six refusal checks is false without the hooks, and the probe can fail.
+
+Not checked, because each needs root: that the verifier accepts the three programs, that they
+attach, that `sk_cgrp_data` names the creator's cgroup as the rule assumes, and every refusal
+above. The recorded daemon and last-hop proofs name `5e218eb1`, so they no longer describe the
+program in this tree, and `DocumentationDriftTests` fails on the README's two claims until the
+root run records new evidence.
 
 ## Decisions (operator, 2026-11-13)
 

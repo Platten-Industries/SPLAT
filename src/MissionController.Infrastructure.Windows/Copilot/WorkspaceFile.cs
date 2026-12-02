@@ -17,7 +17,7 @@ internal static partial class WorkspaceFile
         if (!Path.IsPathFullyQualified(root) || root.StartsWith(@"\\", StringComparison.Ordinal) ||
             Path.IsPathRooted(relative) || parts.Any(p => string.IsNullOrWhiteSpace(p) || p is "." or ".." ||
                 p.EndsWith('.') || p.EndsWith(' ') || p.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0))
-            throw new UnauthorizedAccessException("[SPLAT POLICY] Invalid workspace file path.");
+            throw new UnauthorizedAccessException("[AMBERTHEORY POLICY] Invalid workspace file path.");
 
         var directories = new List<SafeFileHandle>();
         SafeFileHandle? file = null;
@@ -34,7 +34,7 @@ internal static partial class WorkspaceFile
             if (length == 0 || length >= finalRoot.Capacity ||
                 !string.Equals(Path.TrimEndingDirectorySeparator(finalRoot.ToString()), @"\\?\" + root,
                     StringComparison.OrdinalIgnoreCase))
-                throw new UnauthorizedAccessException("[SPLAT POLICY] Workspace aliases and reparse points are refused.");
+                throw new UnauthorizedAccessException("[AMBERTHEORY POLICY] Workspace aliases and reparse points are refused.");
 
             for (int i = 0; i < parts.Length - 1; i++)
             {
@@ -62,7 +62,7 @@ internal static partial class WorkspaceFile
             throw new Win32Exception(Marshal.GetLastWin32Error());
         if ((info.Attributes & 0x400) != 0 || ((info.Attributes & 0x10) != 0) != directoryExpected ||
             (!directoryExpected && info.Links != 1))
-            throw new UnauthorizedAccessException("[SPLAT POLICY] Reparse points, hard-linked files and unexpected file types are refused.");
+            throw new UnauthorizedAccessException("[AMBERTHEORY POLICY] Reparse points, hard-linked files and unexpected file types are refused.");
     }
 
     private static unsafe SafeFileHandle OpenChild(SafeFileHandle parent, string name, bool directory, bool create, bool write)

@@ -79,7 +79,7 @@ an authorized runner where loopback is permitted; the failed preflight is **not 
 ```powershell
 $sdk = Join-Path $env:LOCALAPPDATA 'Microsoft\dotnet\dotnet.exe'
 & .\packaging\test-alert-sidecar.ps1 -DotNetPath $sdk
-python -I .\native\splat-agent\validation\test_audit_gaps.py
+python -I .\native\ambertheory-agent\validation\test_audit_gaps.py
 & .\packaging\test-focused-regressions.ps1 -DotNetPath $sdk
 ```
 
@@ -142,7 +142,7 @@ that child depends on the pre-existing cgroup policy, not on eventual sensor enr
 
 ## 4. Pass 1: minimal executable core
 
-[AdmissionIdentity.cs](../src/splat-alert-sidecar/AdmissionIdentity.cs) contains
+[AdmissionIdentity.cs](../src/ambertheory-alert-sidecar/AdmissionIdentity.cs) contains
 `MinimalAdmissionRegistrar`: `Register(task, native, sensor)` stores the exact composite pair;
 `Resolve(native, sensor)` returns a task only when the set contains exactly one UUID. Its tests
 exercise a valid mapping, recycled start ticks and ambiguity. It intentionally has no lifecycle,
@@ -150,7 +150,7 @@ expiry or synchronization and is not installed on the HTTP path.
 
 ## 5. Pass 2: hardened registrar candidate
 
-[TrustedAdmissionRegistrar.cs](../src/splat-alert-sidecar/TrustedAdmissionRegistrar.cs) provides:
+[TrustedAdmissionRegistrar.cs](../src/ambertheory-alert-sidecar/TrustedAdmissionRegistrar.cs) provides:
 
 | Operation | State transition or refusal |
 | --- | --- |
@@ -227,7 +227,7 @@ The gap references below name the remaining gates in
 
 ## 7. Falsification matrix and completion decision
 
-See [RegistrarChecks.cs](../src/splat-alert-sidecar/RegistrarChecks.cs) for executable vectors.
+See [RegistrarChecks.cs](../src/ambertheory-alert-sidecar/RegistrarChecks.cs) for executable vectors.
 
 | Falsification | Local result required by the gate | Remaining native experiment |
 | --- | --- | --- |
@@ -259,5 +259,5 @@ Primary contracts consulted:
 [proc stat](https://www.man7.org/linux/man-pages/man5/proc_pid_stat.5.html), and CrowdStrike's
 [field joins](https://library.humio.com/integrations/integrations-crowdstrike-fltr-core-crowdstrike-fltr-core.html).
 CrowdStrike's documented TargetProcessId/ContextProcessId join establishes vendor-side
-correlation; it does not establish a native SPLAT task binding. No hard-coded universal Falcon
+correlation; it does not establish a native AmberTheory task binding. No hard-coded universal Falcon
 schema or guessed conversion from vendor ID to native PID was added.

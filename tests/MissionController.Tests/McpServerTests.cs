@@ -16,7 +16,7 @@ using MissionController.Infrastructure.Data;
 using MissionController.Infrastructure.Data.Catalog;
 using MissionController.Infrastructure.Data.Templates;
 using MissionController.Infrastructure.Linux;
-using SplatMcp;
+using AmberTheoryMcp;
 using Xunit;
 
 namespace MissionController.Tests;
@@ -185,7 +185,7 @@ public class McpServerTests
 
         var doc = JsonDocument.Parse(response.Result.Value.GetRawText());
         Assert.Equal("2024-11-05", doc.RootElement.GetProperty("protocolVersion").GetString());
-        Assert.Equal("splat-mcp", doc.RootElement.GetProperty("serverInfo").GetProperty("name").GetString());
+        Assert.Equal("ambertheory-mcp", doc.RootElement.GetProperty("serverInfo").GetProperty("name").GetString());
     }
 
     [Fact]
@@ -276,11 +276,13 @@ public class McpServerTests
         Assert.Equal(new uint[] { 443 }, executor.LastLease.AllowedEgressPorts);
         Assert.Equal(45u, executor.LastLease.LeaseDurationSeconds);
 
-        // Two rows: the flight-recorder line, then the facts the run record is assembled from.
-        Assert.Equal(2, ledger.Logs.Count);
+        // Three rows: the request, written before anything ran; the flight-recorder line; then the
+        // facts the run record is assembled from.
+        Assert.Equal(3, ledger.Logs.Count);
         Assert.Equal("mcp-tool-run_command", ledger.Logs[0].templateId);
-        Assert.Equal("EXECUTED_LEASABLE_COMMAND", ledger.Logs[0].action);
-        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Logs[1].action);
+        Assert.Equal(McpServerHandler.AdmissionAction, ledger.Logs[0].action);
+        Assert.Equal("EXECUTED_LEASABLE_COMMAND", ledger.Logs[1].action);
+        Assert.Equal(MissionRunFacts.LedgerAction, ledger.Logs[2].action);
     }
 
     [Fact]
@@ -335,7 +337,7 @@ public class McpServerTests
     /// </summary>
     private static (McpServerHandler Handler, MockAuditLedger Ledger, string Root) CreateFsHandler()
     {
-        string root = Path.Combine(Path.GetTempPath(), "splat-fs-tests", Guid.NewGuid().ToString("N"));
+        string root = Path.Combine(Path.GetTempPath(), "ambertheory-fs-tests", Guid.NewGuid().ToString("N"));
         var ledger = new MockAuditLedger();
         var handler = new McpServerHandler(
             new MockLeasedExecutor(),
@@ -377,7 +379,7 @@ public class McpServerTests
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("[SPLAT POLICY]", outputText);
+        Assert.Contains("[AMBERTHEORY POLICY]", outputText);
         // The refusal must not dress a user-space check up as kernel enforcement. It may still say
         // the words "not a kernel denial" - disclaiming the mechanism is the point.
         Assert.DoesNotContain("[KERNEL -EPERM BLOCK]", outputText);
@@ -403,7 +405,7 @@ public class McpServerTests
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("[SPLAT POLICY]", outputText);
+        Assert.Contains("[AMBERTHEORY POLICY]", outputText);
         // The refusal must not dress a user-space check up as kernel enforcement. It may still say
         // the words "not a kernel denial" - disclaiming the mechanism is the point.
         Assert.DoesNotContain("[KERNEL -EPERM BLOCK]", outputText);
@@ -441,7 +443,10 @@ public class McpServerTests
             "sandbox holds",
             readDoc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
 
-        Assert.Equal(new[] { "AUDITED_FILE_WRITE", "AUDITED_FILE_READ" }, ledger.Logs.Select(l => l.action));
+        // The write's request comes first: opening the file empties it, so the row is there before that.
+        Assert.Equal(
+            new[] { McpServerHandler.AdmissionAction, "AUDITED_FILE_WRITE", "AUDITED_FILE_READ" },
+            ledger.Logs.Select(l => l.action));
     }
 
     [Fact]
@@ -530,7 +535,7 @@ public class McpServerTests
         Assert.False(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("SPLAT INVESTIGATION REPORT", outputText);
+        Assert.Contains("AMBERTHEORY INVESTIGATION REPORT", outputText);
         Assert.Contains("All gateways reachable", outputText);
     }
 
@@ -621,7 +626,7 @@ public class McpServerTests
         Assert.False(doc.RootElement.GetProperty("isError").GetBoolean());
 
         string outputText = doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString()!;
-        Assert.Contains("SPLAT AUTONOMOUS AGENT BRAIN REPORT", outputText);
+        Assert.Contains("AMBERTHEORY AUTONOMOUS AGENT BRAIN REPORT", outputText);
         Assert.Contains("Autonomous Brain: All Systems Healthy", outputText);
         Assert.Contains("Flush DNS Cache", outputText);
         Assert.Contains("sha256:abc123merkleproof", outputText);
@@ -786,9 +791,55 @@ public class McpServerTests
 
         var doc = JsonDocument.Parse(response.Result!.Value.GetRawText());
         Assert.True(doc.RootElement.GetProperty("isError").GetBoolean());
-        Assert.Contains("[SPLAT POLICY]", doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
+        Assert.Contains("[AMBERTHEORY POLICY]", doc.RootElement.GetProperty("content")[0].GetProperty("text").GetString());
         Assert.Null(executor.LastLease);
         Assert.Contains(ledger.Logs, log => log.action == "EGRESS_REQUEST_REFUSED");
+    }
+
+    /// <summary>
+    /// Hostnames are the operator's too. A caller may ask for names inside --egress-host and gets a
+    /// lease that names hosts and no pinned address; anything outside it, or both vocabularies at
+    /// once, is refused before a lease is requested.
+    /// </summary>
+    [Fact]
+    public async Task RunCommand_GrantsHostnamesInsideTheOperatorsHostPolicyAndRefusesTheRest()
+    {
+        var policy = McpEgressPolicy.Parse("127.0.0.1:443").WithHosts("pypi.org,*.pythonhosted.org");
+        async Task<(bool Refused, LeaseSpec? Lease)> Run(object arguments)
+        {
+            var executor = new MockLeasedExecutor();
+            var handler = new McpServerHandler(executor, new TemplatePolicyCompiler(), new MockAuditLedger(), egressPolicy: policy);
+            var response = await handler.ProcessMessageAsync(FsCall(24, "run_command", arguments));
+            using var doc = JsonDocument.Parse(response.Result!.Value.GetRawText());
+            return (doc.RootElement.TryGetProperty("isError", out var error) && error.GetBoolean(), executor.LastLease);
+        }
+
+        var asked = await Run(new { command = "/usr/bin/pip", allowNetwork = true, allowedEgressHosts = new[] { "files.pythonhosted.org" } });
+        Assert.Equal(new[] { "files.pythonhosted.org:443" }, asked.Lease!.AllowedEgressHosts);
+        Assert.Empty(asked.Lease.AllowedEgressIps);
+        Assert.Empty(asked.Lease.AllowedEgressPorts);
+
+        // Network with no list, on a host whose operator wrote hostnames: all of them, by name.
+        var unspecified = await Run(new { command = "/usr/bin/pip", allowNetwork = true });
+        Assert.Equal(new[] { "pypi.org:443", "*.pythonhosted.org:443" }, unspecified.Lease!.AllowedEgressHosts);
+        Assert.Empty(unspecified.Lease.AllowedEgressIps);
+
+        // A pinned address is still asked for by address, and gets no hostnames with it.
+        var pinned = await Run(new { command = "/usr/bin/curl", allowNetwork = true, allowedEgressIps = new[] { "127.0.0.1" } });
+        Assert.Null(pinned.Lease!.AllowedEgressHosts);
+        Assert.Equal(new[] { "127.0.0.1" }, pinned.Lease.AllowedEgressIps);
+
+        foreach (object refused in new object[]
+        {
+            new { command = "/usr/bin/pip", allowNetwork = true, allowedEgressHosts = new[] { "evil.net" } },
+            new { command = "/usr/bin/pip", allowNetwork = true, allowedEgressHosts = new[] { "pypi.org" }, allowedEgressIps = new[] { "127.0.0.1" } },
+            new { command = "/usr/bin/pip", allowNetwork = false, allowedEgressHosts = new[] { "pypi.org" } },
+        })
+        {
+            var outcome = await Run(refused);
+            Assert.True(outcome.Refused);
+            Assert.Null(outcome.Lease);
+        }
     }
 
     [Fact]

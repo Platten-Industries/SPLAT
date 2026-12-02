@@ -30,7 +30,7 @@ namespace MissionController.Tests;
 /// </summary>
 public class ChainInclusionTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"splat-chain-{Guid.NewGuid():N}");
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), $"ambertheory-chain-{Guid.NewGuid():N}");
     private readonly List<string> _dbs = new();
 
     public ChainInclusionTests() => Directory.CreateDirectory(_dir);

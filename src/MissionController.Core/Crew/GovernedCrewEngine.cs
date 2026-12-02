@@ -14,7 +14,7 @@ using MissionController.Core.Models;
 namespace MissionController.Core.Crew;
 
 /// <summary>
-/// Production-hardened Governed Multi-Agent Crew Orchestration Engine for SPLAT.
+/// Production-hardened Governed Multi-Agent Crew Orchestration Engine for AmberTheory.
 /// Enforces kernel-sandboxed tool execution, anti-deadlock cycle detection, in-memory DLP sanitization,
 /// and SHA-256 chained cryptographic audit ledgers across multi-agent teams.
 /// </summary>
@@ -163,7 +163,7 @@ public sealed class GovernedCrewEngine : IGovernedCrewEngine
 
             if (template != null)
             {
-                // Execute via SPLAT IMissionExecutionEngine (Job Sandbox + Restricted Token + ACL Jail)
+                // Execute via AmberTheory IMissionExecutionEngine (Job Sandbox + Restricted Token + ACL Jail)
                 var stageParams = new Dictionary<string, string>(parameters, StringComparer.OrdinalIgnoreCase)
                 {
                     ["TaskDescription"] = task.Description,
