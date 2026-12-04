@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "splat-agent"
 version = "0.2.0"
 edition = "2021"
@@ -15,7 +15,7 @@ libbpf-rs = "0.24"
 # Roadmap 2.5: the guest signs what a lease did, so a record cannot claim more than the guest
 # reported. RSA rather than Ed25519 because every run-record bundle already ships a verifier
 # that checks PKCS#1 v1.5 with its standard library alone - see src/outcome.rs for the argument.
-rsa = "0.9"
+rsa = "0.10"
 rand = "0.8"
 tokio = { version = "1.38", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
