@@ -15,49 +15,49 @@ public static class SplatLegalTerms
     public const string OwnerEntity = "PLATTEN INDUSTRIES LLC";
     public const string ContactEmail = "plattenindustries@gmail.com";
     public const string ShortNotice =
-        "SPLAT Community is licensed under AGPL-3.0-only. Commercial use is permitted. " +
-        "Receiving or running it does not require accepting an additional SPLAT EULA. " +
-        "See the full license for distribution, source, warranty and liability terms. " +
-        "Alternative commercial permissions require a separately executed agreement; third-party licenses remain applicable.";
+        "SPLAT is licensed under the MIT License or the Apache License 2.0, at your option. Commercial use is permitted. " +
+        "Running it does not require accepting any EULA. " +
+        "See the license texts for the full terms, including the warranty disclaimer. " +
+        "Support and the Corporate edition are separate agreements; third-party licenses remain applicable.";
 
-    public const string EulaTitle = "SPLAT Community License (AGPL-3.0-only)";
+    public const string EulaTitle = "SPLAT License (MIT OR Apache-2.0)";
     public const string LimitedLiabilityTitle = "Warranty and Liability Notice";
     public const string TermsOfUseTitle = "Operating Guidance and License Scope";
     public const string PrivacyPolicyTitle = "SPLAT Privacy Policy (Local-First Zero-Telemetry Security Software)";
 
-    public static string AgplLicenseText { get; } = ReadLicense();
+    public static string LicenseText { get; } = ReadLicense("Splat.Licenses.MIT.txt") +
+        Environment.NewLine + Environment.NewLine + ReadLicense("Splat.Licenses.Apache-2.0.txt");
 
     // Keep the historical property name and resource URI for callers; this is not a second EULA.
     public static string EulaText { get; } = """
-        SPLAT COMMUNITY LICENSE NOTICE
+        SPLAT LICENSE NOTICE
 
-        The published Community code is licensed under GNU Affero General Public License version 3
-        only (AGPL-3.0-only). The complete license follows and controls over this explanatory notice.
-        Commercial use is permitted. Receiving or running a copy does not require accepting an
-        additional SPLAT EULA. Modification and propagation are subject to the license's conditions.
+        SPLAT is licensed under the MIT License or the Apache License 2.0, at your option. Both
+        complete licenses follow and control over this explanatory notice. Commercial use is
+        permitted. Running a copy does not require accepting any EULA. Keep the copyright and
+        license notices when you share it; under Apache-2.0, keep the NOTICE file as well.
 
-        Conveying covered binaries, modified or unmodified, requires Corresponding Source through a
-        method allowed by section 6. Preserve the required notices. Modified network-interactive
-        versions must prominently offer their Corresponding Source to all remote interacting users
-        as section 13 specifies. Ordinary execution is not a source-disclosure trigger. Do not assume
-        a blanket exemption for modified network services merely because they are called internal.
+        The eBPF programs inside the guest daemon are also available under the GNU General Public
+        License, version 2 or later, because the kernel loads only GPL-compatible LSM programs. The
+        NOTICE file names that exception and the third-party components, which keep their own licenses.
 
-        The AGPL does not require submitting changes to Platten Industries or automatically cover
-        independent programs and workload outputs. Third-party components retain their own licenses.
-        Alternative permissions apply only through a separately executed commercial agreement and
-        only to rights the licensor owns or is authorized to grant. This notice does not amend any
-        existing signed agreement. These Community notices add no restrictions to the AGPL grant.
+        Earlier versions were published under the licenses they stated (the GNU AGPL-3.0 from
+        2026-09-27, all rights reserved before; NOTICE has the detail); anyone who received one keeps
+        the rights it gave. Support and the Corporate edition are offered by Platten
+        Industries only through a separately executed agreement. This notice does not amend any
+        existing signed agreement.
 
         Copyright and attribution notices remain applicable. Contact: plattenindustries@gmail.com.
-        Full license:
-        """ + Environment.NewLine + AgplLicenseText;
+        Full licenses:
+        """ + Environment.NewLine + LicenseText;
 
     public const string LimitedLiabilityText = """
         WARRANTY AND LIABILITY NOTICE
 
-        For the Community edition, the warranty and liability provisions are those in sections
-        15, 16 and 17 of the AGPL-3.0-only license, subject to applicable law. This notice imposes no
-        additional indemnity, contractual liability cap, jurisdiction or termination condition.
+        The warranty disclaimer and limitation of liability are those of the license you use it
+        under: sections 7 and 8 of the Apache License 2.0, or the MIT License's disclaimer, subject
+        to applicable law. This notice imposes no additional indemnity, liability cap, jurisdiction
+        or termination condition.
         A separately executed commercial or support agreement may provide its own terms; merely
         installing, viewing these notices or running Community does not execute such an agreement.
 
@@ -73,7 +73,7 @@ public static class SplatLegalTerms
         This is informational guidance, not an additional license or acceptance requirement.
         Operate only systems and accounts you are authorized to administer, follow applicable law,
         review workload permissions and preserve relevant evidence. These recommendations do not
-        add field-of-use restrictions or alter the permissions or termination provisions of AGPL.
+        add field-of-use restrictions or alter the permissions of either license.
 
         Inspect the supported-policy and threat-model documents for the exact deployment. Protect
         credentials, ledger keys and signing keys. Regex-based secret masking is best-effort, and
@@ -85,13 +85,13 @@ public static class SplatLegalTerms
 
         Independent mission outputs are not claimed by Platten Industries merely because SPLAT
         generated them. Included third-party material retains its own rights. Trade names and marks
-        remain separate from copyright permissions; the AGPL grants no general trademark license.
+        remain separate from copyright permissions; neither license grants trademark permission.
         """;
 
-    private static string ReadLicense()
+    private static string ReadLicense(string resource)
     {
-        using var stream = typeof(SplatLegalTerms).Assembly.GetManifestResourceStream("Splat.Licenses.AGPL-3.0-only.txt")
-            ?? throw new InvalidOperationException("The Community license resource is missing.");
+        using var stream = typeof(SplatLegalTerms).Assembly.GetManifestResourceStream(resource)
+            ?? throw new InvalidOperationException($"The license resource {resource} is missing.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }
@@ -132,7 +132,7 @@ public static class SplatLegalTerms
         You may delete your local SQLite databases, DPAPI vault secrets, or logs at any time. In addition, `SqliteChainedAuditLedger` commits each chain hash to a salted digest of the payload rather than raw plaintext, enabling you (`splat-mcp retain --apply`) to purge historical payload plaintext while preserving hash-chain and Merkle-root verifiability.
 
         6. Direct Contact
-        If you email PLATTEN INDUSTRIES LLC at plattenindustries@gmail.com (for commercial licensing, CLA submission, or security reporting), we use your contact details solely to reply and maintain project records, and never sell or rent them to third parties.
+        If you email PLATTEN INDUSTRIES LLC at plattenindustries@gmail.com (for support, the Corporate edition, or security reporting), we use your contact details solely to reply and maintain project records, and never sell or rent them to third parties.
         """;
 
     public static IReadOnlyList<LegalDocumentSection> AllDocuments { get; } = new[]
@@ -140,16 +140,16 @@ public static class SplatLegalTerms
         new LegalDocumentSection(
             Key: "eula",
             Uri: "splat://legal/eula",
-            ShortTitle: "AGPL License",
+            ShortTitle: "License",
             Title: EulaTitle,
-            Summary: "Community license notice and the complete, unchanged AGPL-3.0-only text.",
+            Summary: "License notice and the complete, unchanged MIT and Apache-2.0 texts.",
             FullText: EulaText),
         new LegalDocumentSection(
             Key: "liability",
             Uri: "splat://legal/limited-liability",
             ShortTitle: "Warranty Notice",
             Title: LimitedLiabilityTitle,
-            Summary: "AGPL warranty and liability provisions; separately executed commercial agreements remain separate.",
+            Summary: "The licenses' warranty disclaimer and liability limit; separately executed agreements remain separate.",
             FullText: LimitedLiabilityText),
         new LegalDocumentSection(
             Key: "terms",

@@ -38,10 +38,10 @@ Its own authentication, task ownership and replay journal are separate from MCP 
 ## Editions
 
 The binding and enforcement code is shared by Community and Corporate. This work adds no package
-dependencies or weaker edition-specific enforcement paths. Community distribution remains AGPL-3.0;
+dependencies or weaker edition-specific enforcement paths. Community distribution is MIT OR Apache-2.0;
 Corporate distribution uses the separate commercial agreement described in `COMMERCIAL.md`.
-An AGPL-labelled Community artifact is not a Corporate package. Commercial packaging must carry its
-actual commercial grant and the required third-party notices; this feature does not supply or replace
+A Community artifact is not a Corporate package. Corporate packaging must carry the
+Corporate edition's own terms and the required third-party notices; this feature does not supply or replace
 that agreement. The live probe records the exact artifact tested and does not certify licensing.
 
 ## Live proof

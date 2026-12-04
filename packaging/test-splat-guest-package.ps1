@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-only
+# SPDX-License-Identifier: MIT OR Apache-2.0
 # Synthetic packaging fixtures only: this script never imports a guest or runs a daemon.
 #requires -Version 5.1
 [CmdletBinding()]

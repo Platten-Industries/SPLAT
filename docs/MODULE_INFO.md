@@ -329,8 +329,9 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 
 ## splat-canary
 
-- **Crate:** `splat-canary` 0.1.0, license `GPL-2.0-only` — a BPF-LSM program must be
-  GPL-compatible — with `libbpf-rs` 0.24 pinned like the daemon's.
+- **Crate:** `splat-canary` 0.1.0, license `MIT OR Apache-2.0`; its BPF program declares "GPL", as a
+  BPF-LSM program must, and NOTICE also offers it under GPL-2.0-or-later. `libbpf-rs` 0.24 is pinned
+  like the daemon's.
 - **Scripts:** [`preflight.sh`](../native/splat-canary/preflight.sh) gives a GREEN, YELLOW or RED
   verdict on the kernel; [`setup-guest.sh`](../native/splat-canary/setup-guest.sh) installs the
   toolchain and generates `vmlinux.h`; [`run-canary.sh`](../native/splat-canary/run-canary.sh)
@@ -342,8 +343,8 @@ outside the solution; the Python package reaches C# only by launching `splat-mcp
 ## splat-langgraph
 
 - **Package:** `splat-langgraph` 0.1.0, Python ≥ 3.10. **Dependencies:** `mcp`, `langchain-core`,
-  `pydantic`; `langgraph` as an extra. **Declared license:** MIT, in `pyproject.toml` — the
-  repository as a whole is proprietary.
+  `pydantic`; `langgraph` as an extra. **Declared license:** MIT, in `pyproject.toml`; the
+  repository as a whole is MIT OR Apache-2.0 (NOTICE).
 - **Owns:** [`splat_langgraph/substrate.py`](../src/splat-langgraph-py/splat_langgraph/substrate.py),
   [`splat_langgraph/tools.py`](../src/splat-langgraph-py/splat_langgraph/tools.py).
 - **Tests:** none in this repository.

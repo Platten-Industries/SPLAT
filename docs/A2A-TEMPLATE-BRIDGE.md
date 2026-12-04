@@ -187,9 +187,9 @@ identity and revocation.
 ## Community and Corporate
 
 Both editions use the same adapter and containment path. The adapter adds the ASP.NET Core shared
-framework and no third-party A2A SDK. The existing publisher labels its output `AGPL-3.0-only`;
-that output is a Community artifact. A Corporate distribution requires the separate grant in
-`COMMERCIAL.md` and its own correct package metadata and dependency notices. This feature does
+framework and no third-party A2A SDK. The existing publisher labels its output `MIT OR Apache-2.0`;
+that output is a Community artifact. A Corporate distribution requires the separate Corporate agreement
+described in `COMMERCIAL.md` and its own correct package metadata and dependency notices. This feature does
 not convert a Community binary into a Corporate release, and the proof is not licensing clearance.
 
 ## Reproduce the live proof

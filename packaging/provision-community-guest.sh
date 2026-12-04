@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (C) 2026 Platten Industries LLC. Separate commercial licensing is available; see COMMERCIAL.md.
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (C) 2026 Platten Industries LLC.
 set -euo pipefail
 umask 022
 [[ $(id -u) == 0 ]] || { echo 'Guest provisioning requires root.' >&2; exit 1; }
@@ -40,7 +40,7 @@ install -D -m 0755 -- "$1" /opt/splat/splat-agent
 # substitute a successful copy or an enabled unit for a healthy enforcement path.
 cat > /etc/systemd/system/splat-agent.service <<'UNIT'
 [Unit]
-Description=SPLAT BPF-LSM lease daemon (AGPL-3.0; Platten Industries commercial licensing available)
+Description=SPLAT BPF-LSM lease daemon
 After=network.target
 [Service]
 Type=simple

@@ -17,20 +17,19 @@ Local administrators are outside that proposed boundary.
 
 ## Installation and licensing
 
-Run the Setup executable interactively. It presents the full AGPL-3.0 and the Platten Industries
-commercial-license option, and installs the compiled payload under Program Files. Its hash is
+Run the Setup executable interactively. It presents the MIT and Apache-2.0 licenses in full, and
+installs the compiled payload under Program Files. Its hash is
 supplied beside it. A candidate built on or after 2026-11-17 is signed by Platten Industries LLC
 (`packaging/evidence/first-signed-installer.json`); an earlier one is unsigned, and a checksum is
 not publisher authentication. Check the publisher Windows shows before you run it.
 Installation does not create a Windows account, change certificate trust, select a default WSL
 distro, stop existing workloads, or remove WSL data on uninstall.
 
-AGPL binary distribution requires providing the corresponding source under the license's terms,
-including applicable custom-library source and build material. Confirm that source inventory before
-sharing. Enterprise use does not automatically require buying a license, independent programs do
-not become AGPL merely by communicating with SPLAT, and patches do not have to be submitted to
-Platten Industries. Contributions and commercial grants require their own applicable agreements.
-The authoritative terms are in LICENSE; COMMERCIAL.md describes the alternative offer.
+Sharing the package needs no agreement: keep the copyright and license notices and the NOTICE
+file. Third-party components inside it keep their own licenses; NOTICE names the libraries the
+guest daemon links statically. The authoritative terms
+are in LICENSE-MIT, LICENSE-APACHE and NOTICE; COMMERCIAL.md describes support and the Corporate
+edition.
 
 ## Optional Lite guest
 
@@ -91,7 +90,6 @@ missing BPF-LSM, wrong rootfs hash, existing distro name, failed bootstrap and u
 all Windows DLL hashes match the manifest, the console's self-test opens every page, and unrelated
 distros and operator data survive. The candidate has not yet passed this matrix.
 
-References: [GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html), sections 1, 5, 6 and 13;
-[GNU licensing FAQ](https://www.gnu.org/licenses/gpl-faq.html#GPLRequireSourcePostedPublic);
+References: [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), section 4;
 [Microsoft WSL import instructions](https://learn.microsoft.com/windows/wsl/use-custom-distro);
 [Inno Setup license page](https://jrsoftware.org/ishelp/topic_setup_licensefile.htm).

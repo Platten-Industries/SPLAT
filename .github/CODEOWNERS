@@ -2,10 +2,12 @@
 *       @Spplatten
 
 # These carry commitments beyond the code: an exhibit attached to commercial agreements, the
-# licence and its commercial alternative, the contributor terms, and the disclosure channel.
+# licences and NOTICE, the support and Corporate terms, and the disclosure channel.
 # Listing them separately is a reminder on the pull request, not a different reviewer.
 /native/splat-agent/SUPPORTED_POLICY.md   @Spplatten
-/LICENSE                                   @Spplatten
+/LICENSE-MIT                               @Spplatten
+/LICENSE-APACHE                            @Spplatten
+/LICENSE-GPL-2.0                           @Spplatten
+/NOTICE                                    @Spplatten
 /COMMERCIAL.md                             @Spplatten
-/CLA.md                                    @Spplatten
 /SECURITY.md                               @Spplatten
